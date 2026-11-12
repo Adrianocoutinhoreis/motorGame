@@ -379,7 +379,8 @@ export class GameScene extends Scene {
     const { largura: L, altura: A, config } = this;
 
     this.nivel = this.game.dados.nivel ?? config.niveis[0];
-    this.regras = { rolarMs: 900, rodadas: 3, maxExtras: 5, computadorEsquece: 0.25, cpuEsperaMs: 900, vooMs: 550, demonstraMs: 800, errosParaPassar: 3, ...config.regras };
+    this.regras = { rolarMs: 900, rodadas: 3, maxExtras: 5, computadorEsquece: 0.25, cpuEsperaMs: 900, vooMs: 550, demonstraMs: 800, errosParaPassar: 3,
+      esperaFimVezMs: 1900, esperaPerdeuMs: 2600, esperaRetornoMs: 2600, ...config.regras };
     this.comDiferenca = !!this.nivel.diferenca;
     /** 'prontas' (Fácil: as contas com o resultado), 'escondidas' (Médio: "?"), 'nenhuma' (Difícil: só os dados). */
     this.modoContas = this.nivel.contas ?? 'prontas';
@@ -762,6 +763,7 @@ export class GameScene extends Scene {
     }
     this.cobertas.c[v] = true;
     casa.coberta = true;
+    casa.indicada = false;
     casa.animar('certo');
     this._efeito('acerto');
     this.vez.cobertasVez.push(v);
@@ -846,7 +848,7 @@ export class GameScene extends Scene {
     this._mostrarContas(true);
     this._avisar('erro', 'TRÊS ERROS: A VEZ PASSA.');
     this._falar('aVezPassa', 'Três erros. A vez passa.');
-    this._depois(2600, () => this._vezComputador());
+    this._depois(this.regras.esperaPerdeuMs, () => this._vezComputador());
   }
 
   /**
@@ -888,7 +890,7 @@ export class GameScene extends Scene {
       this._avisar('elogio', texto);
       this._falar(id, fala);
     }
-    this._depois(1900, () => this._vezComputador());
+    this._depois(this.regras.esperaFimVezMs, () => this._vezComputador());
   }
 
   // ---------------------------------------------------------------- computador
@@ -966,7 +968,7 @@ export class GameScene extends Scene {
     this._mostrarContas(true);
     this._avisar(bem ? 'ok' : 'erro', texto);
     this._falar(bem ? 'isso' : 'olheDeNovo', bem ? 'Isso!' : 'Olhe de novo!');
-    this._depois(2600, () => this._fimDaRodada());
+    this._depois(this.regras.esperaRetornoMs, () => this._fimDaRodada());
   }
 
   // ---------------------------------------------------------------- rodadas

@@ -56,7 +56,8 @@ node tools/testes.mjs                                     # lógica do motor (15
 node tools/teste-regras-cubra-nove.mjs                    # regras puras, jogada a jogada contra o vídeo, e simulação (22)
 node tools/verificar-independencia.mjs numerandus/cubra-nove
 node tools/teste-entrega-avulsa.mjs numerandus/cubra-nove
-node tools/teste-jogabilidade-cubra-nove.mjs              # gesto real (60 verificações), com o servidor na 8099
+node tools/teste-jogabilidade-cubra-nove.mjs              # gesto real (62 verificações), com o servidor na 8099
+node tools/teste-carga-cubra-nove.mjs [porta] [partidas]  # carga (56): 6 telas, maratona com modelo independente, rajadas, teto, pausas, aba, vazamento
 ```
 
 `teste-jogabilidade-cubra-nove.mjs` só usa ponteiro (mouse e toque emulado; os ganchos `dadosDeTeste` e
