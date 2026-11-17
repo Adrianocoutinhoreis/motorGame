@@ -91,7 +91,7 @@ jogabilidade 62, carga 56, caos 47, regras 22, motor 157.
 | `demonstracoes` | vezes em que o jogo mostrou onde iam as peças (2º PRONTO cedo; no Fácil, também o 3º erro e cada PRONTO cedo depois) |
 | `vezesPerdidas` / `numerosPerdidos` | vezes em que a vez passou pelos três erros, e quantos números ela perdeu nelas (sempre 0 no Fácil) |
 
-**Tela final: só as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`). Estrelas (`config.estrelas`, motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a
+**Tela final: o título ("MUITO BEM!" / "QUASE LÁ!") e as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`). Estrelas (`config.estrelas`, motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a
 regra comum do motor (um quinto da meta de 9 por estrela, sobre `acertos`). Só o desenho muda: a nota do AVA é
 a da tabela acima.
 

@@ -167,7 +167,7 @@ com a soma; no Médio entra a diferença.
 - **Nota** (`acertos`, RE-02, `notaDaPartida`): **vitória = casas cobertas − erros** (mínimo 0);
   **derrota = casas cobertas**, sem desconto. A cena grava a nota pronta em `acertos`, porque o
   `ScoreSystem` só desconta quando a meta é atingida e aqui vence quem cobre mais.
-- Tela final: **só as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`; pedido do humano, 17/11/2026: ela podia dizer "0 NÚMEROS" sob cinco estrelas). Estrelas derivadas pela tela (RE-04), com a regra do jogo em `config.estrelas` (motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a regra comum (um quinto da meta de 9 por estrela, sobre a nota). A nota do AVA não muda. *(pedido do humano, 17/11/2026: pela regra comum, uma vitória com erros podia acender 0 estrelas e uma derrota 2)*
+- Tela final: **o título e as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`; pedido do humano, 17/11/2026: ela podia dizer "0 NÚMEROS" sob cinco estrelas). Estrelas derivadas pela tela (RE-04), com a regra do jogo em `config.estrelas` (motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a regra comum (um quinto da meta de 9 por estrela, sobre a nota). A nota do AVA não muda. *(pedido do humano, 17/11/2026: pela regra comum, uma vitória com erros podia acender 0 estrelas e uma derrota 2)*
 - **Extras**: `cobertasCrianca`, `cobertasComputador`, `cobertasPorOrigem` (`dado`, `soma`, `dif`),
   `toquesErrados`, `prontoCedo`, `dicasNaConta`, `demonstracoes`, `vezesPerdidas`, `numerosPerdidos`, `vezesSemNada`, `conferencias`,
   `conferenciasCertas`, `esquecimentosDoComputador`, `rodadas`, `rodadasExtras`, `empateNoTeto`,

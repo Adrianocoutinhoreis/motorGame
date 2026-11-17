@@ -47,7 +47,7 @@ export default {
   unidadePlacar: { singular: 'número', plural: 'números' },
 
   /**
-   * A tela final mostra SÓ as estrelas, sem a linha "N NÚMEROS" (pedido do humano, 17/11/2026): com a
+   * A tela final mostra o título e as estrelas, sem a linha "N NÚMEROS" (pedido do humano, 17/11/2026): com a
    * vitória valendo 5 estrelas, a linha da nota (cobertas − erros) podia dizer "0 NÚMEROS" embaixo de
    * cinco estrelas. A nota continua indo ao AVA em `acertos`.
    */

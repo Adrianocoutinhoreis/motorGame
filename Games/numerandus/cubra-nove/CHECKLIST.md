@@ -22,7 +22,7 @@
 - [x] **Regras educacionais conferidas** (`docs/REGRAS-EDUCACIONAIS.md`), uma a uma:
   - [x] RE-01 — todo texto da cena e do tutorial está em CAIXA ALTA (`textoEmCaixaAlta: true`)
   - [x] RE-02 — vitória = casas cobertas − erros, derrota = casas cobertas (`notaDaPartida`; conferido no AVA)
-  - [x] RE-03 — a linha "N NÚMEROS" fica escondida (`mostrarPlacarTexto: false`, pedido do humano, 17/11/2026): a tela final mostra só as estrelas; `unidadePlacar` segue declarado
+  - [x] RE-03 — a linha "N NÚMEROS" fica escondida (`mostrarPlacarTexto: false`, pedido do humano, 17/11/2026): a tela final mostra o título e as estrelas; `unidadePlacar` segue declarado
   - [x] RE-04 — a cena **não** passa `estrelas`; a regra da fileira está no `config.estrelas` (vitória 5; derrota e empate no teto pela regra comum)
   - [x] RE-05 — a ajuda abre por cima da partida sem perdê-la (teste, item 8)
 
