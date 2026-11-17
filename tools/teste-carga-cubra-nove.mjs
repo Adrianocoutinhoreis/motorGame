@@ -274,6 +274,8 @@ try {
   const partidaMonitorada = async (nivel, perfilNome) => {
     const P = PERFIS[perfilNome];
     const dif = nivel >= 2;
+    /** Médio e Difícil: 3 erros passam a vez. Fácil: o jogo mostra onde as peças vão e a vez continua. */
+    const passaVez = nivel >= 2;
     const M = { c: new Set(), p: new Set(), erros: 0, rodada: 1, extras: 0, vezesPerdidas: 0, numerosPerdidos: 0, conferencias: 0, conferenciasCertas: 0, esquecimentos: 0, demonstracoes: 0 };
     const falha = (onde, det) => ({ ok: false, onde, det });
     const conferir = (cond, onde, det) => (cond ? null : falha(onde, det));
@@ -298,14 +300,14 @@ try {
         let grau = 0;
         const fantasmasLimpos = conferir(st.fantC.length === 0 && st.fantP.length === 0, 'jogar os dados apaga os fantasmas', st);
         if (fantasmasLimpos && st.errosVez === 0 && st.dicaGrau === 0) return fantasmasLimpos;
-        for (let g = 0; g < 40; g++) {
+        for (let g = 0; g < 120; g++) {
           st = await estadoCena();
           if (st.cena !== 'GameScene' || st.fase !== 'cobrir') break;
           const alvos = MODELO.alvos(a, b, dif, M.c);
           const f0 = conferir(iguais(st.cobC, [...M.c]) && st.erros === M.erros && st.errosVez === errosVez && st.dicaGrau === grau,
             'estado antes do gesto', { st, modelo: { c: [...M.c], erros: M.erros, errosVez, grau } });
           if (f0) return f0;
-          if (grau === 2) {
+          if (grau >= 2) {
             const f1 = conferir(iguais(st.indicadas, alvos), 'casas marcadas depois da demonstração', { indicadas: st.indicadas, alvos });
             if (f1) return f1;
           }
@@ -339,8 +341,12 @@ try {
             if (alvos.length === 0) espera = 'fimVez';
             else {
               M.erros++; errosVez++;
-              if (errosVez >= 3) espera = 'perdeu';
-              else { grau++; if (grau === 2) M.demonstracoes++; }
+              if (errosVez >= 3 && passaVez) espera = 'perdeu';
+              else {
+                // No Fácil, o limite pula para a demonstração; e todo PRONTO cedo a partir dela mostra de novo.
+                grau = errosVez >= 3 ? Math.max(2, grau + 1) : grau + 1;
+                if (grau >= 2) M.demonstracoes++;
+              }
             }
           } else if (acao.tipo === 'fora') {
             await arrastar(await centro('c.monte'), { x: 640, y: 300 });
@@ -353,7 +359,8 @@ try {
               if (M.c.size === 9) espera = 'venceu9';
             } else {
               M.erros++; errosVez++;
-              if (errosVez >= 3) espera = 'perdeu';
+              if (errosVez >= 3 && passaVez) espera = 'perdeu';
+              else if (errosVez >= 3 && grau < 2) { grau = 2; M.demonstracoes++; } // Fácil: mostra onde vão, a vez continua
             }
           }
           await assentar();

@@ -30,6 +30,11 @@ const MONTE = { cx: 1047, cy: 405, lado: 150 };
 const LADO_CUBO = Math.round(CASA.lado * 0.46);
 /** Folga vertical para soltar o cubinho perto da fileira e ainda valer a casa logo acima ou abaixo. */
 const FOLGA_SOLTAR = 30;
+/**
+ * O compasso do pulso das casas marcadas pela ajuda: uma onda a cada 1,2 s (menos de 1 por segundo,
+ * longe dos 3 por segundo que a WCAG 2.3.1 trata como piscar).
+ */
+const PULSO_S = 1.2;
 
 /** O x (canto esquerdo) da casa `v` (1..9). */
 const xDaCasa = (v) => FX0 + (v - 1) * (CASA.lado + CASA.gap);
@@ -62,10 +67,15 @@ class Casa extends Node {
     super({ ...opcoes, largura: CASA.lado, altura: CASA.lado });
     this.n = n;
     this.coberta = false;
-    /** 3º degrau da ajuda: o jogo mostrou que esta casa falta; contorno âmbar estável até ela ser coberta. */
+    /**
+     * 2º degrau da ajuda (o 2º PRONTO cedo; no Fácil, também o 3º erro): o jogo mostrou que esta casa falta.
+     * Contorno âmbar estável até ela ser coberta, com uma onda que pulsa para fora (`PULSO_S`).
+     */
     this.indicada = false;
     this.fantasma = false;
     this.anim = null;
+    /** Relógio do pulso. Todas as casas nascem juntas e andam com o mesmo `dt`: as marcadas pulsam em compasso (e param na pausa). */
+    this.t = 0;
   }
 
   animar(tipo) {
@@ -74,6 +84,7 @@ class Casa extends Node {
 
   atualizar(dt) {
     super.atualizar(dt);
+    this.t += dt;
     if (this.anim) {
       this.anim.t += dt;
       if (this.anim.t > 1) this.anim = null;
@@ -86,8 +97,23 @@ class Casa extends Node {
     if (a && (a.tipo === 'errado' || a.tipo === 'treme') && a.t < 0.4) {
       ctx.translate(Math.sin((a.t / 0.4) * Math.PI * 4) * 6, 0);
     }
+    // A casa marcada pela ajuda PULSA: cresce até 5% e o contorno âmbar engrossa com um brilho em volta, e
+    // volta, a cada PULSO_S. O contorno nunca some (não é piscar) e o pulso cabe na folga entre as casas.
+    const pulso = this.indicada && !this.coberta ? 0.5 - 0.5 * Math.cos((this.t / PULSO_S) * Math.PI * 2) : 0;
+    if (pulso) {
+      const k = 1 + 0.05 * pulso;
+      ctx.translate(CASA.lado / 2, CASA.lado / 2);
+      ctx.scale(k, k);
+      ctx.translate(-CASA.lado / 2, -CASA.lado / 2);
+    }
     desenharCasa(ctx, CASA.lado, this.n, { coberta: this.coberta, fantasma: this.fantasma });
-    if (this.indicada && !this.coberta) desenharAnel(ctx, CASA.lado, CORES.dica, 0.95, 7, 3);
+    if (this.indicada && !this.coberta) {
+      ctx.save();
+      ctx.shadowColor = CORES.dica;
+      ctx.shadowBlur = 2 + 20 * pulso;
+      desenharAnel(ctx, CASA.lado, CORES.dica, 0.95, 5 + 5 * pulso, 2 + pulso);
+      ctx.restore();
+    }
     if (a?.tipo === 'certo') {
       const k = Math.min(1, a.t / 0.8);
       desenharAnel(ctx, CASA.lado, CORES.ok, k < 0.3 ? 0.9 : 0.9 * (1 - (k - 0.3) / 0.7), 6, k * 10);
@@ -384,6 +410,8 @@ export class GameScene extends Scene {
     this.comDiferenca = !!this.nivel.diferenca;
     /** 'prontas' (Fácil: as contas com o resultado), 'escondidas' (Médio: "?"), 'nenhuma' (Difícil: só os dados). */
     this.modoContas = this.nivel.contas ?? 'prontas';
+    /** 3 erros na vez fazem a vez passar (Médio, Difícil)? No Fácil (`passaVez: false`), o jogo mostra onde as peças vão. */
+    this.passaVez = this.nivel.passaVez !== false;
 
     this.placar = new ScoreSystem({ total: CASAS, nivel: this.nivel.id ?? 1, vidas: 0 });
     this.cobertas = { c: fileiraVazia(), p: fileiraVazia() };
@@ -758,7 +786,12 @@ export class GameScene extends Scene {
       this.stats.toquesErrados += 1;
       casa.animar('errado');
       this._efeito('erro');
-      if (this.vez.errosVez >= this.regras.errosParaPassar) this._perdeuAVez();
+      if (this.vez.errosVez >= this.regras.errosParaPassar) {
+        // Médio e Difícil: a vez passa. Fácil: o jogo MOSTRA onde as peças vão (uma vez por vez; as casas
+        // ficam marcadas em âmbar até ela cobrir) e a criança segue jogando.
+        if (this.passaVez) this._perdeuAVez();
+        else if (this.vez.dicaGrau < 2) { this.vez.dicaGrau = 2; this._mostrarOnde(); }
+      }
       return;
     }
     this.cobertas.c[v] = true;
@@ -782,20 +815,26 @@ export class GameScene extends Scene {
    *   2º  o jogo MOSTRA: o cubinho vai do monte até cada casa que falta, fica um instante e VOLTA ao
    *       monte; a casa fica marcada (contorno âmbar) e é a criança quem leva a peça até lá (pedido do
    *       humano, 12/11/2026: o gesto tem de ser dela);
-   *   3º  erro (o 3º da vez, contando também as casas erradas): **a vez passa** e ela fica sem os números
-   *       que faltavam (`_perdeuAVez`). O jogo nunca cobre por ela: ninguém vence sem jogar (pedido do
-   *       humano, 12/11/2026, valendo também no Fácil).
+   *   3º  erro (o 3º da vez, contando também as casas erradas):
+   *       - Médio e Difícil (`passaVez`): **a vez passa** e ela fica sem os números que faltavam
+   *         (`_perdeuAVez`);
+   *       - Fácil: a vez NÃO passa. O jogo mostra onde as peças vão (a demonstração, se ainda não houve) e
+   *         a criança leva cada uma até a casa marcada (pedido do humano, 17/11/2026). Cada PRONTO cedo
+   *         depois disso mostra de novo; os erros continuam contando na nota.
+   *   Em nenhum nível o jogo cobre por ela: ninguém vence sem jogar (pedido do humano, 12/11/2026).
    */
   _pronto() {
     if (!this._podeCobrir()) return;
     const resta = this._alvos();
-    if (!resta.length) { this._fimVezCrianca(false); return; }
+    if (!resta.length) { this._fimVezCrianca(); return; }
     this.erros += 1;
     this.vez.errosVez += 1;
     this.stats.prontoCedo += 1;
     this._efeito('erro');
-    if (this.vez.errosVez >= this.regras.errosParaPassar) { this._perdeuAVez(); return; }
-    this.vez.dicaGrau += 1;
+    const noLimite = this.vez.errosVez >= this.regras.errosParaPassar;
+    if (noLimite && this.passaVez) { this._perdeuAVez(); return; }
+    // No Fácil, chegar ao limite pula direto para a demonstração (a dica de conta não basta mais).
+    this.vez.dicaGrau = noLimite ? Math.max(2, this.vez.dicaGrau + 1) : this.vez.dicaGrau + 1;
     if (this.vez.dicaGrau === 1) {
       this.monte.badge = resta.length;
       const c = contaDaDica(this.vez.contas, this.cobertas.c);
@@ -805,25 +844,34 @@ export class GameScene extends Scene {
       this._avisar('dica', resta.length > 1 ? `AINDA DÁ PARA COBRIR ${resta.length} NÚMEROS.` : 'AINDA DÁ PARA COBRIR UM NÚMERO.');
       this._falar('aindaDaParaCobrir', 'Ainda dá para cobrir!');
     } else {
-      // A demonstração: a peça vai e volta, e a casa fica marcada para a criança levar a dela.
-      this.fase = 'demonstrando';
-      this._mostrarBotoes();
-      // Frase curta: quem mostra é a peça indo e voltando, e as casas que ficam marcadas.
-      this._avisar('dica', 'OLHE ONDE VAI.');
-      this._falar('olheOndeVai', 'Olhe onde vai.');
-      this.stats.demonstracoes += 1;
-      const fila = [...resta];
-      const proxima = () => {
-        if (!fila.length) {
-          this.fase = 'cobrir';
-          this.monte.badge = this._alvos().length;
-          this._mostrarBotoes(this.botaoPronto);
-          return;
-        }
-        this._demonstrar(fila.shift(), proxima);
-      };
-      proxima();
+      this._mostrarOnde();
     }
+  }
+
+  /**
+   * A demonstração: o cubinho vai até cada casa que falta e volta ao monte, e as casas ficam marcadas
+   * (âmbar) para a criança levar a peça dela. Durante ela, nada responde ao toque (fase 'demonstrando').
+   */
+  _mostrarOnde() {
+    const resta = this._alvos();
+    if (!resta.length) return;
+    this.fase = 'demonstrando';
+    this._mostrarBotoes();
+    // Frase curta: quem mostra é a peça indo e voltando, e as casas que ficam marcadas.
+    this._avisar('dica', 'OLHE ONDE VAI.');
+    this._falar('olheOndeVai', 'Olhe onde vai.');
+    this.stats.demonstracoes += 1;
+    const fila = [...resta];
+    const proxima = () => {
+      if (!fila.length) {
+        this.fase = 'cobrir';
+        this.monte.badge = this._alvos().length;
+        this._mostrarBotoes(this.botaoPronto);
+        return;
+      }
+      this._demonstrar(fila.shift(), proxima);
+    };
+    proxima();
   }
 
   /**
@@ -852,7 +900,7 @@ export class GameScene extends Scene {
   }
 
   /**
-   * O 3º degrau: um cubinho sai do monte, vai até a casa `v`, fica `regras.demonstraMs` ali e VOLTA ao
+   * O 2º degrau (o 2º PRONTO cedo): um cubinho sai do monte, vai até a casa `v`, fica `regras.demonstraMs` ali e VOLTA ao
    * monte. A casa fica marcada (`indicada`, contorno âmbar estável) até a criança cobri-la.
    */
   _demonstrar(v, fn) {
@@ -874,7 +922,7 @@ export class GameScene extends Scene {
   }
 
   /** O fim da vez da criança: as contas reveladas e o elogio (vez limpa: sorteado; com erro ou dica: "CONSEGUIU!"). */
-  _fimVezCrianca(ajudou) {
+  _fimVezCrianca() {
     if (this._fimResolvido) return;
     this.fase = 'fimVez';
     for (let v = 1; v <= CASAS; v++) this.fileiraC.casas[v].indicada = false;
@@ -882,14 +930,12 @@ export class GameScene extends Scene {
     for (const c of this.vez.contas) c.dica = false;
     this._mostrarBotoes();
     this._mostrarContas(true);
-    if (!this.vez.cobertasVez.length && !ajudou) this.stats.vezesSemNada += 1;
-    if (!ajudou) {
-      const [texto, id, fala] = this.vez.errosVez || this.vez.dicaGrau
-        ? ['CONSEGUIU!', 'conseguiu', 'Conseguiu!']
-        : ELOGIOS[Math.floor(Math.random() * ELOGIOS.length)];
-      this._avisar('elogio', texto);
-      this._falar(id, fala);
-    }
+    if (!this.vez.cobertasVez.length) this.stats.vezesSemNada += 1;
+    const [texto, id, fala] = this.vez.errosVez || this.vez.dicaGrau
+      ? ['CONSEGUIU!', 'conseguiu', 'Conseguiu!']
+      : ELOGIOS[Math.floor(Math.random() * ELOGIOS.length)];
+    this._avisar('elogio', texto);
+    this._falar(id, fala);
     this._depois(this.regras.esperaFimVezMs, () => this._vezComputador());
   }
 
