@@ -61,7 +61,7 @@ node tools/teste-regras-cubra-nove.mjs                    # regras puras, jogada
 node tools/verificar-independencia.mjs numerandus/cubra-nove
 node tools/teste-entrega-avulsa.mjs numerandus/cubra-nove
 node tools/teste-jogabilidade-cubra-nove.mjs              # gesto real (62 verificações), com o servidor na 8099
-node tools/teste-carga-cubra-nove.mjs [porta] [partidas]  # carga (56): 6 telas, maratona com modelo independente, rajadas, teto, pausas, aba, vazamento
+node tools/teste-carga-cubra-nove.mjs [porta] [partidas]  # carga (57): 6 telas, maratona com modelo independente e a tela final de cada partida, rajadas, teto, pausas, aba, vazamento
 node tools/teste-caos-cubra-nove.mjs [porta] [segundos]   # caos (47): tempo real auditado, vários dedos, giro, macaco, memória, os 3 erros por nível (SO=IJ roda só I e J)
 ```
 
@@ -70,8 +70,8 @@ node tools/teste-caos-cubra-nove.mjs [porta] [segundos]   # caos (47): tempo rea
 monte até a casa; tocar na casa certa e na errada; a ajuda em degraus (a dica e a demonstração); os três
 erros que passam a vez; o elogio; o computador esquecendo e o fantasma; a pausa congelando o voo; a ajuda
 devolvendo a partida; **dois dedos** (a palma não solta a peça); as contas do Médio e do Difícil; e o AVA
-num iframe (vitória e derrota, os números batendo, sem duplicata). Último passe completo em 17/11/2026:
-jogabilidade 62, carga 56, caos 47, regras 22, motor 157.
+num iframe (vitória e derrota, os números batendo, sem duplicata). Último passe completo em 18/11/2026:
+jogabilidade 62, carga 57, caos 47, regras 22, motor 160.
 
 ## Registro no AVA
 

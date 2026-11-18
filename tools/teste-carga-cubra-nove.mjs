@@ -10,7 +10,7 @@
  *      pausa e ajuda no meio). A cada gesto, o estado da cena é comparado com um MODELO INDEPENDENTE das
  *      regras escrito aqui (não importa `regras.js`): o que dá para cobrir, os erros, os 3 erros que
  *      passam a vez, a ajuda em degraus, o que o computador cobre e esquece, as rodadas, o vencedor e a
- *      mensagem do AVA.
+ *      mensagem do AVA, e a TELA FINAL (o título, as estrelas da regra do jogo e nenhum texto de números).
  *   C. RAJADAS: toques repetidos rápidos nos dados, numa casa certa, numa errada, no PRONTO, nos botões
  *      da conferência e nas casas fora da vez.
  *   D. EMPATE ATÉ O TETO: dados forçados (6 e 6 para todos) levam a 5 rodadas extras e ao "a criança leva".
@@ -454,6 +454,17 @@ try {
     const origem = (ex.cobertasPorOrigem?.dado ?? 0) + (ex.cobertasPorOrigem?.soma ?? 0) + (ex.cobertasPorOrigem?.dif ?? 0);
     if (origem !== M.c.size) return falha('cobertasPorOrigem não soma as cobertas', ex.cobertasPorOrigem);
     if (!dif && (ex.cobertasPorOrigem?.dif ?? 0) > 0) return falha('o Fácil cobriu pela diferença', ex.cobertasPorOrigem);
+    // A tela final: o título do desfecho e as estrelas da regra do jogo (config.estrelas: vitória 5; derrota e
+    // empate no teto, um quinto da meta de 9 por estrela sobre a nota), e NENHUM texto de números.
+    await garantir();
+    const tela = await jg(`const est = window.__achar(c, (n) => typeof n.quantidade === 'number' && typeof n.total === 'number');
+      const textos = []; const v = (n) => { if (typeof n.texto === 'string') textos.push(n.texto); for (const f of n.filhos || []) v(f); }; v(c);
+      return { estrelas: est?.quantidade ?? null, textos };`);
+    const estrelasEsperadas = vit && !ex.empateNoTeto ? 5 : Math.floor(Math.max(0, Math.min(1, (r?.acertos ?? 0) / 9)) * 5);
+    const tituloEsperado = vit ? 'Muito bem!' : 'Quase lá!';
+    if (tela.estrelas !== estrelasEsperadas || !tela.textos.includes(tituloEsperado) || tela.textos.some((t) => /n[úu]mero/i.test(t))) {
+      return falha('a tela final não bate com a regra (título, estrelas, sem números)', { tela, estrelasEsperadas, tituloEsperado, acertos: r?.acertos, teto: ex.empateNoTeto });
+    }
     return { ok: true, vitoria: vit, c: M.c.size, p: M.p.size, rodadas: M.rodada, extras: M.extras, erros: M.erros, perdidas: M.vezesPerdidas, gestos };
   };
 
@@ -538,6 +549,13 @@ try {
     checar('6 e 6 para todos: 1 × 1 em todas as rodadas → 5 rodadas extras e, empatado no teto, a criança vence',
       r && r.vitoria === true && r.extras?.empateNoTeto === true && r.extras?.rodadasExtras === 5 && r.extras?.rodadas === 8 && r.acertos === 1,
       JSON.stringify(r && { v: r.vitoria, a: r.acertos, ex: r.extras }));
+    await esperarAte("c.constructor.name === 'ResultScreen'", 5000);
+    await garantir();
+    const telaTeto = await jg(`const est = window.__achar(c, (n) => typeof n.quantidade === 'number' && typeof n.total === 'number');
+      const textos = []; const v = (n) => { if (typeof n.texto === 'string') textos.push(n.texto); for (const f of n.filhos || []) v(f); }; v(c);
+      return { estrelas: est?.quantidade ?? null, textos };`);
+    checar('empate no teto: a tela final dá a regra comum (nota 1 → 0 estrelas), não as 5 da vitória, e não escreve números',
+      telaTeto.estrelas === 0 && !telaTeto.textos.some((t) => /n[úu]mero/i.test(t)), JSON.stringify(telaTeto));
   } else checar('teto: abriu a partida', false);
 
   // =========================================================== E. PAUSA E AJUDA EM CADA FASE

@@ -111,7 +111,7 @@
 - [x] `node tools/verificar-independencia.mjs numerandus/cubra-nove` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/cubra-nove` **aprovado** (12/11: 56 requisições, todas locais; os 7 áudios carregam)
 - [x] Fluxo completo de telas percorrido, sem travar (`teste-jogabilidade-cubra-nove.mjs`, 62 verificações)
-- [x] Carga (`teste-carga-cubra-nove.mjs`, 56): 6 tamanhos de tela, maratona de 18 partidas conferida contra um
+- [x] Carga (`teste-carga-cubra-nove.mjs`, 57): 6 tamanhos de tela, maratona de 18 partidas (e a tela final de cada uma) conferida contra um
       modelo independente das regras, rajadas, empate até o teto, pausa e ajuda em cada fase, troca de aba, vazamento
 - [x] Caos (`teste-caos-cubra-nove.mjs`, 47): tempo real com toques fora da vez (fases e erros auditados), vários
       dedos e toque cancelado, redimensionar e girar no meio do arrasto, 150 s de toques aleatórios, memória em 12 partidas,
