@@ -1,0 +1,512 @@
+/**
+ * desenho.js — o desenho da Roleta da Multiplicação, compartilhado pela partida e pelo tutorial.
+ *
+ * Funções puras de canvas (recebem `ctx` e coordenadas, não guardam estado), para que o tutorial — que
+ * também é a AJUDA dentro da partida (regra RE-05) — mostre exatamente a mesma roleta e as mesmas fichas
+ * que a criança vê na partida.
+ *
+ * As medidas da roleta saíram do protótipo jogável (artifact "Roleta da Multiplicação", 18/11/2026) e
+ * são dadas numa roleta de raio 252; `k = R / 252` escala tudo. Os sinais (+, ×, =) são TRAÇOS, não
+ * letras: o "+" de fonte ficava fora do centro (pedido do humano no protótipo).
+ *
+ * Nada aqui pisca: os destaques são estáveis; o pulso da ficha marcada pela ajuda é lento (cena).
+ */
+import { CASAS, FATIA_GRAUS, anguloDoFuro } from './regras.js';
+
+export const CORES = {
+  setor: '#FBFBFD',
+  azul: '#2433A6',
+  azulEscuro: '#18227A',
+  vermelho: '#C42A3D',
+  verde: '#2F8A45',
+  roxo: '#6B3FA0',
+  amarelo: '#E8C919',
+  tinta: '#1D2340',
+  tintaSuave: '#5B6280',
+  furo: 'rgba(29, 35, 64, 0.28)',
+  realce: 'rgba(36, 51, 166, 0.13)',
+  /** As fichas de quem joga, no anel azul. */
+  crianca: '#2FB38A',
+  criancaBorda: '#1F7D5F',
+  computador: '#F08A4B',
+  computadorBorda: '#B8602C',
+  ok: '#2F8F5B',
+  okFundo: '#DCEFE3',
+  okTexto: '#1E6B42',
+  erro: '#C8403F',
+  erroFundo: '#FBE1DF',
+  erroTexto: '#A02C25',
+  dica: '#D98C00',
+  dicaFundo: '#FFF3D6',
+  dicaTexto: '#8A5A00',
+  painel: '#FFFFFF',
+  painelBorda: '#D6D9E4',
+};
+
+/** As fichas de EVA da bandeja: [cor, borda (a espessura)] — verde, amarelo, rosa e azul, como no vídeo. */
+export const PALETAS_FICHA = [['#B9E6C6', '#7FC495'], ['#F6E38A', '#CFB43F'], ['#F5C2C7', '#D68891'], ['#BFE0EF', '#7FB3CC']];
+
+export const FONTE = 'system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+
+export function escrever(ctx, texto, x, y, tamanho, cor, alinhamento = 'center', peso = 800) {
+  ctx.font = `${peso} ${tamanho}px ${FONTE}`;
+  ctx.fillStyle = cor;
+  ctx.textAlign = alinhamento;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(texto, x, y);
+}
+
+/** Quebra `texto` em linhas que caibam em `largura` com a fonte atual do `ctx`. */
+export function quebrarLinhas(ctx, texto, largura) {
+  const linhas = [];
+  let atual = '';
+  for (const palavra of texto.split(' ')) {
+    const teste = atual ? `${atual} ${palavra}` : palavra;
+    if (atual && ctx.measureText(teste).width > largura) {
+      linhas.push(atual);
+      atual = palavra;
+    } else {
+      atual = teste;
+    }
+  }
+  if (atual) linhas.push(atual);
+  return linhas;
+}
+
+const RAD = Math.PI / 180;
+const P = (r, graus) => [r * Math.cos(graus * RAD), r * Math.sin(graus * RAD)];
+
+// ------------------------------------------------------------------- frações
+
+/** Meia largura do traço de uma fração com algarismos de tamanho `tam`. */
+export const meiaLarguraFracao = (f, tam) => Math.max(String(f.n).length, String(f.d).length) * tam * 0.32 + tam * 0.14;
+
+/**
+ * Uma fração centrada em (cx, cy): numerador, traço e denominador. `cores` pode separar
+ * `{n, traco, d}` (a ajuda pinta os numeradores de verde e os denominadores de roxo).
+ */
+export function desenharFracao(ctx, cx, cy, f, tam, cor, cores = null) {
+  const w = meiaLarguraFracao(f, tam);
+  escrever(ctx, String(f.n), cx, cy - tam * 0.58, tam, cores?.n ?? cor);
+  ctx.save();
+  ctx.strokeStyle = cores?.traco ?? cor;
+  ctx.lineWidth = Math.max(2, tam / 9);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - w, cy);
+  ctx.lineTo(cx + w, cy);
+  ctx.stroke();
+  ctx.restore();
+  escrever(ctx, String(f.d), cx, cy + tam * 0.62, tam, cores?.d ?? cor);
+}
+
+/** O "×" em traços, centrado em (cx, cy), com meio-lado `s`. */
+export function desenharVezes(ctx, cx, cy, s, cor, espessura) {
+  ctx.save();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = espessura;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s, cy - s);
+  ctx.lineTo(cx + s, cy + s);
+  ctx.moveTo(cx + s, cy - s);
+  ctx.lineTo(cx - s, cy + s);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** O "=" em traços, centrado em (cx, cy): dois traços de meia-largura `s`, afastados `g`. */
+export function desenharIgual(ctx, cx, cy, s, g, cor, espessura) {
+  ctx.save();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = espessura;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s, cy - g / 2);
+  ctx.lineTo(cx + s, cy - g / 2);
+  ctx.moveTo(cx - s, cy + g / 2);
+  ctx.lineTo(cx + s, cy + g / 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** O "+" em traços, centrado em (cx, cy), com meio-lado `s`. */
+export function desenharMais(ctx, cx, cy, s, cor, espessura) {
+  ctx.save();
+  ctx.strokeStyle = cor;
+  ctx.lineWidth = espessura;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx - s, cy);
+  ctx.lineTo(cx + s, cy);
+  ctx.moveTo(cx, cy - s);
+  ctx.lineTo(cx, cy + s);
+  ctx.stroke();
+  ctx.restore();
+}
+
+// -------------------------------------------------------------------- roleta
+
+/** Raios (numa roleta de 252) de cada anel e de cada coisa desenhada nele. */
+export const ANEIS = {
+  miolo: 46, dentro: 118, meio: 184, igual: 203, borda: 252,
+  vezes: 58, fracaoDentro: 92, fracaoMeio: 151, sinalIgual: 194, furo: 226, larguraAzul: 44,
+  tamDentro: 19, tamMeio: 28, raioFicha: 22, tamFicha: 14, raioFuroVazio: 17,
+};
+
+/**
+ * O ponto (cx, cy) é a fatia de um setor: devolve o furo sob (x, y) relativo ao centro, ou -1 se o
+ * ponto está no miolo ou fora da roleta (com `folga` além da borda).
+ */
+export function furoSob(dx, dy, R, folga = 0) {
+  const k = R / ANEIS.borda;
+  const r = Math.hypot(dx, dy);
+  if (r < ANEIS.miolo * k || r > R + folga) return -1;
+  const g = Math.atan2(dy, dx) / RAD;
+  return ((Math.round((g + 90) / FATIA_GRAUS) % CASAS) + CASAS) % CASAS;
+}
+
+/** O centro do furo `i`, relativo ao centro da roleta. */
+export function centroDoFuro(i, R) {
+  const [x, y] = P(ANEIS.furo * (R / ANEIS.borda), anguloDoFuro(i));
+  return { x, y };
+}
+
+/** Um caminho de fatia entre os raios r1 e r2, de g1 a g2 graus. */
+function fatia(ctx, r1, r2, g1, g2) {
+  ctx.beginPath();
+  ctx.arc(0, 0, r2, g1 * RAD, g2 * RAD);
+  ctx.arc(0, 0, r1, g2 * RAD, g1 * RAD, true);
+  ctx.closePath();
+}
+
+/**
+ * Uma ficha redonda num furo, centrada em (x, y): a cor de quem a pôs, a espessura embaixo (o EVA) e a
+ * fração. `alfa` para a ficha errada do computador que sai.
+ */
+export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1) {
+  const dono = ficha.dono === 'c';
+  const r = ANEIS.raioFicha * k;
+  ctx.save();
+  ctx.globalAlpha *= alfa;
+  ctx.fillStyle = dono ? CORES.criancaBorda : CORES.computadorBorda;
+  ctx.beginPath();
+  ctx.arc(x, y + 3.5 * k, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = dono ? CORES.crianca : CORES.computador;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 2 * k;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  desenharFracao(ctx, x, y, ficha, ANEIS.tamFicha * k, CORES.tinta);
+  ctx.restore();
+}
+
+/**
+ * A roleta inteira, centrada em (0, 0) do `ctx`, com raio `R`. `est`:
+ *   roleta       `{meio, dentro}` (as frações impressas)
+ *   angMeio      quanto o anel do meio está girado (graus, horário)
+ *   angDentro    quanto o anel de dentro está girado
+ *   fichas       12 posições: null ou `{dono:'c'|'p', n, d, alfa?}`
+ *   sel          o furo escolhido (fatia realçada), ou -1
+ *   esperando    o furo escolhido espera a ficha da criança (contorno tracejado amarelo)
+ *   sobre        a ficha arrastada está em cima do furo escolhido (furo amarelo cheio)
+ *   coresConta   `{n, d}` para pintar a conta escolhida pela ajuda (numeradores verdes, denominadores roxos)
+ */
+export function desenharRoleta(ctx, R, est) {
+  const k = R / ANEIS.borda;
+  const A = ANEIS;
+  ctx.save();
+
+  // O disco, com sombra na toalha.
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 28, 60, 0.32)';
+  ctx.shadowBlur = 28 * k;
+  ctx.shadowOffsetY = 12 * k;
+  ctx.fillStyle = CORES.setor;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.borda * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.strokeStyle = CORES.vermelho;
+  ctx.lineWidth = 5 * k;
+  ctx.beginPath();
+  ctx.arc(0, 0, (A.borda - 2.5) * k, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // O anel azul dos furos (fixo).
+  ctx.strokeStyle = CORES.azul;
+  ctx.lineWidth = A.larguraAzul * k;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.furo * k, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.strokeStyle = CORES.vermelho;
+  ctx.lineWidth = 2 * k;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.igual * k, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // A faixa do "=" (fixa) e as divisórias dela.
+  for (let i = 0; i < CASAS; i++) {
+    const g = anguloDoFuro(i) + FATIA_GRAUS / 2;
+    const [x1, y1] = P(A.meio * k, g);
+    const [x2, y2] = P(A.igual * k, g);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // O anel do meio (gira).
+  ctx.fillStyle = CORES.setor;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.meio * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // A fatia escolhida, por cima dos fundos e por baixo dos números.
+  if (est.sel >= 0) {
+    const g = anguloDoFuro(est.sel);
+    fatia(ctx, A.miolo * k, (A.borda - 4) * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.fillStyle = CORES.realce;
+    ctx.fill();
+  }
+
+  const corDaConta = (i, quem) => (est.sel === i && est.coresConta ? est.coresConta : null);
+  for (let j = 0; j < CASAS; j++) {
+    const g = anguloDoFuro(j) + est.angMeio;
+    const [x1, y1] = P(A.dentro * k, g + FATIA_GRAUS / 2);
+    const [x2, y2] = P(A.meio * k, g + FATIA_GRAUS / 2);
+    ctx.strokeStyle = CORES.vermelho;
+    ctx.lineWidth = 2 * k;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  ctx.fillStyle = CORES.setor;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.dentro * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (est.sel >= 0) {
+    const g = anguloDoFuro(est.sel);
+    fatia(ctx, A.miolo * k, A.dentro * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.fillStyle = CORES.realce;
+    ctx.fill();
+    fatia(ctx, A.dentro * k, A.meio * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.fill();
+  }
+  // As frações do anel do meio.
+  for (let j = 0; j < CASAS; j++) {
+    const g = anguloDoFuro(j) + est.angMeio;
+    const [x, y] = P(A.fracaoMeio * k, g);
+    const furo = furoMaisPerto(g);
+    desenharFracao(ctx, x, y, est.roleta.meio[j], A.tamMeio * k, CORES.verde, corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.verde });
+  }
+
+  // O anel de dentro (gira).
+  for (let j = 0; j < CASAS; j++) {
+    const g = anguloDoFuro(j) + est.angDentro;
+    const [x1, y1] = P(A.miolo * k, g + FATIA_GRAUS / 2);
+    const [x2, y2] = P(A.dentro * k, g + FATIA_GRAUS / 2);
+    ctx.strokeStyle = CORES.vermelho;
+    ctx.lineWidth = 1.5 * k;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+    const [vx, vy] = P(A.vezes * k, g);
+    desenharVezes(ctx, vx, vy, 4.5 * k, CORES.roxo, 2.6 * k);
+    const [x, y] = P(A.fracaoDentro * k, g);
+    const furo = furoMaisPerto(g);
+    desenharFracao(ctx, x, y, est.roleta.dentro[j], A.tamDentro * k, CORES.roxo, corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.roxo });
+  }
+
+  // O miolo com o "+" (o pino do brinquedo).
+  ctx.fillStyle = CORES.setor;
+  ctx.strokeStyle = CORES.vermelho;
+  ctx.lineWidth = 2 * k;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.miolo * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  desenharMais(ctx, 0, 0, 13 * k, CORES.tinta, 6 * k);
+
+  // Os sinais de "=" e os furos com as fichas.
+  for (let i = 0; i < CASAS; i++) {
+    const g = anguloDoFuro(i);
+    const [ex, ey] = P(A.sinalIgual * k, g);
+    desenharIgual(ctx, ex, ey, 6.5 * k, 7 * k, CORES.amarelo, 3.4 * k);
+    const [hx, hy] = P(A.furo * k, g);
+    const f = est.fichas[i];
+    if (f) {
+      desenharFichaNoFuro(ctx, hx, hy, k, f, f.alfa ?? 1);
+    } else if (i === est.sel && est.esperando) {
+      ctx.save();
+      ctx.fillStyle = est.sobre ? CORES.amarelo : CORES.setor;
+      ctx.strokeStyle = CORES.amarelo;
+      ctx.lineWidth = 3.5 * k;
+      if (!est.sobre) ctx.setLineDash([5 * k, 4 * k]);
+      ctx.beginPath();
+      ctx.arc(hx, hy, (est.sobre ? 23 : 19) * k, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.fillStyle = CORES.setor;
+      ctx.strokeStyle = CORES.furo;
+      ctx.lineWidth = 1.5 * k;
+      ctx.beginPath();
+      ctx.arc(hx, hy, A.raioFuroVazio * k, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+
+  // O contorno da fatia escolhida, por cima de tudo.
+  if (est.sel >= 0) {
+    const g = anguloDoFuro(est.sel);
+    fatia(ctx, A.miolo * k, (A.borda - 4) * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.strokeStyle = CORES.azulEscuro;
+    ctx.lineWidth = 3.5 * k;
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/** O furo mais perto do ângulo `g` (para saber se uma fração girada está na fatia escolhida). */
+function furoMaisPerto(g) {
+  return ((Math.round((g + 90) / FATIA_GRAUS) % CASAS) + CASAS) % CASAS;
+}
+
+// -------------------------------------------------------------------- fichas
+
+/**
+ * Uma ficha de EVA da bandeja, centrada em (cx, cy), quadrada de lado `lado`: a espessura (a borda mais
+ * escura deslocada para baixo), o brilho no topo e a sombra na mesa. `paleta` é `[cor, borda]`.
+ *   erguida   no ar (arrasto): sobe, inclina, a sombra cresce
+ *   apagada   já tentada e errada: fica clara e não se pega mais
+ *   marcada   a ajuda do Fácil mostra qual é: contorno âmbar com `pulso` (0..1)
+ */
+export function desenharFicha(ctx, cx, cy, lado, f, paleta, { erguida = false, apagada = false, marcada = false, pulso = 0 } = {}) {
+  const [cor, borda] = paleta;
+  const esp = lado * 0.08;
+  const raio = lado * 0.22;
+  ctx.save();
+  ctx.translate(cx, cy);
+  if (erguida) {
+    ctx.translate(0, -6);
+    ctx.rotate(-5 * RAD);
+    ctx.scale(1.1, 1.1);
+  }
+  if (apagada) ctx.globalAlpha *= 0.32;
+  const x = -lado / 2;
+  const y = -lado / 2;
+  // A sombra na mesa e a espessura.
+  ctx.save();
+  ctx.shadowColor = 'rgba(20, 28, 60, 0.34)';
+  ctx.shadowBlur = erguida ? 28 : 12;
+  ctx.shadowOffsetY = erguida ? 22 : 8;
+  ctx.fillStyle = borda;
+  ctx.beginPath();
+  ctx.roundRect(x, y + esp, lado, lado, raio);
+  ctx.fill();
+  ctx.restore();
+  // O topo, com o brilho que desce.
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.roundRect(x, y, lado, lado, raio);
+  ctx.fill();
+  const brilho = ctx.createLinearGradient(0, y, 0, y + lado);
+  brilho.addColorStop(0, 'rgba(255, 255, 255, 0.45)');
+  brilho.addColorStop(0.48, 'rgba(255, 255, 255, 0.08)');
+  brilho.addColorStop(1, 'rgba(0, 0, 0, 0.04)');
+  ctx.fillStyle = brilho;
+  ctx.fill();
+  // O filete de luz na aresta de cima.
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x + raio, y + 1.5);
+  ctx.lineTo(x + lado - raio, y + 1.5);
+  ctx.stroke();
+  if (marcada) {
+    ctx.save();
+    ctx.shadowColor = CORES.dica;
+    ctx.shadowBlur = 4 + 18 * pulso;
+    ctx.strokeStyle = CORES.dica;
+    ctx.lineWidth = 5 + 3 * pulso;
+    ctx.beginPath();
+    ctx.roundRect(x - 6, y - 6, lado + 12, lado + esp + 12, raio + 6);
+    ctx.stroke();
+    ctx.restore();
+  }
+  desenharFracao(ctx, 0, 0, f, Math.round(lado * 0.27), CORES.tinta);
+  ctx.restore();
+}
+
+// ------------------------------------------------------------- o gesto do toque
+
+/** Para onde o dedinho aponta (o giro em torno da ponta): a mão fica do lado OPOSTO. */
+export const APONTA = { cima: Math.PI, baixo: 0, esquerda: Math.PI / 2, direita: -Math.PI / 2 };
+
+/** O dedinho branco da coleção (o mesmo do Cubra Nove e do Cabo de Guerra). */
+export function desenharDedo(ctx, cx, yPonta, h, alfa = 1, angulo = APONTA.cima) {
+  const partes = [
+    [-0.12, -0.6, 0.24, 0.6, 0.12],
+    [-0.16, -0.94, 0.62, 0.42, 0.13],
+    [-0.3, -0.86, 0.22, 0.3, 0.1],
+    [-0.06, -1.12, 0.46, 0.2, 0.05],
+  ];
+  const tracar = () => {
+    ctx.beginPath();
+    for (const [x, y, l, a, r] of partes) ctx.roundRect(cx + x * h, yPonta + y * h, l * h, a * h, r * h);
+  };
+  ctx.save();
+  ctx.globalAlpha *= alfa;
+  ctx.translate(cx, yPonta);
+  ctx.rotate(angulo);
+  ctx.translate(-cx, -yPonta);
+  ctx.lineJoin = 'round';
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = 6;
+  ctx.shadowOffsetY = 3;
+  tracar();
+  ctx.lineWidth = Math.max(3, h * 0.1);
+  ctx.strokeStyle = 'rgba(31, 41, 55, 0.9)';
+  ctx.stroke();
+  ctx.shadowColor = 'transparent';
+  tracar();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.restore();
+}
+
+export function desenharOndaToque(ctx, x, y, raio, d, cor = '36, 51, 166') {
+  if (d <= 0 || d >= 1) return;
+  ctx.save();
+  ctx.strokeStyle = `rgba(${cor}, ${1 - d})`;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(x, y, raio * (0.4 + d * 0.9), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Um botão em miniatura (CERTO, ERRADO) para o tutorial. */
+export function desenharBotaoMini(ctx, x, y, w, h, texto, cor, corTexto, apertado = false) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.beginPath();
+  ctx.roundRect(x, y + 5, w, h, 16);
+  ctx.fill();
+  ctx.fillStyle = cor;
+  ctx.beginPath();
+  ctx.roundRect(x, y + (apertado ? 4 : 0), w, h, 16);
+  ctx.fill();
+  escrever(ctx, texto, x + w / 2, y + h / 2 + (apertado ? 4 : 0) + 1, Math.round(h * 0.42), corTexto);
+  ctx.restore();
+}

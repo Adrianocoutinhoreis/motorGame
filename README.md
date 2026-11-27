@@ -72,6 +72,7 @@ Especificação por jogo (mecânica e layout, com o porquê de cada número):
 | [`docs/REGRAS-CORRIDA-ESPACIAL.md`](docs/REGRAS-CORRIDA-ESPACIAL.md) | Corrida Espacial (Numerandus) — a jogada, níveis, pontuação, contrato |
 | [`docs/REGRAS-CORRIDA-MALUCA.md`](docs/REGRAS-CORRIDA-MALUCA.md) | Corrida Maluca (Numerandus) — a trilha, as cartas, a casa verde, a conferência, contrato |
 | [`docs/REGRAS-CUBRA-NOVE.md`](docs/REGRAS-CUBRA-NOVE.md) | Cubra Nove (Numerandus) — dados, soma e diferença, a ajuda em degraus, o computador que esquece, contrato |
+| [`docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md`](docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md) | Roleta da Multiplicação (Numerandus, 5º e 6º ano) — os dois anéis, as fichas falsas, a ajuda, o relógio do Difícil, contrato |
 
 ---
 
@@ -95,6 +96,7 @@ Coleção **Numerandus** (`Games/numerandus/`) — ver [`docs/METODO-JOGOS-NUMER
 | [Corrida Espacial](Games/numerandus/corrida-espacial/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-espacial/README.md#pendências-conhecidas) |
 | [Corrida Maluca](Games/numerandus/corrida-maluca/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-maluca/README.md#pendências-conhecidas) |
 | [Cubra Nove](Games/numerandus/cubra-nove/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/cubra-nove/README.md#pendências-conhecidas) |
+| [Roleta da Multiplicação](Games/numerandus/roleta-da-multiplicacao/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/roleta-da-multiplicacao/README.md#pendências-conhecidas) |
 
 ---
 
@@ -108,6 +110,7 @@ Coleção **Numerandus** (`Games/numerandus/`) — ver [`docs/METODO-JOGOS-NUMER
 | `node tools/build.mjs [slug]` | Copia o motor para dentro dos jogos |
 | `node tools/verificar-independencia.mjs [slug]` | **Portão de entrega**: falha se o jogo depender de algo externo ou se a cópia do motor estiver desatualizada |
 | `node tools/audio-info.mjs [slug]` | Inventário de áudio medido: formato, duração, hash, lote, e reprova ficha ausente ou desatualizada |
+| `node tools/teste-regras-roleta-da-multiplicacao.mjs` | As regras puras da Roleta da Multiplicação: as contas do vídeo, os anéis girados, as fichas falsas, a nota |
 | `node tools/testes.mjs` | Testes de lógica, sem navegador — a suíte imprime o total ao terminar |
 | `node tools/teste-navegador.mjs [porta]` | Verificações ponta a ponta em navegador headless (piloto) |
 | `node tools/teste-jogabilidade-formas.mjs [porta]` | A jogada do Jogo das Formas com **toque real** — pegar, arrastar, depositar, e a pausa não virar jogada |
