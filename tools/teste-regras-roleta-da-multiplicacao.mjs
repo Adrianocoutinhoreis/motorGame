@@ -14,6 +14,7 @@ import {
   fichaDoComputador, sortearGiro, furosLivres, contarFichas, situacaoDaPartida, notaDaPartida,
   furoNoAngulo, anguloDoFuro,
 } from '../Games/numerandus/roleta-da-multiplicacao/src/regras.js';
+import { anguloDoTexto } from '../Games/numerandus/roleta-da-multiplicacao/src/desenho.js';
 
 let passaram = 0;
 let falharam = 0;
@@ -217,6 +218,48 @@ teste('a nota (RE-02): vitória desconta os erros; derrota não; nada passa da m
   igual(notaDaPartida({ vitoria: true, fichas: 7, erros: 9, meta: 12 }), 0);
   igual(notaDaPartida({ vitoria: false, fichas: 8, erros: 5, meta: 12 }), 8);
   igual(notaDaPartida({ vitoria: false, fichas: 14, erros: 0, meta: 12 }), 12);
+});
+
+console.log('\nOs números nunca ficam de cabeça para baixo (anguloDoTexto)');
+const RAD = Math.PI / 180;
+teste('em qualquer ângulo o "alto" do texto nunca aponta para baixo (varredura de 0,25° em 3 voltas)', () => {
+  for (let g = -540; g <= 540; g += 0.25) {
+    const th = anguloDoTexto(g);
+    // O "alto" do texto, girado em th, é (sen th, -cos th): para baixo seria -cos th > 0 (com folga de arredondamento).
+    ok(Math.cos(th * RAD) >= -1e-9, `g=${g}: texto a ${th.toFixed(2)}°, cabeça para baixo`);
+  }
+});
+teste('sem animação: o texto acompanha a fatia (1° de giro = 1°) e só vira 180° de uma vez, onde está de lado', () => {
+  let ant = anguloDoTexto(-540);
+  let viradas = 0;
+  for (let g = -539.5; g <= 540; g += 0.5) {
+    const th = anguloDoTexto(g);
+    const d = th - ant;
+    if (Math.abs(d - 0.5) < 1e-9) { ant = th; continue; } // acompanhou a roleta
+    // Qualquer outra variação é a virada: exatamente 180° (para trás), e com o texto de lado (±90°).
+    ok(Math.abs(d + 179.5) < 1e-9, `g=${g}: variou ${d.toFixed(2)}°, nem acompanhou nem virou 180°`);
+    ok(Math.abs(Math.abs(ant) - 90) < 0.5 + 1e-9, `g=${g}: virou com o texto a ${ant.toFixed(2)}°, e não de lado`);
+    viradas++;
+    ant = th;
+  }
+  igual(viradas, 6, 'viradas em 3 voltas (uma a cada meia volta):');
+});
+teste('em repouso (fatias a cada 30°) o texto é radial, e a metade esquerda é a virada 180°', () => {
+  // As 12 fatias a partir do topo (g = -90°). Direita e topo ficam no ângulo radial; esquerda, virada.
+  const esperado = { '-90': -90, '-60': -60, '-30': -30, 0: 0, 30: 30, 60: 60, 90: -90, 120: -60, 150: -30, 180: 0, 210: 30, 240: 60 };
+  for (const [g, th] of Object.entries(esperado)) {
+    ok(Math.abs(anguloDoTexto(Number(g)) - th) < 1e-9, `g=${g}: ${anguloDoTexto(Number(g))}° em vez de ${th}°`);
+  }
+});
+teste('as roletas giradas (qualquer deslocamento, inclusive negativo e de várias voltas) dão a mesma orientação em repouso', () => {
+  // Uma fatia j de uma roda girada k fatias está em g = -90 + 30·(j + k); o resultado só depende de j + k mod 12.
+  for (let k = -30; k <= 30; k++) {
+    for (let j = 0; j < 12; j++) {
+      const a = anguloDoTexto(-90 + 30 * (j + k));
+      const b = anguloDoTexto(-90 + 30 * (((j + k) % 12 + 12) % 12));
+      ok(Math.abs(a - b) < 1e-9, `j=${j} k=${k}: ${a}° ≠ ${b}°`);
+    }
+  }
 });
 
 console.log('\n--------------------------------------------------------');

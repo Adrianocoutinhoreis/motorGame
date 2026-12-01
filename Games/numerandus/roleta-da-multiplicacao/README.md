@@ -49,7 +49,7 @@ node tools/serve.mjs 8099
 ## Como testar
 
 ```
-node tools/teste-regras-roleta-da-multiplicacao.mjs     # regras puras (27)
+node tools/teste-regras-roleta-da-multiplicacao.mjs     # regras puras (31)
 node tools/verificar-independencia.mjs numerandus/roleta-da-multiplicacao
 node tools/teste-entrega-avulsa.mjs numerandus/roleta-da-multiplicacao
 ```

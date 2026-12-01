@@ -50,7 +50,7 @@
 
 ## 4. Mecânica
 
-- [x] Regras implementadas conforme a especificação (regras puras: 27 verificações, com as contas do vídeo)
+- [x] Regras implementadas conforme a especificação (regras puras: 31 verificações, com as contas do vídeo)
 - [x] Os dois anéis girados batem com a conta desenhada (teste "o giro desenhado bate com a conta")
 - [x] Toda bandeja sai completa, com uma só ficha certa e nenhuma equivalente (varredura de 3 000 roletas por nível)
 - [x] Feedback imediato de acerto (ficha verde no furo, resultado na conta, som, elogio)
@@ -86,7 +86,7 @@
 ## 7. Validação
 
 - [x] `node tools/testes.mjs` passa (160)
-- [x] `node tools/teste-regras-roleta-da-multiplicacao.mjs` passa (27)
+- [x] `node tools/teste-regras-roleta-da-multiplicacao.mjs` passa (31)
 - [x] `node tools/verificar-independencia.mjs` **aprovado** (todos os jogos, motor 1.4.2)
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/roleta-da-multiplicacao` **aprovado** (57 requisições, todas locais)
 - [ ] Teste de jogabilidade com ponteiro real (CDP), como o do Cubra Nove — não escrito

@@ -137,13 +137,35 @@ intervenções diferentes.
 
 ## 8. Layout (1280 × 720)
 
-- A **roleta** à esquerda, raio 300, centro (348, 372). Tocar em qualquer ponto da fatia escolhe o furo dela.
+- A **roleta** à esquerda, raio 316, centro (352, 368). Tocar em qualquer ponto da fatia escolhe o furo dela.
+  (Era 300; subiu para 316 em 01/12/2026 para dar mais espaço às fichas dentro dos furos e a tudo na roleta.)
 - O **painel** à direita (x 700 a 1244): a rodada e o placar (um cartão para cada um, o de quem joga com
   contorno azul), o relógio do Difícil, a conta num cartão branco, o aviso, e a bandeja (fichas de 104 px) ou
   os botões CERTO e ERRADO.
 - Os sinais da roleta (+, ×, =) são **traços**, não letras: o "+" de fonte ficava fora do centro.
-- As frações da roda menor ficam centradas na fatia, com o "×" na ponta de dentro: com a fração ao lado do
-  "×", ela encostava nas divisórias (folga mínima medida de 3 px em qualquer ângulo, inclusive girando).
+- **Como na roleta de verdade** (ajuste de 01/12/2026, pela foto da referência e por uma montagem do humano):
+  os números giram junto com o anel e são **lidos ao longo do raio, de dentro para fora**. Na fatia do topo, a
+  fração fica de lado (a barra na vertical, o numerador à esquerda); o "×" vem **depois** da fração, no lado
+  de fora (na fatia do topo, acima dela); o "=" amarelo tem os dois traços ao longo do raio, lado a lado,
+  logo abaixo do furo. **O "×" é fixo** (um em cada fatia, da base da roleta, pedido do humano em 01/12/2026): só as frações das duas rodas giram, e passam por baixo dos "×". **Nenhum número fica de cabeça para baixo** (pedido do humano, 01/12/2026): as frações da metade
+  esquerda são viradas 180° (lidas de fora para dentro), então o texto fica sempre de lado ou em pé. Nessas
+  fatias o "×" vem antes da fração, porque ele é fixo no anel de fora. **Sem animação de ajuste** (pedido do
+  humano, 01/12/2026: uma 1ª versão espalhava a virada por 30° de giro; foi tirada): enquanto a roleta gira, o
+  texto acompanha a fatia e, ao cruzar o topo e o fundo (onde ele está de lado), vira 180° de uma vez
+  (`anguloDoTexto`, testada: nenhum ângulo de cabeça para baixo, e a única variação além do acompanhamento é a
+  virada de exatamente 180°, com o texto de lado). A conta em destaque no painel continua em pé.
+- **A ficha dentro do furo** (ajuste de 01/12/2026): a ficha tinha o tamanho exato do anel azul e encostava nas
+  duas bordas, com o número grudado nela. Agora tem raio 19 (o anel tem 44 de largura: sobram ~3 px de cada
+  lado), o número é menor (11) e fica a mais de 5 px da borda da ficha, mesmo com dois algarismos ("81/72").
+- **Um anel só para os "×"** (pedido do humano, 01/12/2026): fixo, entre as duas rodas, com as próprias divisórias.
+  O "×" vem logo depois da fração da roda menor, no lado de fora, e todos os anéis têm respiro.
+- Raios (roleta de 252), de dentro para fora: miolo 34; **roda menor** 34–104 (fração em 90, tamanho 17);
+  **anel dos "×"** 104–130 (× em 117, meio-lado 4,5, fixo); **roda maior** 130–176 (fração em 153, tamanho 30);
+  faixa do "=" 176–204 (sinal em 190, traços de 18 de comprimento); anel azul 204–248 (furo em 226). Respiro
+  medido por conta, em qualquer ângulo: o "×" fica a 6,1 px das duas linhas do anel dele (pedido do humano,
+  01/12/2026: a 1ª versão deixava 3,6 px); a fração da roda menor, a 5,9 px das divisórias; a da roda maior, a
+  8,9 px das divisórias e 9,8 px das bordas. A fração da roda menor é a mais apertada, porque cabe na largura da
+  fatia, que estreita para dentro.
 
 ---
 

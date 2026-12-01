@@ -149,9 +149,18 @@ export function desenharMais(ctx, cx, cy, s, cor, espessura) {
 
 /** Raios (numa roleta de 252) de cada anel e de cada coisa desenhada nele. */
 export const ANEIS = {
-  miolo: 46, dentro: 118, meio: 184, igual: 203, borda: 252,
-  vezes: 58, fracaoDentro: 92, fracaoMeio: 151, sinalIgual: 194, furo: 226, larguraAzul: 44,
-  tamDentro: 19, tamMeio: 28, raioFicha: 22, tamFicha: 14, raioFuroVazio: 17,
+  /**
+   * Os anéis, de dentro para fora (roleta de 252): o miolo; a RODA MENOR (frações roxas, gira); o ANEL DOS
+   * "×" (fixo, só os sinais); a RODA MAIOR (frações verdes, gira); a faixa do "=" (fixa); o anel azul.
+   * Cada um com respiro: a fração mais apertada fica a ~6 px das divisórias e o × a ~6 px das bordas do anel dele (medido por conta).
+   */
+  miolo: 34, dentro: 104, vezesFora: 130, meio: 176, igual: 204, borda: 252,
+  fracaoDentro: 90, raioVezes: 117, fracaoMeio: 153, sinalIgual: 190, furo: 226, larguraAzul: 44,
+  tamDentro: 17, tamMeio: 30, raioFicha: 19, tamFicha: 11, raioFuroVazio: 16,
+  /** O "×" (meio-lado) do anel fixo. */
+  metadeVezes: 4.5,
+  /** O "=": meio-comprimento dos traços (ao longo do raio) e a distância entre eles. */
+  metadeIgual: 9, folgaIgual: 10,
 };
 
 /**
@@ -277,7 +286,7 @@ export function desenharRoleta(ctx, R, est) {
   const corDaConta = (i, quem) => (est.sel === i && est.coresConta ? est.coresConta : null);
   for (let j = 0; j < CASAS; j++) {
     const g = anguloDoFuro(j) + est.angMeio;
-    const [x1, y1] = P(A.dentro * k, g + FATIA_GRAUS / 2);
+    const [x1, y1] = P(A.vezesFora * k, g + FATIA_GRAUS / 2);
     const [x2, y2] = P(A.meio * k, g + FATIA_GRAUS / 2);
     ctx.strokeStyle = CORES.vermelho;
     ctx.lineWidth = 2 * k;
@@ -286,6 +295,26 @@ export function desenharRoleta(ctx, R, est) {
     ctx.lineTo(x2, y2);
     ctx.stroke();
   }
+  // O anel dos "×" (fixo): o disco, as divisórias entre as fatias e a borda de dentro dele.
+  ctx.fillStyle = CORES.setor;
+  ctx.beginPath();
+  ctx.arc(0, 0, A.vezesFora * k, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  for (let i = 0; i < CASAS; i++) {
+    const g = anguloDoFuro(i) + FATIA_GRAUS / 2;
+    const [x1, y1] = P(A.dentro * k, g);
+    const [x2, y2] = P(A.vezesFora * k, g);
+    ctx.strokeStyle = CORES.vermelho;
+    ctx.lineWidth = 1.5 * k;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+  // A roda menor (gira): o disco dela, por cima do anel dos "×".
+  ctx.strokeStyle = CORES.vermelho;
+  ctx.lineWidth = 2 * k;
   ctx.fillStyle = CORES.setor;
   ctx.beginPath();
   ctx.arc(0, 0, A.dentro * k, 0, Math.PI * 2);
@@ -293,18 +322,16 @@ export function desenharRoleta(ctx, R, est) {
   ctx.stroke();
   if (est.sel >= 0) {
     const g = anguloDoFuro(est.sel);
-    fatia(ctx, A.miolo * k, A.dentro * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    fatia(ctx, A.miolo * k, A.meio * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
     ctx.fillStyle = CORES.realce;
-    ctx.fill();
-    fatia(ctx, A.dentro * k, A.meio * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
     ctx.fill();
   }
   // As frações do anel do meio.
   for (let j = 0; j < CASAS; j++) {
     const g = anguloDoFuro(j) + est.angMeio;
-    const [x, y] = P(A.fracaoMeio * k, g);
     const furo = furoMaisPerto(g);
-    desenharFracao(ctx, x, y, est.roleta.meio[j], A.tamMeio * k, CORES.verde, corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.verde });
+    const cores = corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.verde };
+    noAnel(ctx, A.fracaoMeio * k, g, () => desenharFracao(ctx, 0, 0, est.roleta.meio[j], A.tamMeio * k, CORES.verde, cores), anguloDoTexto(g));
   }
 
   // O anel de dentro (gira).
@@ -318,11 +345,15 @@ export function desenharRoleta(ctx, R, est) {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
-    const [vx, vy] = P(A.vezes * k, g);
-    desenharVezes(ctx, vx, vy, 4.5 * k, CORES.roxo, 2.6 * k);
-    const [x, y] = P(A.fracaoDentro * k, g);
     const furo = furoMaisPerto(g);
-    desenharFracao(ctx, x, y, est.roleta.dentro[j], A.tamDentro * k, CORES.roxo, corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.roxo });
+    const cores = corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.roxo };
+    const f = est.roleta.dentro[j];
+    noAnel(ctx, A.fracaoDentro * k, g, () => desenharFracao(ctx, 0, 0, f, A.tamDentro * k, CORES.roxo, cores), anguloDoTexto(g));
+  }
+  // Os "×" ficam no ANEL DELES, PARADOS, um em cada fatia, logo depois da fração da roda menor (no lado de
+  // fora): são da base da roleta. Só as frações das duas rodas giram (pedidos do humano, 01/12/2026).
+  for (let i = 0; i < CASAS; i++) {
+    noAnel(ctx, A.raioVezes * k, anguloDoFuro(i), () => desenharVezes(ctx, 0, 0, A.metadeVezes * k, CORES.roxo, 2.8 * k));
   }
 
   // O miolo com o "+" (o pino do brinquedo).
@@ -338,8 +369,7 @@ export function desenharRoleta(ctx, R, est) {
   // Os sinais de "=" e os furos com as fichas.
   for (let i = 0; i < CASAS; i++) {
     const g = anguloDoFuro(i);
-    const [ex, ey] = P(A.sinalIgual * k, g);
-    desenharIgual(ctx, ex, ey, 6.5 * k, 7 * k, CORES.amarelo, 3.4 * k);
+    noAnel(ctx, A.sinalIgual * k, g, () => desenharIgual(ctx, 0, 0, A.metadeIgual * k, A.folgaIgual * k, CORES.amarelo, 3.8 * k));
     const [hx, hy] = P(A.furo * k, g);
     const f = est.fichas[i];
     if (f) {
@@ -351,7 +381,7 @@ export function desenharRoleta(ctx, R, est) {
       ctx.lineWidth = 3.5 * k;
       if (!est.sobre) ctx.setLineDash([5 * k, 4 * k]);
       ctx.beginPath();
-      ctx.arc(hx, hy, (est.sobre ? 23 : 19) * k, 0, Math.PI * 2);
+      ctx.arc(hx, hy, (est.sobre ? 21 : 18) * k, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
@@ -375,6 +405,37 @@ export function desenharRoleta(ctx, R, est) {
     ctx.stroke();
   }
   ctx.restore();
+}
+
+/**
+ * Desenha `fn` preso a um anel, no raio `r` e no ângulo `g` (graus), como o texto impresso na roleta de
+ * verdade (foto da referência): o desenho gira junto com o anel e é LIDO AO LONGO DO RAIO, de dentro para
+ * fora. O +x do desenho aponta para fora; o -y (o "alto": o numerador) para o lado anti-horário.
+ * (0,0) é o ponto do anel.
+ */
+function noAnel(ctx, r, g, fn, rotacao = g) {
+  const [x, y] = P(r, g);
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotacao * RAD);
+  fn();
+  ctx.restore();
+}
+
+/**
+ * O ângulo (graus) em que o texto de uma fração é girado, quando ela está no ângulo `g` da roleta, para que
+ * NENHUM número fique de cabeça para baixo (pedido do humano, 01/12/2026).
+ *
+ * O texto é lido ao longo do raio (ver `noAnel`): girado em `g`. Na metade esquerda da roleta isso o deixaria
+ * de ponta-cabeça, então o ângulo é levado para a faixa [-90°, 90°) (soma ou tira 180°): o texto fica sempre
+ * em pé, inclinado ou de lado, nunca com o "alto" para baixo.
+ *
+ * Sem animação (pedido do humano): enquanto a roleta gira, o texto acompanha a fatia e, ao cruzar o topo e o
+ * fundo (g = ±90°, onde ele está de lado), vira de uma vez. Em repouso (as fatias a cada 30°) o topo e o fundo
+ * ficam os dois a -90° (de lado), e o resto é radial: a direita como é e a esquerda virada 180°.
+ */
+export function anguloDoTexto(g) {
+  return ((((g + 90) % 180) + 180) % 180) - 90;
 }
 
 /** O furo mais perto do ângulo `g` (para saber se uma fração girada está na fatia escolhida). */

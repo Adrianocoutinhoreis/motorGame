@@ -17,12 +17,12 @@ import {
 // o aviso, e a bandeja de fichas (ou os botões da conferência). Medidas
 // conferidas no protótipo (artifact "Roleta da Multiplicação", 18/11/2026).
 // ---------------------------------------------------------------------------
-const RODA = { cx: 348, cy: 372, R: 300 };
+const RODA = { cx: 352, cy: 368, R: 316 };
 const PAINEL = { x0: 700, x1: 1244, cx: 972 };
 const PLACAR_Y = 138;
 const RELOGIO_Y = 206;
 const CONTA = { cy: 306, l: 544, a: 136 };
-const AVISO_Y = 414;
+const AVISO_Y = 424;
 const BANDEJA = { lado: 104, gap: 26, y1: 552, yA: 528, yB: 652 };
 const BOTOES_Y = 556;
 /** Quanto a ficha pode passar da borda da roleta e ainda valer o furo (o dedo cobre a ficha). */
