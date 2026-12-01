@@ -126,7 +126,7 @@ vídeo usa cronômetro, e o público é de 5º e 6º ano).
 - **`erros`**: fichas erradas levadas ao furo. Conferir mal e o tempo esgotado **não** são erro.
 - **Estrelas** (`config.estrelas`): vitória 5; derrota e empate no teto pela regra comum.
 - **`extras`**: `fichasCrianca`, `fichasComputador`, `fichasErradas`, `errosPorTipo` (`cruzada`, `soma`,
-  `invertida`, `quase`), `dicas`, `fichasMarcadas`, `vezesPerdidas`, `temposEsgotados`, `conferencias`,
+  `invertida`, `quase`), `dicas`, `fichasMarcadas`, `vezesPerdidas`, `temposEsgotados`, `girosDaVista`, `conferencias`,
   `conferenciasCertas`, `errosDoComputador`, `errosPegos`, `rodadas`, `rodadasExtras`, `empateNoTeto`,
   `tempoPorVez`.
 
@@ -153,10 +153,51 @@ intervenções diferentes.
   humano, 01/12/2026: uma 1ª versão espalhava a virada por 30° de giro; foi tirada): enquanto a roleta gira, o
   texto acompanha a fatia e, ao cruzar o topo e o fundo (onde ele está de lado), vira 180° de uma vez
   (`anguloDoTexto`, testada: nenhum ângulo de cabeça para baixo, e a única variação além do acompanhamento é a
-  virada de exatamente 180°, com o texto de lado). A conta em destaque no painel continua em pé.
+  virada de exatamente 180°, com o texto de lado). **Nas setas da roleta**, a virada acontece só no **primeiro
+  instante** de cada giro, nos dois sentidos (pedido do humano, 01/12/2026: "siga a mesma lógica do botão da
+  esquerda"): as frações do topo e do fundo têm de virar em algum ponto, e com um intervalo fixo a seta da
+  esquerda virava no começo (onde ninguém vê) e a da direita no último instante, quando a roleta já está parando,
+  e parecia "o número mudando". Agora o sentido do último giro (`sentidoVista`) escolhe o intervalo do ângulo do
+  texto: a fração que chega ao topo ou ao fundo chega sem virar, e a que sai vira no primeiro instante. Em
+  repouso o topo e o fundo ficam de lado, para um lado ou para o outro conforme o último giro. A conta em
+  destaque no painel continua em pé.
+- **Hover e seleção** (pedido do humano, 01/12/2026): ao passar o **mouse** sobre uma fatia vazia (quando dá
+  para escolher), ela ganha um azul-claro com contorno azul, o furo dela um contorno branco, e o cursor vira
+  mão. Só mouse: no toque não há "passar por cima". A fatia **selecionada** fica em **azul cheio**, com as
+  linhas dos anéis em branco e os números em **branco** (o "=" amarelo lê bem no azul); na ajuda do 1º erro, o
+  numerador e o denominador dela ficam em verde-claro e lilás-claro (contraste de 6:1 sobre o azul).
+  **Foco na fatia escolhida** (sugestão do humano, 01/12/2026): enquanto há uma fatia selecionada, o **resto da
+  roleta** (o disco todo menos essa fatia) fica com um **véu cinza leve** (30% de opacidade), inclusive as fichas
+  já postas. A fatia sob o mouse continua sem véu, para mostrar que ainda dá para trocar de fatia. O véu some
+  quando a vez acaba e a seleção é limpa. É um recorte par-ímpar (disco menos as fatias) desenhado antes dos
+  contornos, que ficam por cima, inteiros. Sem fatia selecionada (o giro das rodas, o tutorial), não há véu.
 - **A ficha dentro do furo** (ajuste de 01/12/2026): a ficha tinha o tamanho exato do anel azul e encostava nas
   duas bordas, com o número grudado nela. Agora tem raio 19 (o anel tem 44 de largura: sobram ~3 px de cada
   lado), o número é menor (11) e fica a mais de 5 px da borda da ficha, mesmo com dois algarismos ("81/72").
+- **As setas que giram a roleta inteira** (pedido do humano, 01/12/2026: para o aluno que se incomoda com a
+  posição dos números, "ainda está meio torto"): **duas setas curvas** que acompanham a borda da roleta, no canto
+  de cima à direita, como no desenho do humano: uma aponta para a esquerda (anti-horário) e a outra para baixo
+  (horário), as pontas para fora e os rabos juntos. **Sem cor quando paradas** (cinza-ardósia, mas **100% opacas**,
+  com contorno branco grosso: 5,6:1 sobre a toalha), **coloridas ao clicar** (azul cheio, como a fatia
+  selecionada, e a cor fica por 0,45 s depois do clique, para o giro de 0,32 s mostrar o retorno) e, com o mouse
+  por cima, num azul vivo no meio do caminho (pedido do humano, 01/12/2026). Desativadas (rodas girando, arrasto,
+  pausa), esmaecidas. (Histórico: a 1ª versão eram dois botões redondos com ícone; depois, setas azuis cheias
+  paradas; depois, esmaecidas paradas, que ficaram pouco visíveis. O humano pediu opacas, coloridas ao clicar e
+  100% visíveis.)
+  **Grandes, para o celular:** corpo de 28 px de espessura e cabeça de 52 px (a 1ª versão tinha 18 e 34),
+  comprimento de 22° da volta, a 38 px da borda da roleta (a ponta de dentro da cabeça fica a 12 px dela). A
+  faixa de toque tem ~90 px de largura, da borda da roleta até 56 px além do eixo da seta: a 844×390 o jogo é
+  reduzido a ~0,54, e 90 px viram ~49, acima dos 44 px que um dedo precisa. As posições foram conferidas por conta
+  contra a borda da tela (26 px de folga), o disco (12 px) e o painel (15 px); as duas faixas de toque não se
+  sobrepõem (5° de vão). Cada toque gira a roleta inteira **uma
+  fatia (30°)**, com uma animação de 0,32 s, só na tela: os furos, as contas, as fichas e a nota não mudam.
+  O toque, o arrasto e o voo das fichas já levam a posição em conta (`furoSob` e `centroDoFuro` com `vista`).
+  O número continua sem ficar de cabeça para baixo **na tela**, qualquer que seja a posição
+  (`rotacaoDoTexto`: ângulo na tela menos a vista); a ficha no furo e o "+" do miolo ficam sempre em pé (o "+"
+  girado a 45° pareceria um "×"). As setas ficam desativadas (cinza) enquanto as rodas giram, durante um
+  arrasto ou o voo de uma ficha, e na pausa. A posição vale nas duas rodadas da partida e volta ao normal na
+  próxima (não é lembrada no aparelho: um aparelho compartilhado não deve entregar a roleta virada a outro
+  aluno). O número de giros vai ao AVA em `girosDaVista`: muitos giros podem indicar desconforto com a leitura.
 - **Um anel só para os "×"** (pedido do humano, 01/12/2026): fixo, entre as duas rodas, com as próprias divisórias.
   O "×" vem logo depois da fração da roda menor, no lado de fora, e todos os anéis têm respiro.
 - Raios (roleta de 252), de dentro para fora: miolo 34; **roda menor** 34–104 (fração em 90, tamanho 17);

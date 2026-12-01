@@ -14,7 +14,7 @@ import {
   fichaDoComputador, sortearGiro, furosLivres, contarFichas, situacaoDaPartida, notaDaPartida,
   furoNoAngulo, anguloDoFuro,
 } from '../Games/numerandus/roleta-da-multiplicacao/src/regras.js';
-import { anguloDoTexto } from '../Games/numerandus/roleta-da-multiplicacao/src/desenho.js';
+import { anguloDoTexto, rotacaoDoTexto, furoSob, centroDoFuro } from '../Games/numerandus/roleta-da-multiplicacao/src/desenho.js';
 
 let passaram = 0;
 let falharam = 0;
@@ -260,6 +260,102 @@ teste('as roletas giradas (qualquer deslocamento, inclusive negativo e de vária
       ok(Math.abs(a - b) < 1e-9, `j=${j} k=${k}: ${a}° ≠ ${b}°`);
     }
   }
+});
+
+console.log('\nAs setas que giram a roleta inteira (a vista, de 30° em 30°)');
+const VISTAS = Array.from({ length: 25 }, (_, i) => -360 + 30 * i);
+teste('o toque no centro de cada furo acha o furo certo, em qualquer vista (e sem vista, como antes)', () => {
+  for (const vista of VISTAS) {
+    for (let i = 0; i < CASAS; i++) {
+      const c = centroDoFuro(i, 316, vista);
+      igual(furoSob(c.x, c.y, 316, 0, vista), i, `vista ${vista}°, furo ${i}:`);
+    }
+  }
+  for (let i = 0; i < CASAS; i++) {
+    const c = centroDoFuro(i, 316);
+    igual(furoSob(c.x, c.y, 316), i, `sem vista, furo ${i}:`);
+  }
+});
+teste('girar a vista uma fatia leva o furo 0 para onde estava o furo 1 (a roleta gira, o furo vai junto)', () => {
+  const a = centroDoFuro(0, 316, 30);
+  const b = centroDoFuro(1, 316, 0);
+  ok(Math.hypot(a.x - b.x, a.y - b.y) < 1e-9, 'o furo 0 com vista 30° deveria ficar onde o furo 1 fica sem vista');
+});
+teste('com a roleta girada, o texto continua sem ficar de cabeça para baixo NA TELA (todas as vistas e ângulos)', () => {
+  for (const vista of VISTAS) {
+    for (let g = -360; g <= 360; g += 1) {
+      const naTela = vista + rotacaoDoTexto(g, vista); // a vista da roleta inteira mais a rotação do texto dentro dela
+      ok(Math.cos(naTela * RAD) >= -1e-9, `vista ${vista}°, g=${g}: texto a ${naTela.toFixed(1)}° na tela, de cabeça para baixo`);
+    }
+  }
+});
+/**
+ * Simula um giro de uma seta: a vista anda 30° em passos de 0,5°, e devolve, para cada uma das 12 fatias, o ângulo
+ * do texto NA TELA em cada quadro (o mesmo que a cena desenha: vista + rotacaoDoTexto). `sentido` é o da seta.
+ */
+function giroDeSeta(vistaIni, sentido, modo = sentido) {
+  const quadros = [];
+  for (let j = 0; j < 12; j++) {
+    const g = -90 + 30 * j;
+    const linha = [];
+    for (let k = 0; k <= 60; k++) {
+      const vista = vistaIni + sentido * 0.5 * k;
+      linha.push(vista + rotacaoDoTexto(g, vista, modo));
+    }
+    quadros.push(linha);
+  }
+  return quadros;
+}
+teste('nos dois sentidos o texto só vira no PRIMEIRO instante do giro, nunca no último (e nunca de cabeça para baixo)', () => {
+  for (const sentido of [1, -1]) {
+    for (const vistaIni of [0, 30, 60, 90, 180, 330, -60]) {
+      giroDeSeta(vistaIni, sentido).forEach((linha, j) => {
+        for (let k = 0; k <= 60; k++) {
+          ok(Math.cos(linha[k] * RAD) >= -1e-9, `sentido ${sentido}, vista ${vistaIni}°, fatia ${j}, quadro ${k}: de cabeça para baixo`);
+        }
+        // Do 2º quadro em diante o texto só acompanha a roleta (0,5° por quadro): sem virada no meio nem no fim.
+        for (let k = 2; k <= 60; k++) {
+          const d = linha[k] - linha[k - 1];
+          ok(Math.abs(d - 0.5 * sentido) < 1e-9, `sentido ${sentido}, vista ${vistaIni}°, fatia ${j}: virou no quadro ${k} (variou ${d.toFixed(2)}°)`);
+        }
+      });
+    }
+  }
+});
+teste('o giro horário de antes (intervalo fixo) virava no ÚLTIMO instante: é o que as duas setas deixaram de fazer', () => {
+  // Prova do defeito: com o intervalo do anti-horário usado no horário, uma fatia chegando ao topo ou ao fundo vira no fim.
+  let viradasNoFim = 0;
+  giroDeSeta(0, 1, -1).forEach((linha) => {
+    if (Math.abs(linha[60] - linha[59] - 0.5) > 1e-9) viradasNoFim++;
+  });
+  ok(viradasNoFim >= 1, 'esperava ao menos uma fatia virando no último quadro do giro horário com o intervalo fixo');
+});
+teste('vários giros seguidos, no mesmo sentido ou alternando, nunca viram no fim', () => {
+  const sequencias = [[1, 1, 1, 1, 1, 1], [-1, -1, -1, -1], [1, -1, 1, -1, 1], [-1, 1, 1, -1, -1, 1, 1]];
+  for (const seq of sequencias) {
+    let vista = 0;
+    for (const sentido of seq) {
+      giroDeSeta(vista, sentido).forEach((linha, j) => {
+        for (let k = 2; k <= 60; k++) {
+          ok(Math.abs(linha[k] - linha[k - 1] - 0.5 * sentido) < 1e-9, `sequência ${seq.join(',')}, vista ${vista}°, fatia ${j}: virou no quadro ${k}`);
+        }
+      });
+      vista += sentido * 30;
+    }
+  }
+});
+teste('sentido horário: em repouso, só o topo e o fundo mudam (para o outro lado), e continua sem cabeça para baixo', () => {
+  for (let j = 0; j < 12; j++) {
+    const g = -90 + 30 * j;
+    const a = anguloDoTexto(g, -1);
+    const b = anguloDoTexto(g, 1);
+    if (j === 0 || j === 6) igual([a, b], [-90, 90], `fatia ${j} (topo ou fundo):`);
+    else ok(Math.abs(a - b) < 1e-9, `fatia ${j} deveria ser igual nos dois sentidos`);
+    ok(Math.cos(b * RAD) >= -1e-9, `fatia ${j}: de cabeça para baixo`);
+  }
+});
+teste('sem vista, rotacaoDoTexto é o próprio anguloDoTexto', () => {
+  for (let g = -360; g <= 360; g += 7) igual(rotacaoDoTexto(g), anguloDoTexto(g), `g=${g}:`);
 });
 
 console.log('\n--------------------------------------------------------');

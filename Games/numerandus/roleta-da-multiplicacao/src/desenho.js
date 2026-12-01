@@ -25,6 +25,14 @@ export const CORES = {
   tintaSuave: '#5B6280',
   furo: 'rgba(29, 35, 64, 0.28)',
   realce: 'rgba(36, 51, 166, 0.13)',
+  /** O hover do mouse numa fatia vazia: azul-claro. */
+  hover: 'rgba(36, 51, 166, 0.16)',
+  /** O véu cinza leve sobre o resto da roleta quando uma fatia está selecionada (foco na fatia escolhida). */
+  veu: 'rgba(91, 98, 128, 0.30)',
+  /** Dentro da fatia selecionada (fundo azul): os números em branco e, na ajuda, numerador e denominador em tons claros. */
+  branco: '#FFFFFF',
+  verdeClaro: '#8FE3A8',
+  lilasClaro: '#D9C2FF',
   /** As fichas de quem joga, no anel azul. */
   crianca: '#2FB38A',
   criancaBorda: '#1F7D5F',
@@ -167,17 +175,17 @@ export const ANEIS = {
  * O ponto (cx, cy) é a fatia de um setor: devolve o furo sob (x, y) relativo ao centro, ou -1 se o
  * ponto está no miolo ou fora da roleta (com `folga` além da borda).
  */
-export function furoSob(dx, dy, R, folga = 0) {
+export function furoSob(dx, dy, R, folga = 0, vista = 0) {
   const k = R / ANEIS.borda;
   const r = Math.hypot(dx, dy);
   if (r < ANEIS.miolo * k || r > R + folga) return -1;
-  const g = Math.atan2(dy, dx) / RAD;
+  const g = Math.atan2(dy, dx) / RAD - vista;
   return ((Math.round((g + 90) / FATIA_GRAUS) % CASAS) + CASAS) % CASAS;
 }
 
-/** O centro do furo `i`, relativo ao centro da roleta. */
-export function centroDoFuro(i, R) {
-  const [x, y] = P(ANEIS.furo * (R / ANEIS.borda), anguloDoFuro(i));
+/** O centro do furo `i`, relativo ao centro da roleta, com a roleta girada `vista` graus. */
+export function centroDoFuro(i, R, vista = 0) {
+  const [x, y] = P(ANEIS.furo * (R / ANEIS.borda), anguloDoFuro(i) + vista);
   return { x, y };
 }
 
@@ -193,23 +201,26 @@ function fatia(ctx, r1, r2, g1, g2) {
  * Uma ficha redonda num furo, centrada em (x, y): a cor de quem a pôs, a espessura embaixo (o EVA) e a
  * fração. `alfa` para a ficha errada do computador que sai.
  */
-export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1) {
+export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1, vista = 0) {
   const dono = ficha.dono === 'c';
   const r = ANEIS.raioFicha * k;
   ctx.save();
   ctx.globalAlpha *= alfa;
+  // Desfaz a vista em volta do centro da ficha: o número e a espessura (embaixo) ficam sempre em pé na tela.
+  ctx.translate(x, y);
+  ctx.rotate(-vista * RAD);
   ctx.fillStyle = dono ? CORES.criancaBorda : CORES.computadorBorda;
   ctx.beginPath();
-  ctx.arc(x, y + 3.5 * k, r, 0, Math.PI * 2);
+  ctx.arc(0, 3.5 * k, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = dono ? CORES.crianca : CORES.computador;
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = 2 * k;
   ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.arc(0, 0, r, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
-  desenharFracao(ctx, x, y, ficha, ANEIS.tamFicha * k, CORES.tinta);
+  desenharFracao(ctx, 0, 0, ficha, ANEIS.tamFicha * k, CORES.tinta);
   ctx.restore();
 }
 
@@ -227,7 +238,10 @@ export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1) {
 export function desenharRoleta(ctx, R, est) {
   const k = R / ANEIS.borda;
   const A = ANEIS;
+  const vista = est.vista ?? 0;
+  const sentidoVista = est.sentidoVista ?? -1;
   ctx.save();
+  ctx.rotate(vista * RAD);
 
   // O disco, com sombra na toalha.
   ctx.save();
@@ -275,15 +289,9 @@ export function desenharRoleta(ctx, R, est) {
   ctx.fill();
   ctx.stroke();
 
-  // A fatia escolhida, por cima dos fundos e por baixo dos números.
-  if (est.sel >= 0) {
-    const g = anguloDoFuro(est.sel);
-    fatia(ctx, A.miolo * k, (A.borda - 4) * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
-    ctx.fillStyle = CORES.realce;
-    ctx.fill();
-  }
-
-  const corDaConta = (i, quem) => (est.sel === i && est.coresConta ? est.coresConta : null);
+  // Na fatia selecionada (fundo azul) o texto é branco; com a ajuda, numerador e denominador em tons claros.
+  const naSelecionada = (furo) => est.sel >= 0 && furo === est.sel;
+  const coresDaSel = () => (est.coresConta ? { n: CORES.verdeClaro, d: CORES.lilasClaro, traco: CORES.branco } : null);
   for (let j = 0; j < CASAS; j++) {
     const g = anguloDoFuro(j) + est.angMeio;
     const [x1, y1] = P(A.vezesFora * k, g + FATIA_GRAUS / 2);
@@ -320,18 +328,38 @@ export function desenharRoleta(ctx, R, est) {
   ctx.arc(0, 0, A.dentro * k, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  // O hover do mouse: a fatia vazia sob ele ganha um azul-claro (e o furo dela, um contorno azul).
+  if (est.hover >= 0 && est.hover !== est.sel) {
+    const g = anguloDoFuro(est.hover);
+    fatia(ctx, A.miolo * k, A.igual * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.fillStyle = CORES.hover;
+    ctx.fill();
+  }
+  // A fatia SELECIONADA: azul cheio até a faixa do "=", com as linhas dos anéis em branco; os números dela, em
+  // branco (mais abaixo). O "=" amarelo lê bem no azul.
   if (est.sel >= 0) {
     const g = anguloDoFuro(est.sel);
-    fatia(ctx, A.miolo * k, A.meio * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
-    ctx.fillStyle = CORES.realce;
+    const a1 = g - FATIA_GRAUS / 2;
+    const a2 = g + FATIA_GRAUS / 2;
+    fatia(ctx, A.miolo * k, A.igual * k, a1, a2);
+    ctx.fillStyle = CORES.azul;
     ctx.fill();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 1.5 * k;
+    for (const r of [A.dentro, A.vezesFora, A.meio]) {
+      ctx.beginPath();
+      ctx.arc(0, 0, r * k, a1 * RAD, a2 * RAD);
+      ctx.stroke();
+    }
+    ctx.restore();
   }
   // As frações do anel do meio.
   for (let j = 0; j < CASAS; j++) {
     const g = anguloDoFuro(j) + est.angMeio;
-    const furo = furoMaisPerto(g);
-    const cores = corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.verde };
-    noAnel(ctx, A.fracaoMeio * k, g, () => desenharFracao(ctx, 0, 0, est.roleta.meio[j], A.tamMeio * k, CORES.verde, cores), anguloDoTexto(g));
+    const sel = naSelecionada(furoMaisPerto(g));
+    const cores = sel ? coresDaSel() : null;
+    noAnel(ctx, A.fracaoMeio * k, g, () => desenharFracao(ctx, 0, 0, est.roleta.meio[j], A.tamMeio * k, sel ? CORES.branco : CORES.verde, cores), rotacaoDoTexto(g, vista, sentidoVista));
   }
 
   // O anel de dentro (gira).
@@ -345,15 +373,15 @@ export function desenharRoleta(ctx, R, est) {
     ctx.moveTo(x1, y1);
     ctx.lineTo(x2, y2);
     ctx.stroke();
-    const furo = furoMaisPerto(g);
-    const cores = corDaConta(furo) && { n: est.coresConta.n, d: est.coresConta.d, traco: CORES.roxo };
+    const sel = naSelecionada(furoMaisPerto(g));
+    const cores = sel ? coresDaSel() : null;
     const f = est.roleta.dentro[j];
-    noAnel(ctx, A.fracaoDentro * k, g, () => desenharFracao(ctx, 0, 0, f, A.tamDentro * k, CORES.roxo, cores), anguloDoTexto(g));
+    noAnel(ctx, A.fracaoDentro * k, g, () => desenharFracao(ctx, 0, 0, f, A.tamDentro * k, sel ? CORES.branco : CORES.roxo, cores), rotacaoDoTexto(g, vista, sentidoVista));
   }
   // Os "×" ficam no ANEL DELES, PARADOS, um em cada fatia, logo depois da fração da roda menor (no lado de
   // fora): são da base da roleta. Só as frações das duas rodas giram (pedidos do humano, 01/12/2026).
   for (let i = 0; i < CASAS; i++) {
-    noAnel(ctx, A.raioVezes * k, anguloDoFuro(i), () => desenharVezes(ctx, 0, 0, A.metadeVezes * k, CORES.roxo, 2.8 * k));
+    noAnel(ctx, A.raioVezes * k, anguloDoFuro(i), () => desenharVezes(ctx, 0, 0, A.metadeVezes * k, i === est.sel ? CORES.branco : CORES.roxo, 2.8 * k));
   }
 
   // O miolo com o "+" (o pino do brinquedo).
@@ -364,7 +392,11 @@ export function desenharRoleta(ctx, R, est) {
   ctx.arc(0, 0, A.miolo * k, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+  // O "+" fica sempre em pé na tela: girado 45° (ou 60°) pela vista, viraria um "×" numa roleta de multiplicação.
+  ctx.save();
+  ctx.rotate(-vista * RAD);
   desenharMais(ctx, 0, 0, 13 * k, CORES.tinta, 6 * k);
+  ctx.restore();
 
   // Os sinais de "=" e os furos com as fichas.
   for (let i = 0; i < CASAS; i++) {
@@ -373,7 +405,7 @@ export function desenharRoleta(ctx, R, est) {
     const [hx, hy] = P(A.furo * k, g);
     const f = est.fichas[i];
     if (f) {
-      desenharFichaNoFuro(ctx, hx, hy, k, f, f.alfa ?? 1);
+      desenharFichaNoFuro(ctx, hx, hy, k, f, f.alfa ?? 1, vista);
     } else if (i === est.sel && est.esperando) {
       ctx.save();
       ctx.fillStyle = est.sobre ? CORES.amarelo : CORES.setor;
@@ -386,14 +418,38 @@ export function desenharRoleta(ctx, R, est) {
       ctx.stroke();
       ctx.restore();
     } else {
+      const sobMouse = i === est.hover;
       ctx.fillStyle = CORES.setor;
-      ctx.strokeStyle = CORES.furo;
-      ctx.lineWidth = 1.5 * k;
+      ctx.strokeStyle = sobMouse ? CORES.branco : CORES.furo;
+      ctx.lineWidth = (sobMouse ? 3.5 : 1.5) * k;
       ctx.beginPath();
-      ctx.arc(hx, hy, A.raioFuroVazio * k, 0, Math.PI * 2);
+      ctx.arc(hx, hy, (sobMouse ? A.raioFuroVazio + 1 : A.raioFuroVazio) * k, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
+  }
+
+  // FOCO na fatia escolhida: o resto da roleta (o disco todo menos a fatia selecionada e, se houver, a fatia sob
+  // o mouse, que continua viva para mostrar que dá para trocar) fica com um véu cinza leve. É um recorte par-ímpar
+  // (disco menos as fatias), desenhado antes dos contornos para eles ficarem por cima, inteiros.
+  if (est.sel >= 0) {
+    const buraco = (i) => {
+      const g1 = (anguloDoFuro(i) - FATIA_GRAUS / 2) * RAD;
+      const g2 = (anguloDoFuro(i) + FATIA_GRAUS / 2) * RAD;
+      const r1 = A.miolo * k;
+      const r2 = (A.borda - 4) * k;
+      ctx.moveTo(r2 * Math.cos(g1), r2 * Math.sin(g1));
+      ctx.arc(0, 0, r2, g1, g2);
+      ctx.arc(0, 0, r1, g2, g1, true);
+      ctx.closePath();
+    };
+    ctx.beginPath();
+    ctx.arc(0, 0, A.borda * k, 0, Math.PI * 2);
+    ctx.closePath();
+    buraco(est.sel);
+    if (est.hover >= 0 && est.hover !== est.sel) buraco(est.hover);
+    ctx.fillStyle = CORES.veu;
+    ctx.fill('evenodd');
   }
 
   // O contorno da fatia escolhida, por cima de tudo.
@@ -402,6 +458,13 @@ export function desenharRoleta(ctx, R, est) {
     fatia(ctx, A.miolo * k, (A.borda - 4) * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
     ctx.strokeStyle = CORES.azulEscuro;
     ctx.lineWidth = 3.5 * k;
+    ctx.stroke();
+  }
+  if (est.hover >= 0 && est.hover !== est.sel) {
+    const g = anguloDoFuro(est.hover);
+    fatia(ctx, A.miolo * k, (A.borda - 4) * k, g - FATIA_GRAUS / 2, g + FATIA_GRAUS / 2);
+    ctx.strokeStyle = CORES.azul;
+    ctx.lineWidth = 3 * k;
     ctx.stroke();
   }
   ctx.restore();
@@ -423,20 +486,36 @@ function noAnel(ctx, r, g, fn, rotacao = g) {
 }
 
 /**
- * O ângulo (graus) em que o texto de uma fração é girado, quando ela está no ângulo `g` da roleta, para que
+ * O ângulo (graus) em que o texto de uma fração é girado, quando ela está no ângulo "g" da roleta, para que
  * NENHUM número fique de cabeça para baixo (pedido do humano, 01/12/2026).
  *
- * O texto é lido ao longo do raio (ver `noAnel`): girado em `g`. Na metade esquerda da roleta isso o deixaria
- * de ponta-cabeça, então o ângulo é levado para a faixa [-90°, 90°) (soma ou tira 180°): o texto fica sempre
- * em pé, inclinado ou de lado, nunca com o "alto" para baixo.
+ * O texto é lido ao longo do raio (ver noAnel): girado em "g". Na metade esquerda da roleta isso o deixaria de
+ * ponta-cabeça, então o ângulo é levado para uma faixa de 180° (soma ou tira 180°): o texto fica sempre em pé,
+ * inclinado ou de lado, nunca com o "alto" para baixo.
  *
- * Sem animação (pedido do humano): enquanto a roleta gira, o texto acompanha a fatia e, ao cruzar o topo e o
- * fundo (g = ±90°, onde ele está de lado), vira de uma vez. Em repouso (as fatias a cada 30°) o topo e o fundo
- * ficam os dois a -90° (de lado), e o resto é radial: a direita como é e a esquerda virada 180°.
+ * Sem animação (pedido do humano): enquanto a roleta gira, o texto acompanha a fatia e vira 180° de uma vez ao
+ * cruzar o topo ou o fundo (g = ±90°, onde ele está de lado). As frações que estão no topo e no fundo precisam
+ * virar em algum ponto do giro; o parâmetro "sentido" (o do último giro pelas setas: +1 horário, -1 anti-horário)
+ * escolhe ONDE, para a virada ficar no COMEÇO do giro e nunca no fim, nos dois sentidos:
+ *   sentido -1 (anti-horário): faixa [-90°, 90°): a fração que chega ao topo ou ao fundo chega sem virar, e a que
+ *                              sai vira no primeiro instante do giro (onde ninguém vê);
+ *   sentido +1 (horário):      faixa (-90°, 90°], o espelho disso.
+ * Com um só intervalo fixo, uma das setas virava os números no último instante, quando a roleta já está parando,
+ * e parecia "o número mudando" (pedido do humano: as duas setas se comportarem como a da esquerda).
+ * Em repouso (as fatias a cada 30°) só o topo e o fundo dependem do sentido: de lado, para um lado ou para o
+ * outro; o resto é radial (a direita como é, a esquerda virada 180°).
  */
-export function anguloDoTexto(g) {
+export function anguloDoTexto(g, sentido = -1) {
+  if (sentido > 0) return 90 - ((((90 - g) % 180) + 180) % 180);
   return ((((g + 90) % 180) + 180) % 180) - 90;
 }
+
+/**
+ * A rotação do texto DENTRO da roleta girada "vista" graus (as setas da roleta). O texto tem de ficar certo na
+ * TELA, e não na roleta: o ângulo na tela é "g + vista", então a rotação relativa é o ângulo certo dele menos
+ * a vista (que a roleta inteira já aplicou). Com vista 0, é o próprio anguloDoTexto.
+ */
+export const rotacaoDoTexto = (g, vista = 0, sentido = -1) => anguloDoTexto(g + vista, sentido) - vista;
 
 /** O furo mais perto do ângulo `g` (para saber se uma fração girada está na fatia escolhida). */
 function furoMaisPerto(g) {

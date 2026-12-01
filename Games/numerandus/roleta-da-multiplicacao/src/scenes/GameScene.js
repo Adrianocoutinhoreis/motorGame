@@ -18,6 +18,22 @@ import {
 // conferidas no protótipo (artifact "Roleta da Multiplicação", 18/11/2026).
 // ---------------------------------------------------------------------------
 const RODA = { cx: 352, cy: 368, R: 316 };
+/**
+ * As setas que giram a roleta: duas setas curvas na borda dela, no canto de cima à direita, em volta do ângulo
+ * "centro" (graus do canvas; -90 é o topo), com os rabos "vao" graus afastados e as pontas para fora.
+ *   raio         o raio do eixo da seta (38 px além da borda da roleta: a ponta de dentro da cabeça fica a 12 px dela)
+ *   comprimento  quanto a seta dá da volta, em graus; cabecaGraus o comprimento da cabeça
+ *   meia         a meia-largura do corpo (28 px de espessura); cabeca a meia-largura da cabeça (52 px)
+ *   hitMin, hitMax  a faixa de toque, em raio: de colada na borda da roleta até 56 px além do eixo (~90 px de
+ *                   largura, bem acima dos 44 px que um dedo precisa no celular: a 844×390 o jogo é reduzido
+ *                   a ~0,54, e 90 px viram ~49)
+ * Maiores que a 1ª versão (corpo de 18 px, toque de 68 px), que ficava pequena no celular (pedido do humano,
+ * 01/12/2026). As posições foram conferidas por conta contra a borda da tela, o disco e o painel.
+ */
+const SETAS = {
+  raio: RODA.R + 38, centro: -46, vao: 4, comprimento: 22, cabecaGraus: 8, meia: 14, cabeca: 26,
+  hitMin: RODA.R + 2, hitMax: RODA.R + 38 + 56,
+};
 const PAINEL = { x0: 700, x1: 1244, cx: 972 };
 const PLACAR_Y = 138;
 const RELOGIO_Y = 206;
@@ -40,7 +56,7 @@ const PULSO_S = 1.2;
 class Roda extends Node {
   constructor(roleta) {
     super({ x: RODA.cx - RODA.R, y: RODA.cy - RODA.R, largura: RODA.R * 2, altura: RODA.R * 2, interativo: true });
-    this.est = { roleta, angMeio: 0, angDentro: 0, fichas: Array(CASAS).fill(null), sel: -1, esperando: false, sobre: false, coresConta: null };
+    this.est = { roleta, angMeio: 0, angDentro: 0, fichas: Array(CASAS).fill(null), sel: -1, esperando: false, sobre: false, coresConta: null, vista: 0, sentidoVista: -1, hover: -1 };
   }
 
   /** Só a parte redonda conta como toque. */
@@ -52,6 +68,100 @@ class Roda extends Node {
     ctx.save();
     ctx.translate(RODA.R, RODA.R);
     desenharRoleta(ctx, RODA.R, this.est);
+    ctx.restore();
+  }
+}
+
+/**
+ * Seta curva que gira a roleta inteira, uma fatia (30°) por toque. Acompanha a borda da roleta, no canto de cima
+ * à direita (como no desenho do humano, 01/12/2026): uma aponta no sentido anti-horário (para a esquerda) e a
+ * outra no horário (para baixo), com as pontas para fora e os rabos juntos. Parada: cinza-ardósia, 100% opaca e
+ * com contorno branco grosso (alto contraste sobre a toalha clara, visível mesmo reduzida no celular), sem cor;
+ * no hover do mouse, azul vivo; ao clicar, azul cheio, como a fatia selecionada.
+ *
+ * O nó fica no centro da roleta (0,0 é o centro dela). O toque vale numa faixa de ~90 px de largura em volta da
+ * seta (ver SETAS), só na altura dela.
+ */
+class SetaGiro extends Node {
+  constructor(sentido, aoTocar) {
+    super({ x: RODA.cx, y: RODA.cy, interativo: true });
+    /** +1 horário, -1 anti-horário. */
+    this.sentido = sentido;
+    this.aoTocar = aoTocar;
+    this.habilitado = true;
+    this.sob = false;
+    this.apertado = false;
+    /** O ângulo (graus, do canvas) do rabo e da ponta. */
+    this.rabo = SETAS.centro + sentido * SETAS.vao;
+    this.ponta = this.rabo + sentido * SETAS.comprimento;
+    /** Segundos que a seta continua COLORIDA depois do clique (a cor não some no instante em que o dedo solta). */
+    this.realce = 0;
+    this.on('apertar', () => { this.apertado = true; });
+    this.on('toque', () => {
+      if (!this.habilitado) return;
+      this.realce = 0.45;
+      this.aoTocar?.();
+    });
+  }
+
+  /** Desativada (rodas girando, arrasto, pausa): fica ainda mais esmaecida e não recebe toque. */
+  definirHabilitado(valor) {
+    this.habilitado = !!valor;
+    this.interativo = this.habilitado;
+    return this;
+  }
+
+  /** O ponto (relativo ao centro da roleta) está na faixa de toque desta seta? */
+  contemPontoLocal(x, y) {
+    const r = Math.hypot(x, y);
+    if (r < SETAS.hitMin || r > SETAS.hitMax) return false;
+    const g = (Math.atan2(y, x) * 180) / Math.PI;
+    const lo = Math.min(this.rabo, this.ponta) - 1.5;
+    const hi = Math.max(this.rabo, this.ponta) + 1.5;
+    return g >= lo && g <= hi;
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    // Soltou o dedo ou o mouse em qualquer lugar: a seta deixa de parecer apertada.
+    if (this.apertado && !this.pai?.input?.pressionado) this.apertado = false;
+    if (this.realce > 0) this.realce = Math.max(0, this.realce - dt);
+  }
+
+  desenhar(ctx) {
+    const s = this.sentido;
+    const R0 = SETAS.raio;
+    const m = SETAS.meia;
+    const c = SETAS.cabeca;
+    const RAD = Math.PI / 180;
+    const a0 = this.rabo * RAD;
+    const aCab = (this.ponta - s * SETAS.cabecaGraus) * RAD;
+    const aP = this.ponta * RAD;
+    ctx.save();
+    // O corpo curvo até a base da cabeça, a cabeça (largura 2c), a ponta, e a volta pela borda de dentro.
+    ctx.beginPath();
+    ctx.arc(0, 0, R0 + m, a0, aCab, s < 0);
+    ctx.lineTo((R0 + c) * Math.cos(aCab), (R0 + c) * Math.sin(aCab));
+    ctx.lineTo(R0 * Math.cos(aP), R0 * Math.sin(aP));
+    ctx.lineTo((R0 - c) * Math.cos(aCab), (R0 - c) * Math.sin(aCab));
+    ctx.arc(0, 0, R0 - m, aCab, a0, s > 0);
+    ctx.closePath();
+    // Sem cor quando parada (cinza-ardósia, mas 100% opaca e forte: 5,6:1 sobre a toalha) e COLORIDA ao clicar
+    // (azul cheio, também por um instante depois do clique); no hover, no meio do caminho. Desativada, esmaecida.
+    // O contorno branco grosso separa a seta do azul da roleta e da toalha (pedido do humano, 01/12/2026).
+    const colorida = this.habilitado && (this.apertado || this.realce > 0);
+    const hover = this.habilitado && this.sob;
+    ctx.globalAlpha *= this.habilitado ? 1 : 0.35;
+    ctx.shadowColor = 'rgba(20, 28, 60, 0.45)';
+    ctx.shadowBlur = colorida ? 14 : 10;
+    ctx.shadowOffsetY = colorida ? 5 : 4;
+    ctx.fillStyle = colorida ? CORES.azul : hover ? '#4A5FE0' : CORES.tintaSuave;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 5;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = CORES.branco;
+    ctx.stroke();
     ctx.restore();
   }
 }
@@ -359,7 +469,7 @@ export class GameScene extends Scene {
     this.vez = null;
     this.stats = {
       fichasErradas: 0, porTipo: { cruzada: 0, soma: 0, invertida: 0, quase: 0 }, dicas: 0, vezesPerdidas: 0,
-      temposEsgotados: 0, fichasMarcadas: 0, conferencias: 0, conferenciasCertas: 0, errosDoComputador: 0, errosPegos: 0,
+      temposEsgotados: 0, girosDaVista: 0, fichasMarcadas: 0, conferencias: 0, conferenciasCertas: 0, errosDoComputador: 0, errosPegos: 0,
     };
     /** Ganchos de teste: os próximos giros (`[[menor, maior], …]`) e a próxima ficha do computador (`null` sorteia, `true` certa, `false` errada). */
     this.girosDeTeste = [];
@@ -367,6 +477,7 @@ export class GameScene extends Scene {
     this._fimResolvido = false;
     this._voando = false;
     this._arrasto = null;
+    this._vistaGirando = false;
     this._pendente = null;
     this.tempoResta = 0;
     this.tempoAtivo = false;
@@ -401,6 +512,13 @@ export class GameScene extends Scene {
     this.botaoCerto = botao('CERTO', 'sucesso', () => this._conferir(true), PAINEL.cx - 140);
     this.botaoErrado = botao('ERRADO', 'perigo', () => this._conferir(false), PAINEL.cx + 140);
 
+    // As setas curvas que giram a roleta inteira (uma fatia por toque), na borda dela, no canto de cima à direita.
+    this.botoesGiro = [
+      new SetaGiro(-1, () => this._girarVista(-1)),
+      new SetaGiro(1, () => this._girarVista(1)),
+    ];
+    this.adicionar(...this.botoesGiro);
+
     /** As fichas no ar ficam numa camada por cima de tudo. */
     this.camadaPecas = new Node();
     this.adicionar(this.camadaPecas);
@@ -434,6 +552,22 @@ export class GameScene extends Scene {
     this.aoDesmontar(this.input.on('arrastar', (p) => this._arrastar(p)));
     this.aoDesmontar(this.input.on('soltar', (p) => this._soltar(p)));
     this.aoDesmontar(this.input.on('cancelar', () => this._devolverArrasto()));
+
+    // O mouse: a fatia vazia sob ele ganha um azul-claro (hover). Só mouse: no toque não há "passar por cima".
+    this._mouse = null;
+    this._cursorMao = false;
+    const canvas = this.stage?.canvas;
+    if (canvas) {
+      const aoMover = (e) => { this._mouse = e.pointerType === 'mouse' ? this.stage.telaParaLogico(e.clientX, e.clientY) : null; };
+      const aoSair = () => { this._mouse = null; };
+      canvas.addEventListener('pointermove', aoMover, { passive: true });
+      canvas.addEventListener('pointerleave', aoSair);
+      this.aoDesmontar(() => {
+        canvas.removeEventListener('pointermove', aoMover);
+        canvas.removeEventListener('pointerleave', aoSair);
+        canvas.style.cursor = '';
+      });
+    }
 
     // --------------------------------------------------------------- guarda
     // Toda espera e todo voo passam pelo `relogio` (`_depois`). Se uma exceção engolida cortar a cadeia, a
@@ -601,14 +735,53 @@ export class GameScene extends Scene {
     this._ligarRelogio(true);
   }
 
+  /** A fatia vazia sob o mouse, para o hover: só quando dá para escolher (e não a já selecionada). */
+  _furoDoMouse() {
+    const m = this._mouse;
+    if (!m || !this._podeEscolher()) return -1;
+    const i = furoSob(m.x - RODA.cx, m.y - RODA.cy, RODA.R, 0, this.roda.est.vista);
+    return i >= 0 && !this.fichas[i] && i !== this.vez?.sel ? i : -1;
+  }
+
+  /** O cursor vira mão sobre uma fatia que dá para escolher. */
+  _cursor(mao) {
+    if (mao === this._cursorMao) return;
+    this._cursorMao = mao;
+    if (this.stage?.canvas) this.stage.canvas.style.cursor = mao ? 'pointer' : '';
+  }
+
+  /** As setas da roleta podem ser usadas agora? Não durante o giro das rodas, um arrasto, um voo de ficha ou outro giro. */
+  _vistaLivre() {
+    return !this.pausada && !this._fimResolvido && this.fase !== 'girando' && !this._voando && !this._arrasto && !this._vistaGirando;
+  }
+
+  /**
+   * Gira a roleta INTEIRA uma fatia (30°) para o lado de sentido (+1 horário, -1 anti-horário), só na tela: os
+   * furos, as contas e a nota não mudam. É para quem se incomoda com a posição dos números (pedido do humano,
+   * 01/12/2026). O estado fica na cena: vale nas duas rodadas; a próxima partida recomeça na posição normal.
+   */
+  _girarVista(sentido) {
+    if (!this._vistaLivre()) return;
+    const est = this.roda.est;
+    const alvo = est.vista + sentido * FATIA_GRAUS;
+    // O sentido do giro escolhe onde as frações do topo e do fundo viram: no começo do giro, nos dois sentidos.
+    est.sentidoVista = sentido;
+    this._vistaGirando = true;
+    this.stats.girosDaVista += 1;
+    Tween.para(est, { vista: alvo }, 320, Easing.suaveSaida).chamar(() => {
+      est.vista = mod(alvo, 360);
+      this._vistaGirando = false;
+    });
+  }
+
   _podeEscolher() {
-    return !this.pausada && (this.fase === 'escolher' || this.fase === 'responder') && !this._voando && !this._arrasto && !this._fimResolvido;
+    return !this.pausada && (this.fase === 'escolher' || this.fase === 'responder') && !this._voando && !this._arrasto && !this._vistaGirando && !this._fimResolvido;
   }
 
   /** Tocar na roleta: escolhe a fatia (o furo) sob o dedo, se o furo estiver vazio. */
   _tocarRoda(p) {
     if (!this._podeEscolher()) return;
-    const i = furoSob(p.x - RODA.cx, p.y - RODA.cy, RODA.R);
+    const i = furoSob(p.x - RODA.cx, p.y - RODA.cy, RODA.R, 0, this.roda.est.vista);
     if (i < 0 || this.fichas[i]) return;
     this._escolher(i);
   }
@@ -673,7 +846,7 @@ export class GameScene extends Scene {
     // A ficha fica um pouco acima do dedo, para o dedo não a esconder.
     a.peca.x = p.x;
     a.peca.y = p.y - 26;
-    this.roda.est.sobre = furoSob(a.peca.x - RODA.cx, a.peca.y - RODA.cy, RODA.R, FOLGA_SOLTAR) === this.vez?.sel;
+    this.roda.est.sobre = furoSob(a.peca.x - RODA.cx, a.peca.y - RODA.cy, RODA.R, FOLGA_SOLTAR, this.roda.est.vista) === this.vez?.sel;
   }
 
   _soltar() {
@@ -688,7 +861,7 @@ export class GameScene extends Scene {
     if (!sobre) { this._devolver(a); return; } // soltou fora do furo: volta, sem erro
     if (a.no.ficha.certa) {
       // Encaixa: a ficha encolhe até o furo.
-      const alvo = centroDoFuro(this.vez.sel, RODA.R);
+      const alvo = centroDoFuro(this.vez.sel, RODA.R, this.roda.est.vista);
       this._voando = true;
       Tween.para(a.peca, { x: RODA.cx + alvo.x, y: RODA.cy + alvo.y, scaleX: 0.42, scaleY: 0.42 }, 150, Easing.suaveSaida);
       this._depois(160, () => {
@@ -860,7 +1033,7 @@ export class GameScene extends Scene {
     const peca = new FichaNoAr(ficha, [CORES.computador, CORES.computadorBorda], PAINEL.cx, BANDEJA.y1);
     this.camadaPecas.adicionar(peca);
     this._voando = true;
-    const alvo = centroDoFuro(i, RODA.R);
+    const alvo = centroDoFuro(i, RODA.R, this.roda.est.vista);
     Tween.para(peca, { x: RODA.cx + alvo.x, y: RODA.cy + alvo.y, scaleX: 0.42, scaleY: 0.42 }, this.regras.vooMs, Easing.suave);
     this._depois(this.regras.vooMs + 10, () => {
       peca.removerDoPai();
@@ -938,6 +1111,7 @@ export class GameScene extends Scene {
       fichasMarcadas: this.stats.fichasMarcadas,
       vezesPerdidas: this.stats.vezesPerdidas,
       temposEsgotados: this.stats.temposEsgotados,
+      girosDaVista: this.stats.girosDaVista,
       conferencias: this.stats.conferencias,
       conferenciasCertas: this.stats.conferenciasCertas,
       errosDoComputador: this.stats.errosDoComputador,
@@ -960,6 +1134,8 @@ export class GameScene extends Scene {
     this._devolverArrasto();
     Tween.pausarTodos();
     this.pausada = true;
+    this.roda.est.hover = -1;
+    this._cursor(false);
     this.pausa.abrir();
   }
 
@@ -969,6 +1145,8 @@ export class GameScene extends Scene {
     this._devolverArrasto();
     Tween.pausarTodos();
     this.pausada = true;
+    this.roda.est.hover = -1;
+    this._cursor(false);
     this.ajuda.abrir();
   }
 
@@ -980,6 +1158,16 @@ export class GameScene extends Scene {
     }
     super.atualizar(dt);
     this.guarda.atualizar(dt);
+    const livre = this._vistaLivre();
+    for (const b of this.botoesGiro) if (b.habilitado !== livre) b.definirHabilitado(livre);
+    const hover = this._furoDoMouse();
+    this.roda.est.hover = hover;
+    let sobSeta = false;
+    for (const b of this.botoesGiro) {
+      b.sob = !!this._mouse && b.habilitado && b.contemPontoLocal(this._mouse.x - RODA.cx, this._mouse.y - RODA.cy);
+      sobSeta = sobSeta || b.sob;
+    }
+    this._cursor(hover >= 0 || sobSeta);
     if (this.tempoAtivo && (this.fase === 'escolher' || this.fase === 'responder') && !this._voando) {
       this.tempoResta = Math.max(0, this.tempoResta - dt);
       this.relogioNo.resta = this.tempoResta;

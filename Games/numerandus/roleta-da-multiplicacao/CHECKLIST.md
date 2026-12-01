@@ -50,7 +50,7 @@
 
 ## 4. Mecânica
 
-- [x] Regras implementadas conforme a especificação (regras puras: 31 verificações, com as contas do vídeo)
+- [x] Regras implementadas conforme a especificação (regras puras: 39 verificações, com as contas do vídeo)
 - [x] Os dois anéis girados batem com a conta desenhada (teste "o giro desenhado bate com a conta")
 - [x] Toda bandeja sai completa, com uma só ficha certa e nenhuma equivalente (varredura de 3 000 roletas por nível)
 - [x] Feedback imediato de acerto (ficha verde no furo, resultado na conta, som, elogio)
@@ -76,7 +76,7 @@
 
 ## 6. Acessibilidade
 
-- [x] Alvos: cada fatia da roleta é tocável inteira (do miolo à borda), as fichas têm 104×104, os botões 250×88
+- [x] Alvos: cada fatia da roleta é tocável inteira (do miolo à borda), as fichas têm 104×104, os botões 250×88, as setas curvas da roleta com faixa de toque de ~90 px (~49 px a 844×390, acima dos 44 px de um dedo), 5° de vão entre uma e outra
 - [ ] Contraste AA medido — não medido
 - [x] Cor nunca é o único portador de significado: a ficha errada fica apagada **e** balança; a conferência é escrita
 - [x] Som pode ser desligado (`SoundToggle` do motor)
@@ -86,7 +86,7 @@
 ## 7. Validação
 
 - [x] `node tools/testes.mjs` passa (160)
-- [x] `node tools/teste-regras-roleta-da-multiplicacao.mjs` passa (31)
+- [x] `node tools/teste-regras-roleta-da-multiplicacao.mjs` passa (39)
 - [x] `node tools/verificar-independencia.mjs` **aprovado** (todos os jogos, motor 1.4.2)
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/roleta-da-multiplicacao` **aprovado** (57 requisições, todas locais)
 - [ ] Teste de jogabilidade com ponteiro real (CDP), como o do Cubra Nove — não escrito
