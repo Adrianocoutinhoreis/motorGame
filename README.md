@@ -82,21 +82,30 @@ Especificação por jogo (mecânica e layout, com o porquê de cada número):
 |---|---|---|
 | [Jogo dos Blocos](Games/jogo-dos-blocos/) | `870294` | ✅ refeito (piloto) |
 | [Jogo das Formas](Games/jogo-das-formas/) | `870298` | 🚧 jogável, [pendências declaradas](Games/jogo-das-formas/README.md#pendências-conhecidas) |
-| Jogo das Cores | `870296` | 📋 planejado |
+| [Jogo das Cores](Games/jogo-das-cores/) | `870296` | 🚧 jogável, [pendências declaradas](Games/jogo-das-cores/README.md#pendências-conhecidas) |
 
 Coleção **Numerandus** (`Games/numerandus/`) — ver [`docs/METODO-JOGOS-NUMERANDUS.md`](docs/METODO-JOGOS-NUMERANDUS.md):
 
 | Jogo | Aula | Status |
 |---|---|---|
-| [Jogo da Velha](Games/numerandus/jogo-da-velha-novo/) | — | ✅ jogável |
 | [Bingo da Adição e Subtração](Games/numerandus/bingo-da-adicao-e-subtracao/) | — | ✅ jogável |
-| [Jogo da Ordenação](Games/numerandus/jogo-da-ordenacao/) | — | ✅ jogável |
-| [Encaixe Certo](Games/numerandus/encaixe-certo/) | — | ✅ jogável, [pendências declaradas](Games/numerandus/encaixe-certo/README.md#pendências-conhecidas) |
-| [Jogo da Memória](Games/numerandus/jogo-da-memoria/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/jogo-da-memoria/README.md#pendências-conhecidas) |
+| [Cabo de Guerra](Games/numerandus/cabo-de-guerra/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/cabo-de-guerra/README.md#pendências-conhecidas) |
+| [Caminho das Cores](Games/numerandus/caminho-das-cores/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/caminho-das-cores/README.md#pendências-conhecidas) |
+| [Chave Mágica](Games/numerandus/chave-magica/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/chave-magica/README.md#pendências-conhecidas) |
+| [COLMEIA DOS NÚMEROS](Games/numerandus/colmeia-dos-numeros/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/colmeia-dos-numeros/README.md#pendências-conhecidas) |
 | [Corrida Espacial](Games/numerandus/corrida-espacial/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-espacial/README.md#pendências-conhecidas) |
 | [Corrida Maluca](Games/numerandus/corrida-maluca/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-maluca/README.md#pendências-conhecidas) |
 | [Cubra Nove](Games/numerandus/cubra-nove/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/cubra-nove/README.md#pendências-conhecidas) |
+| [Encaixe Certo](Games/numerandus/encaixe-certo/) | — | ✅ jogável, [pendências declaradas](Games/numerandus/encaixe-certo/README.md#pendências-conhecidas) |
+| [Jogo da Memória](Games/numerandus/jogo-da-memoria/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/jogo-da-memoria/README.md#pendências-conhecidas) |
+| [Jogo da Ordenação](Games/numerandus/jogo-da-ordenacao/) | — | ✅ jogável |
+| [Jogo da Velha](Games/numerandus/jogo-da-velha-novo/) | — | ✅ jogável |
+| [Material Dourado](Games/numerandus/material-dourado/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/material-dourado/README.md#pendências-conhecidas) |
+| [Pratinho CDU](Games/numerandus/pratinho-cdu/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/pratinho-cdu/README.md#pendências-conhecidas) |
+| [Quantidade Certa](Games/numerandus/quantidade-certa/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/quantidade-certa/README.md#pendências-conhecidas) |
+| [Quebra-Cabeça Dinossauro](Games/numerandus/quebra-cabeca-dinossauro/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/quebra-cabeca-dinossauro/README.md#pendências-conhecidas) |
 | [Roleta da Multiplicação](Games/numerandus/roleta-da-multiplicacao/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/roleta-da-multiplicacao/README.md#pendências-conhecidas) |
+| [Subtraindo o Dominó](Games/numerandus/subtraindo-o-domino/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/subtraindo-o-domino/README.md#pendências-conhecidas) |
 
 ---
 
