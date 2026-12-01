@@ -8,7 +8,7 @@ import {
 } from '../regras.js';
 import {
   CORES, PALETAS_FICHA, FONTE, escrever, quebrarLinhas, desenharRoleta, desenharFicha, desenharFracao,
-  desenharVezes, desenharIgual, furoSob, centroDoFuro,
+  desenharVezes, desenharIgual, furoSob, centroDoFuro, desenharEstrela, desenharSetaCurva,
 } from '../desenho.js';
 
 // ---------------------------------------------------------------------------
@@ -21,9 +21,10 @@ const RODA = { cx: 352, cy: 368, R: 316 };
 /**
  * As setas que giram a roleta: duas setas curvas na borda dela, no canto de cima à direita, em volta do ângulo
  * "centro" (graus do canvas; -90 é o topo), com os rabos "vao" graus afastados e as pontas para fora.
- *   raio         o raio do eixo da seta (38 px além da borda da roleta: a ponta de dentro da cabeça fica a 12 px dela)
+ *   raio         o raio do eixo da seta (38 px além da borda da roleta: a ponta de dentro da cabeça fica a 18 px dela)
  *   comprimento  quanto a seta dá da volta, em graus; cabecaGraus o comprimento da cabeça
- *   meia         a meia-largura do corpo (28 px de espessura); cabeca a meia-largura da cabeça (52 px)
+ *   meia         a meia-largura do corpo (22 px de espessura); cabeca a meia-largura da cabeça (40 px)
+ *                (diminuídas ~20% a pedido do humano, 01/12/2026; a faixa de toque, abaixo, não diminuiu)
  *   hitMin, hitMax  a faixa de toque, em raio: de colada na borda da roleta até 56 px além do eixo (~90 px de
  *                   largura, bem acima dos 44 px que um dedo precisa no celular: a 844×390 o jogo é reduzido
  *                   a ~0,54, e 90 px viram ~49)
@@ -31,11 +32,17 @@ const RODA = { cx: 352, cy: 368, R: 316 };
  * 01/12/2026). As posições foram conferidas por conta contra a borda da tela, o disco e o painel.
  */
 const SETAS = {
-  raio: RODA.R + 38, centro: -46, vao: 4, comprimento: 22, cabecaGraus: 8, meia: 14, cabeca: 26,
+  raio: RODA.R + 38, centro: -46, vao: 4, comprimento: 19, cabecaGraus: 7, meia: 11, cabeca: 20,
   hitMin: RODA.R + 2, hitMax: RODA.R + 38 + 56,
 };
 const PAINEL = { x0: 700, x1: 1244, cx: 972 };
 const PLACAR_Y = 138;
+/**
+ * As estrelas das rodadas: no canto superior esquerdo da tela (pedido do humano, 01/12/2026), longe do painel.
+ * "x" é a margem esquerda da primeira estrela e "y" o centro delas. Conferido por conta: mesmo com 3 estrelas e a
+ * atual no pico do pulinho, sobram 14 px até a roleta, a borda esquerda e o topo.
+ */
+const ESTRELAS = { x: 32, y: 46 };
 const RELOGIO_Y = 206;
 const CONTA = { cy: 306, l: 544, a: 136 };
 const AVISO_Y = 424;
@@ -56,7 +63,21 @@ const PULSO_S = 1.2;
 class Roda extends Node {
   constructor(roleta) {
     super({ x: RODA.cx - RODA.R, y: RODA.cy - RODA.R, largura: RODA.R * 2, altura: RODA.R * 2, interativo: true });
-    this.est = { roleta, angMeio: 0, angDentro: 0, fichas: Array(CASAS).fill(null), sel: -1, esperando: false, sobre: false, coresConta: null, vista: 0, sentidoVista: -1, hover: -1 };
+    this.est = { roleta, angMeio: 0, angDentro: 0, fichas: Array(CASAS).fill(null), sel: -1, esperando: false, sobre: false, coresConta: null, vista: 0, sentidoVista: -1, hover: -1, retorno: null };
+  }
+
+  /** O retorno visual (anel e balanço) no furo "i": tipo 'certo' (verde) ou 'errado' (coral). Dura 0,9 s. */
+  retornar(tipo, i) {
+    this.est.retorno = { tipo, i, t: 0, dur: 0.9 };
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    const r = this.est.retorno;
+    if (r) {
+      r.t += dt;
+      if (r.t >= r.dur) this.est.retorno = null;
+    }
   }
 
   /** Só a parte redonda conta como toque. */
@@ -129,40 +150,17 @@ class SetaGiro extends Node {
   }
 
   desenhar(ctx) {
-    const s = this.sentido;
-    const R0 = SETAS.raio;
-    const m = SETAS.meia;
-    const c = SETAS.cabeca;
-    const RAD = Math.PI / 180;
-    const a0 = this.rabo * RAD;
-    const aCab = (this.ponta - s * SETAS.cabecaGraus) * RAD;
-    const aP = this.ponta * RAD;
-    ctx.save();
-    // O corpo curvo até a base da cabeça, a cabeça (largura 2c), a ponta, e a volta pela borda de dentro.
-    ctx.beginPath();
-    ctx.arc(0, 0, R0 + m, a0, aCab, s < 0);
-    ctx.lineTo((R0 + c) * Math.cos(aCab), (R0 + c) * Math.sin(aCab));
-    ctx.lineTo(R0 * Math.cos(aP), R0 * Math.sin(aP));
-    ctx.lineTo((R0 - c) * Math.cos(aCab), (R0 - c) * Math.sin(aCab));
-    ctx.arc(0, 0, R0 - m, aCab, a0, s > 0);
-    ctx.closePath();
     // Sem cor quando parada (cinza-ardósia, mas 100% opaca e forte: 5,6:1 sobre a toalha) e COLORIDA ao clicar
     // (azul cheio, também por um instante depois do clique); no hover, no meio do caminho. Desativada, esmaecida.
     // O contorno branco grosso separa a seta do azul da roleta e da toalha (pedido do humano, 01/12/2026).
     const colorida = this.habilitado && (this.apertado || this.realce > 0);
     const hover = this.habilitado && this.sob;
-    ctx.globalAlpha *= this.habilitado ? 1 : 0.35;
-    ctx.shadowColor = 'rgba(20, 28, 60, 0.45)';
-    ctx.shadowBlur = colorida ? 14 : 10;
-    ctx.shadowOffsetY = colorida ? 5 : 4;
-    ctx.fillStyle = colorida ? CORES.azul : hover ? '#4A5FE0' : CORES.tintaSuave;
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
-    ctx.lineWidth = 5;
-    ctx.lineJoin = 'round';
-    ctx.strokeStyle = CORES.branco;
-    ctx.stroke();
-    ctx.restore();
+    desenharSetaCurva(ctx, {
+      raio: SETAS.raio, meia: SETAS.meia, cabeca: SETAS.cabeca, rabo: this.rabo, ponta: this.ponta,
+      cabecaGraus: SETAS.cabecaGraus, sentido: this.sentido,
+      cor: colorida ? CORES.azul : hover ? '#4A5FE0' : CORES.tintaSuave,
+      linha: 4.5, sombra: colorida ? 14 : 10, sombraY: colorida ? 5 : 4, alfa: this.habilitado ? 1 : 0.35,
+    });
   }
 }
 
@@ -176,10 +174,49 @@ class Placar extends Node {
     this.c = 0;
     this.p = 0;
     this.vez = null;
+    /** Quanto falta (s) do pulso do número de cada um, quando ele sobe. */
+    this.pulso = { c: 0, p: 0 };
+    /** Quanto falta (s) do pulinho da estrela da rodada que começou. */
+    this.pulsoRodada = 0;
+  }
+
+  pulsar(quem) {
+    this.pulso[quem] = 0.5;
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    for (const q of ['c', 'p']) if (this.pulso[q] > 0) this.pulso[q] = Math.max(0, this.pulso[q] - dt);
+    if (this.pulsoRodada > 0) this.pulsoRodada = Math.max(0, this.pulsoRodada - dt);
+  }
+
+  /**
+   * As rodadas, em estrelas (em vez do texto "RODADA 1 DE 2"): uma por rodada combinada. As que já foram são
+   * cheias e douradas; a atual é cheia, com brilho e um pulinho quando começa; as que ainda virão, só o
+   * contorno. Na rodada extra aparece uma 3ª estrela, laranja, para ela não se confundir com as combinadas.
+   */
+  _estrelasDaRodada(ctx) {
+    const total = this.rodadas + (this.extra ? 1 : 0);
+    const r = 21;
+    const passo = 54;
+    for (let i = 0; i < total; i++) {
+      const numero = i + 1;
+      const cx = ESTRELAS.x + r + i * passo;
+      const atual = numero === this.rodada;
+      const futura = numero > this.rodada;
+      const ehExtra = numero > this.rodadas;
+      const pulo = atual && this.pulsoRodada > 0 ? 1 + 0.35 * Math.sin(Math.PI * (1 - this.pulsoRodada / 0.6)) : 1;
+      desenharEstrela(ctx, cx, ESTRELAS.y, r * (atual ? 1.12 : 1) * pulo, {
+        cheia: !futura,
+        cor: ehExtra ? '#FF8A3D' : '#F5B301',
+        borda: ehExtra ? '#B8501A' : '#B97F00',
+        brilho: atual,
+      });
+    }
   }
 
   desenhar(ctx) {
-    escrever(ctx, this.extra ? 'RODADA EXTRA' : `RODADA ${this.rodada} DE ${this.rodadas}`, PAINEL.x0, 56, 30, CORES.azul, 'left');
+    this._estrelasDaRodada(ctx);
     const w = (PAINEL.x1 - PAINEL.x0 - 20) / 2;
     const cartao = (x, quem, rotulo, n) => {
       const ativo = this.vez === quem;
@@ -210,7 +247,13 @@ class Placar extends Node {
       ctx.fill();
       ctx.restore();
       escrever(ctx, rotulo, x + 60, PLACAR_Y, 19, CORES.tinta, 'left');
-      escrever(ctx, String(n), x + w - 22, PLACAR_Y + 1, 40, quem === 'c' ? CORES.criancaBorda : CORES.computadorBorda, 'right');
+      // O número cresce 30% e volta (0,5 s) quando sobe: o retorno também no placar, sem piscar.
+      const k = this.pulso[quem] > 0 ? 1 + 0.3 * Math.sin(Math.PI * (1 - this.pulso[quem] / 0.5)) : 1;
+      ctx.save();
+      ctx.translate(x + w - 22, PLACAR_Y + 1);
+      ctx.scale(k, k);
+      escrever(ctx, String(n), 0, 0, 40, quem === 'c' ? CORES.criancaBorda : CORES.computadorBorda, 'right');
+      ctx.restore();
     };
     cartao(PAINEL.x0, 'c', 'VOCÊ', this.c);
     cartao(PAINEL.x0 + w + 20, 'p', 'COMPUTADOR', this.p);
@@ -624,10 +667,15 @@ export class GameScene extends Scene {
   }
 
   _atualizarPlacar() {
+    if (this.rodada !== this.placarNo.rodada) this.placarNo.pulsoRodada = 0.6;
     this.placarNo.rodada = this.rodada;
     this.placarNo.extra = this.rodada > this.regras.rodadas;
-    this.placarNo.c = this.acumulado.c + contarFichas(this.fichas, 'c');
-    this.placarNo.p = this.acumulado.p + contarFichas(this.fichas, 'p');
+    const c = this.acumulado.c + contarFichas(this.fichas, 'c');
+    const p = this.acumulado.p + contarFichas(this.fichas, 'p');
+    if (c > this.placarNo.c) this.placarNo.pulsar('c');
+    if (p > this.placarNo.p) this.placarNo.pulsar('p');
+    this.placarNo.c = c;
+    this.placarNo.p = p;
   }
 
   _mostrarBotoes(ligar) {
@@ -918,6 +966,7 @@ export class GameScene extends Scene {
       this.contaNo.cores = false;
       this.roda.est.coresConta = null;
       this._efeito('acerto');
+      this.roda.retornar('certo', v.sel);
       this._atualizarPlacar();
       this._ligarRelogio(false);
       this._limparBandeja();
@@ -935,6 +984,7 @@ export class GameScene extends Scene {
     no.apagada = true;
     no.treme = 0.4;
     this._efeito('erro');
+    this.roda.retornar('errado', v.sel);
     const { a, b } = v.conta;
     if (v.errosVez >= this.regras.errosParaPassar) {
       if (this.passaVez) { this._perdeuAVez('erros'); return; }
@@ -1056,6 +1106,7 @@ export class GameScene extends Scene {
     if (bem) this.stats.conferenciasCertas += 1;
     if (!f.certa && bem) this.stats.errosPegos += 1;
     this._efeito(bem ? 'acerto' : 'erro');
+    this.roda.retornar(bem ? 'certo' : 'errado', i);
     const contas = `${c.a.n} × ${c.b.n} = ${c.n} E ${c.a.d} × ${c.b.d} = ${c.d}`;
     let texto;
     if (f.certa) {

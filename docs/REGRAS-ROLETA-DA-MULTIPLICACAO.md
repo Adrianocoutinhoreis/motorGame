@@ -139,9 +139,16 @@ intervenções diferentes.
 
 - A **roleta** à esquerda, raio 316, centro (352, 368). Tocar em qualquer ponto da fatia escolhe o furo dela.
   (Era 300; subiu para 316 em 01/12/2026 para dar mais espaço às fichas dentro dos furos e a tudo na roleta.)
-- O **painel** à direita (x 700 a 1244): a rodada e o placar (um cartão para cada um, o de quem joga com
-  contorno azul), o relógio do Difícil, a conta num cartão branco, o aviso, e a bandeja (fichas de 104 px) ou
-  os botões CERTO e ERRADO.
+- O **painel** à direita (x 700 a 1244): o placar (um cartão para cada um, o de quem joga com contorno azul), o
+  relógio do Difícil, a conta num cartão branco, o aviso, e a bandeja (fichas de 104 px) ou os botões CERTO e
+  ERRADO.
+- **As rodadas em estrelas** (pedido do humano, 01/12/2026, no lugar do texto "RODADA 1 DE 2"), no **canto
+  superior esquerdo da tela**, longe do painel (a 1ª versão as pôs no topo do painel): uma estrela por
+  rodada combinada. Mesmo com 3 estrelas e a atual no pico do pulinho, sobram 14 px até a roleta, a borda
+  esquerda e o topo (conferido por conta). A que já foi é cheia e dourada; a **atual** é cheia, com brilho, um pouco maior e dá um
+  pulinho (cresce 35% e volta em 0,6 s) quando a rodada começa; a que ainda virá é só o contorno cinza. Na
+  **rodada extra** aparece uma 3ª estrela, **laranja**, para não se confundir com as combinadas. Sem texto, sem
+  leitura. O aviso grande que anuncia a rodada ("RODADA 1", "RODADA EXTRA!", com a fala) continua em texto.
 - Os sinais da roleta (+, ×, =) são **traços**, não letras: o "+" de fonte ficava fora do centro.
 - **Como na roleta de verdade** (ajuste de 01/12/2026, pela foto da referência e por uma montagem do humano):
   os números giram junto com o anel e são **lidos ao longo do raio, de dentro para fora**. Na fatia do topo, a
@@ -167,10 +174,35 @@ intervenções diferentes.
   linhas dos anéis em branco e os números em **branco** (o "=" amarelo lê bem no azul); na ajuda do 1º erro, o
   numerador e o denominador dela ficam em verde-claro e lilás-claro (contraste de 6:1 sobre o azul).
   **Foco na fatia escolhida** (sugestão do humano, 01/12/2026): enquanto há uma fatia selecionada, o **resto da
-  roleta** (o disco todo menos essa fatia) fica com um **véu cinza leve** (30% de opacidade), inclusive as fichas
+  roleta** (o disco todo menos essa fatia) fica com um **véu cinza leve** (18% de opacidade; era 30%, e o humano pediu "levemente mais claro"), inclusive as fichas
   já postas. A fatia sob o mouse continua sem véu, para mostrar que ainda dá para trocar de fatia. O véu some
   quando a vez acaba e a seleção é limpa. É um recorte par-ímpar (disco menos as fatias) desenhado antes dos
   contornos, que ficam por cima, inteiros. Sem fatia selecionada (o giro das rodas, o tutorial), não há véu.
+- **O tutorial** (que também é a ajuda dentro da partida, RE-05) tem **6 passos** desde 01/12/2026, quando as
+  setas entraram (sugestão do humano: "agora temos a ajuda das setas, o tutorial tem de explicar"):
+  1 a roleta gira; **2 "Gire a roleta"** (novo: "Os números estão de lado? Toque nas setas para girar a roleta
+  inteira"; o dedinho toca a seta horária, que ganha cor, e a roleta inteira gira uma fatia; depois toca a
+  anti-horária e ela volta, com "PARA OS DOIS LADOS."). **Nenhum número vira de repente nem fica de cabeça para
+  baixo nesse passo** (humano, 01/12/2026: "os números estão mudando"): a 1ª versão repetia o giro horário com o
+  sentido fixo, e 4 frações viravam bruscamente a cada toque. Agora o giro de volta é pelo outro lado e o sentido
+  troca 0,01 s depois de a roleta começar a andar, como na partida (`vistaDoPassoSetas`, testada quadro a quadro);
+  3 escolha uma conta; 4 arraste a ficha certa; 5 confira o computador;
+  6 quem juntar mais fichas vence ("... **As estrelas mostram a rodada**", com as duas estrelas no canto, a 2ª
+  acendendo no meio do passo). As falas foram renumeradas (`tutorialTela1` a `tutorialTela6`; nenhuma estava
+  gravada ainda). A seta do tutorial usa a mesma função de desenho da partida (`desenharSetaCurva`), só um pouco
+  maior em proporção para se ver na miniatura.
+- **O retorno na própria roleta** (revisão do feedback, 01/12/2026: o retorno ficava todo no painel, mas o olho
+  da criança está na roleta). Como no Cubra Nove, nada pisca; tudo acontece uma vez e some em 0,9 s:
+  - **Acertou** (a ficha no furo): um **anel verde** se abre em volta da ficha e apaga, o contorno da fatia
+    fica verde e some junto, e a ficha dá um **pouso** (cresce 18% e volta em 0,35 s). O **número do placar**
+    cresce 30% e volta (0,5 s) quando sobe, o da criança ou o do computador.
+  - **Errou** (a ficha errada no furo): um **anel coral** e o contorno da fatia em coral, e o **furo balança
+    de leve** (duas idas e vindas de 5 px em 0,4 s, ao longo da tangente, para ficar dentro do anel azul).
+  - **Conferiu o computador:** o mesmo anel no furo dele: verde se a criança conferiu bem, coral (com o
+    balanço da ficha) se conferiu mal.
+  Os anéis usam tons claros (verde-menta e coral-claro): o verde e o coral escuros do resto do jogo somem sobre o
+  azul da roleta (contraste de ~1,6:1). O retorno anda pelo tempo da cena, então para na pausa e na ajuda. O
+  texto do painel continua: o retorno na roleta se soma a ele, não o substitui.
 - **A ficha dentro do furo** (ajuste de 01/12/2026): a ficha tinha o tamanho exato do anel azul e encostava nas
   duas bordas, com o número grudado nela. Agora tem raio 19 (o anel tem 44 de largura: sobram ~3 px de cada
   lado), o número é menor (11) e fica a mais de 5 px da borda da ficha, mesmo com dois algarismos ("81/72").
@@ -184,12 +216,13 @@ intervenções diferentes.
   pausa), esmaecidas. (Histórico: a 1ª versão eram dois botões redondos com ícone; depois, setas azuis cheias
   paradas; depois, esmaecidas paradas, que ficaram pouco visíveis. O humano pediu opacas, coloridas ao clicar e
   100% visíveis.)
-  **Grandes, para o celular:** corpo de 28 px de espessura e cabeça de 52 px (a 1ª versão tinha 18 e 34),
-  comprimento de 22° da volta, a 38 px da borda da roleta (a ponta de dentro da cabeça fica a 12 px dela). A
-  faixa de toque tem ~90 px de largura, da borda da roleta até 56 px além do eixo da seta: a 844×390 o jogo é
-  reduzido a ~0,54, e 90 px viram ~49, acima dos 44 px que um dedo precisa. As posições foram conferidas por conta
-  contra a borda da tela (26 px de folga), o disco (12 px) e o painel (15 px); as duas faixas de toque não se
-  sobrepõem (5° de vão). Cada toque gira a roleta inteira **uma
+  **Tamanho** (história: a 1ª versão tinha corpo de 18 px e cabeça de 34; foi para 28 e 52, para o celular; o
+  humano pediu "diminua um pouco mais" e ficou em **22 px de espessura e cabeça de 40**, ~20% menor): comprimento
+  de 19° da volta, a 38 px da borda da roleta (a ponta de dentro da cabeça fica a 18 px dela). **O desenho
+  diminuiu, a faixa de toque não**: ela é invisível, tem ~90 px de largura, da borda da roleta até 56 px além do
+  eixo da seta, e a 844×390 (o jogo reduzido a ~0,54) viram ~49 px, acima dos 44 px que um dedo precisa. As
+  posições foram conferidas por conta contra a borda da tela (38 px de folga), o disco (18 px) e o painel
+  (24 px); as duas faixas de toque não se sobrepõem (5° de vão). Cada toque gira a roleta inteira **uma
   fatia (30°)**, com uma animação de 0,32 s, só na tela: os furos, as contas, as fichas e a nota não mudam.
   O toque, o arrasto e o voo das fichas já levam a posição em conta (`furoSob` e `centroDoFuro` com `vista`).
   O número continua sem ficar de cabeça para baixo **na tela**, qualquer que seja a posição

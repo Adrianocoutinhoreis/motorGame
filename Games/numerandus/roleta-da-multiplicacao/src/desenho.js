@@ -28,7 +28,10 @@ export const CORES = {
   /** O hover do mouse numa fatia vazia: azul-claro. */
   hover: 'rgba(36, 51, 166, 0.16)',
   /** O véu cinza leve sobre o resto da roleta quando uma fatia está selecionada (foco na fatia escolhida). */
-  veu: 'rgba(91, 98, 128, 0.30)',
+  veu: 'rgba(91, 98, 128, 0.18)',
+  /** O anel do retorno sobre o azul da roleta: tons claros (o verde e o coral escuros somem no azul). */
+  okAnel: '#6EE7A0',
+  erroAnel: '#FF8F86',
   /** Dentro da fatia selecionada (fundo azul): os números em branco e, na ajuda, numerador e denominador em tons claros. */
   branco: '#FFFFFF',
   verdeClaro: '#8FE3A8',
@@ -201,7 +204,7 @@ function fatia(ctx, r1, r2, g1, g2) {
  * Uma ficha redonda num furo, centrada em (x, y): a cor de quem a pôs, a espessura embaixo (o EVA) e a
  * fração. `alfa` para a ficha errada do computador que sai.
  */
-export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1, vista = 0) {
+export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1, vista = 0, escala = 1) {
   const dono = ficha.dono === 'c';
   const r = ANEIS.raioFicha * k;
   ctx.save();
@@ -209,6 +212,7 @@ export function desenharFichaNoFuro(ctx, x, y, k, ficha, alfa = 1, vista = 0) {
   // Desfaz a vista em volta do centro da ficha: o número e a espessura (embaixo) ficam sempre em pé na tela.
   ctx.translate(x, y);
   ctx.rotate(-vista * RAD);
+  ctx.scale(escala, escala);
   ctx.fillStyle = dono ? CORES.criancaBorda : CORES.computadorBorda;
   ctx.beginPath();
   ctx.arc(0, 3.5 * k, r, 0, Math.PI * 2);
@@ -402,10 +406,17 @@ export function desenharRoleta(ctx, R, est) {
   for (let i = 0; i < CASAS; i++) {
     const g = anguloDoFuro(i);
     noAnel(ctx, A.sinalIgual * k, g, () => desenharIgual(ctx, 0, 0, A.metadeIgual * k, A.folgaIgual * k, CORES.amarelo, 3.8 * k));
-    const [hx, hy] = P(A.furo * k, g);
+    const [hx0, hy0] = P(A.furo * k, g);
+    const retorno = est.retorno && est.retorno.i === i ? est.retorno : null;
+    // O balanço calmo do erro: ao longo da tangente (para ficar dentro do anel azul), duas idas e vindas em 0,4 s.
+    const abalo = retorno && retorno.tipo === 'errado' && retorno.t < 0.4 ? Math.sin((retorno.t / 0.4) * Math.PI * 4) * 5 * k : 0;
+    const hx = hx0 - Math.sin(g * RAD) * abalo;
+    const hy = hy0 + Math.cos(g * RAD) * abalo;
+    // O pouso da ficha que acabou de acertar: cresce 18% e volta, em 0,35 s.
+    const pouso = retorno && retorno.tipo === 'certo' && retorno.t < 0.35 ? 1 + 0.18 * Math.sin((retorno.t / 0.35) * Math.PI) : 1;
     const f = est.fichas[i];
     if (f) {
-      desenharFichaNoFuro(ctx, hx, hy, k, f, f.alfa ?? 1, vista);
+      desenharFichaNoFuro(ctx, hx, hy, k, f, f.alfa ?? 1, vista, pouso);
     } else if (i === est.sel && est.esperando) {
       ctx.save();
       ctx.fillStyle = est.sobre ? CORES.amarelo : CORES.setor;
@@ -466,6 +477,27 @@ export function desenharRoleta(ctx, R, est) {
     ctx.strokeStyle = CORES.azul;
     ctx.lineWidth = 3 * k;
     ctx.stroke();
+  }
+  // O RETORNO na própria roleta, onde o olho está (e não só no painel): um anel que se abre e apaga no furo e o
+  // contorno da fatia na mesma cor. Verde no acerto; coral no erro (junto com o balanço do furo, acima). Como o
+  // Cubra Nove. Nada pisca: o anel aparece uma vez e some devagar.
+  const ret = est.retorno;
+  if (ret) {
+    const e = Math.min(1, ret.t / ret.dur);
+    const alfa = e < 0.3 ? 0.9 : 0.9 * (1 - (e - 0.3) / 0.7);
+    const gr = anguloDoFuro(ret.i);
+    const [rx, ry] = P(A.furo * k, gr);
+    ctx.save();
+    ctx.globalAlpha *= alfa;
+    ctx.strokeStyle = ret.tipo === 'certo' ? CORES.okAnel : CORES.erroAnel;
+    ctx.lineWidth = 5 * k;
+    ctx.beginPath();
+    ctx.arc(rx, ry, (A.raioFicha + 3 + (ret.tipo === 'certo' ? 14 * e : 2)) * k, 0, Math.PI * 2);
+    ctx.stroke();
+    fatia(ctx, A.miolo * k, (A.borda - 4) * k, gr - FATIA_GRAUS / 2, gr + FATIA_GRAUS / 2);
+    ctx.lineWidth = 3.5 * k;
+    ctx.stroke();
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -632,6 +664,79 @@ export function desenharOndaToque(ctx, x, y, raio, d, cor = '36, 51, 166') {
   ctx.lineWidth = 3;
   ctx.beginPath();
   ctx.arc(x, y, raio * (0.4 + d * 0.9), 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Uma estrela de 5 pontas centrada em (cx, cy), de raio "r" (a ponta de cima aponta para cima).
+ *   cheia   preenchida (a rodada que já foi ou que está valendo) ou só o contorno (a que ainda vai vir)
+ *   cor, borda   o preenchimento e o contorno da estrela cheia
+ *   brilho  um halo suave em volta, para a estrela da rodada atual
+ */
+export function desenharEstrela(ctx, cx, cy, r, { cheia = true, cor = '#F5B301', borda = '#B97F00', brilho = false } = {}) {
+  ctx.save();
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const raio = i % 2 === 0 ? r : r * 0.48;
+    const ang = (-90 + i * 36) * RAD;
+    const x = cx + raio * Math.cos(ang);
+    const y = cy + raio * Math.sin(ang);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.closePath();
+  ctx.lineJoin = 'round';
+  if (cheia) {
+    if (brilho) {
+      ctx.shadowColor = 'rgba(245, 179, 1, 0.75)';
+      ctx.shadowBlur = 14;
+    }
+    ctx.fillStyle = cor;
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = borda;
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.75)';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#8A93B0';
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+/**
+ * Uma seta curva que acompanha a borda da roleta (as setas que giram a roleta inteira), com o centro da roleta
+ * em (0, 0) do ctx. "rabo" e "ponta" são ângulos (graus do canvas); "sentido" é +1 (horário) ou -1 (anti-horário):
+ * a ponta fica depois do rabo nesse sentido. O contorno é branco, para separar a seta do azul da roleta e da toalha.
+ * Serve à partida (SetaGiro) e ao passo das setas do tutorial.
+ */
+export function desenharSetaCurva(ctx, { raio, meia, cabeca, rabo, ponta, cabecaGraus, sentido, cor, linha = 4.5, sombra = 10, sombraY = 4, alfa = 1 }) {
+  const s = sentido;
+  const a0 = rabo * RAD;
+  const aCab = (ponta - s * cabecaGraus) * RAD;
+  const aP = ponta * RAD;
+  ctx.save();
+  ctx.globalAlpha *= alfa;
+  // O corpo curvo até a base da cabeça, a cabeça (largura 2 x cabeca), a ponta, e a volta pela borda de dentro.
+  ctx.beginPath();
+  ctx.arc(0, 0, raio + meia, a0, aCab, s < 0);
+  ctx.lineTo((raio + cabeca) * Math.cos(aCab), (raio + cabeca) * Math.sin(aCab));
+  ctx.lineTo(raio * Math.cos(aP), raio * Math.sin(aP));
+  ctx.lineTo((raio - cabeca) * Math.cos(aCab), (raio - cabeca) * Math.sin(aCab));
+  ctx.arc(0, 0, raio - meia, aCab, a0, s > 0);
+  ctx.closePath();
+  ctx.shadowColor = 'rgba(20, 28, 60, 0.45)';
+  ctx.shadowBlur = sombra;
+  ctx.shadowOffsetY = sombraY;
+  ctx.fillStyle = cor;
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
+  ctx.lineWidth = linha;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = CORES.branco;
   ctx.stroke();
   ctx.restore();
 }

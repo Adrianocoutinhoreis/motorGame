@@ -49,7 +49,7 @@ node tools/serve.mjs 8099
 ## Como testar
 
 ```
-node tools/teste-regras-roleta-da-multiplicacao.mjs     # regras puras (39)
+node tools/teste-regras-roleta-da-multiplicacao.mjs     # regras puras (42)
 node tools/verificar-independencia.mjs numerandus/roleta-da-multiplicacao
 node tools/teste-entrega-avulsa.mjs numerandus/roleta-da-multiplicacao
 ```
@@ -77,7 +77,7 @@ roleta-da-multiplicacao/
 ├── index.html
 ├── engine/              CÓPIA do motor — gerada por build, não editar
 ├── src/
-│   ├── config.js        identidade, níveis, regras, tutorial (5 passos desenhados), áudio
+│   ├── config.js        identidade, níveis, regras, tutorial (6 passos desenhados), áudio
 │   ├── regras.js        regras puras: os anéis girados, as contas, as fichas falsas, o computador, a nota
 │   ├── desenho.js       roleta, frações, sinais em traço, fichas de EVA, dedinho (partida e tutorial)
 │   ├── main.js
@@ -111,7 +111,7 @@ Toda a arte é desenhada no canvas. As fichas de transcrição foram copiadas do
   - os elogios: `issoAi`, `mandouBem`, `conseguiu` (`muitoBem` já existe);
   - a ajuda: `numeradorComNumerador`, `facaAsDuasContas`, `olheAFichaMarcada`, `aVezPassa`, `tempoAcabou`;
   - a conferência: `isso`, `bemVisto`, `olheDeNovo`;
-  - o tutorial: `tutorialTela1` a `tutorialTela5`.
+  - o tutorial: `tutorialTela1` a `tutorialTela6`.
 - **Áudios reaproveitados não ouvidos** e **origem/licença** do `soltar_peca.mp3` — a pendência de toda a coleção.
 - **Sem teste de jogabilidade com toque real.** Conferido por captura em navegador headless (menu,
   tutorial, Difícil respondendo, conferência, tela final) e por uma partida inteira jogada por script

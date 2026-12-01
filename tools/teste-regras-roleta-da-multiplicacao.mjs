@@ -15,6 +15,7 @@ import {
   furoNoAngulo, anguloDoFuro,
 } from '../Games/numerandus/roleta-da-multiplicacao/src/regras.js';
 import { anguloDoTexto, rotacaoDoTexto, furoSob, centroDoFuro } from '../Games/numerandus/roleta-da-multiplicacao/src/desenho.js';
+import { vistaDoPassoSetas } from '../Games/numerandus/roleta-da-multiplicacao/src/config.js';
 
 let passaram = 0;
 let falharam = 0;
@@ -353,6 +354,48 @@ teste('sentido horário: em repouso, só o topo e o fundo mudam (para o outro la
     else ok(Math.abs(a - b) < 1e-9, `fatia ${j} deveria ser igual nos dois sentidos`);
     ok(Math.cos(b * RAD) >= -1e-9, `fatia ${j}: de cabeça para baixo`);
   }
+});
+console.log('\nO passo das setas do tutorial (nenhum número vira de repente)');
+/** O ângulo na tela do texto de cada uma das 12 fatias, em cada quadro (0,01 s) do ciclo de 5,6 s do passo. */
+function quadrosDoTutorial(linhaDoTempo) {
+  const por = [];
+  for (let j = 0; j < 12; j++) {
+    const g = -90 + 30 * j;
+    const linha = [];
+    for (let tc = 0; tc < 5.6; tc += 0.01) {
+      const { vista, sentido } = linhaDoTempo(tc);
+      linha.push(vista + rotacaoDoTexto(g, vista, sentido));
+    }
+    por.push(linha);
+  }
+  return por;
+}
+teste('a linha do tempo do passo das setas: nenhuma fração vira de repente, nenhuma fica de cabeça para baixo', () => {
+  quadrosDoTutorial(vistaDoPassoSetas).forEach((linha, j) => {
+    for (let k = 0; k < linha.length; k++) {
+      ok(Math.cos(linha[k] * RAD) >= -1e-9, `fatia ${j}, quadro ${k}: de cabeça para baixo`);
+      // A roleta anda no máximo ~0,9° por quadro; uma virada brusca seria de ~180°.
+      if (k > 0) ok(Math.abs(linha[k] - linha[k - 1]) < 1.5, `fatia ${j}, quadro ${k} (${(k * 0.01).toFixed(2)} s): virou de repente (${(linha[k] - linha[k - 1]).toFixed(1)}°)`);
+    }
+  });
+});
+teste('o passo das setas termina onde começou (o ciclo recomeça sem salto): vista 0, sentido anti-horário', () => {
+  const ini = vistaDoPassoSetas(0);
+  const fim = vistaDoPassoSetas(5.599);
+  igual([ini.vista, ini.sentido], [0, -1]);
+  ok(Math.abs(fim.vista) < 1e-6 && fim.sentido === -1, `no fim: vista ${fim.vista}, sentido ${fim.sentido}`);
+});
+teste('a versão antiga do passo (sentido fixo e o mesmo giro horário duas vezes) tinha 4 viradas bruscas: é o que ficou de fora', () => {
+  const antiga = (tc) => {
+    const k = (x) => Math.max(0, Math.min(1, x));
+    const s = (u) => u * u * (3 - 2 * u);
+    return { vista: 30 * s(k((tc - 1.4) / 0.5)) + 30 * s(k((tc - 3.2) / 0.5)), sentido: 1 };
+  };
+  let bruscas = 0;
+  quadrosDoTutorial(antiga).forEach((linha) => {
+    for (let k = 1; k < linha.length; k++) if (Math.abs(linha[k] - linha[k - 1]) > 5) bruscas++;
+  });
+  ok(bruscas >= 4, `esperava ao menos 4 viradas bruscas na versão antiga, achei ${bruscas}`);
 });
 teste('sem vista, rotacaoDoTexto é o próprio anguloDoTexto', () => {
   for (let g = -360; g <= 360; g += 7) igual(rotacaoDoTexto(g), anguloDoTexto(g), `g=${g}:`);

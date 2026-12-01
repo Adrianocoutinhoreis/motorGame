@@ -19,7 +19,7 @@
  */
 import {
   CORES, PALETAS_FICHA, escrever, desenharRoleta, desenharFicha, desenharFracao, desenharVezes, desenharIgual,
-  desenharDedo, desenharOndaToque, desenharBotaoMini, centroDoFuro, APONTA,
+  desenharDedo, desenharOndaToque, desenharBotaoMini, centroDoFuro, desenharSetaCurva, desenharEstrela, APONTA,
 } from './desenho.js';
 
 export default {
@@ -91,8 +91,8 @@ export default {
 
   // --------------------------------------------------------------- tutorial
   /**
-   * 5 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida (regra RE-05). O motor fala
-   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..5` (ainda não gravados: sem o arquivo,
+   * 6 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida (regra RE-05). O motor fala
+   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..6` (ainda não gravados: sem o arquivo,
    * o passo fica em silêncio e o console avisa).
    */
   tutorial: [
@@ -103,27 +103,33 @@ export default {
       desenho: (ctx, l, a, t) => desenharPasso1(ctx, l, a, t),
     },
     {
-      titulo: 'Escolha uma conta',
+      titulo: 'Gire a roleta',
       fala: 'tutorialTela2',
+      texto: 'Os números estão de lado? Toque nas setas para girar a roleta inteira.',
+      desenho: (ctx, l, a, t) => desenharPassoSetas(ctx, l, a, t),
+    },
+    {
+      titulo: 'Escolha uma conta',
+      fala: 'tutorialTela3',
       texto: 'Toque numa casa vazia para ver a conta.',
       desenho: (ctx, l, a, t) => desenharPasso2(ctx, l, a, t),
     },
     {
       titulo: 'Arraste a ficha certa',
-      fala: 'tutorialTela3',
+      fala: 'tutorialTela4',
       texto: 'Numerador com numerador, denominador com denominador. Leve a ficha até o furo.',
       desenho: (ctx, l, a, t) => desenharPasso3(ctx, l, a, t),
     },
     {
       titulo: 'Confira o computador',
-      fala: 'tutorialTela4',
+      fala: 'tutorialTela5',
       texto: 'Ele acertou? Toque em CERTO ou em ERRADO.',
       desenho: (ctx, l, a, t) => desenharPasso4(ctx, l, a, t),
     },
     {
       titulo: 'Quem juntar mais fichas vence',
-      fala: 'tutorialTela5',
-      texto: 'Em duas rodadas, quem tiver mais fichas na roleta ganha!',
+      fala: 'tutorialTela6',
+      texto: 'Em duas rodadas, quem tiver mais fichas ganha! As estrelas mostram a rodada.',
       desenho: (ctx, l, a, t) => desenharPasso5(ctx, l, a, t),
     },
   ],
@@ -202,10 +208,10 @@ function fundo(ctx, l, a, tc, duracao) {
 }
 
 /** A roleta em miniatura, à esquerda da área. Devolve o centro e o raio. */
-function miniRoleta(ctx, l, a, est) {
-  const R = Math.min(a * 0.44, 128);
+function miniRoleta(ctx, l, a, est, fator = 1, alturaRel = 0.5) {
+  const R = Math.min(a * 0.44, 128) * fator;
   const cx = l * 0.28;
-  const cy = a / 2;
+  const cy = a * alturaRel;
   ctx.save();
   ctx.translate(cx, cy);
   desenharRoleta(ctx, R, { roleta: ROLETA_TUTO, angMeio: 0, angDentro: 0, fichas: vazio(), sel: -1, ...est });
@@ -234,6 +240,72 @@ function desenharPasso1(ctx, l, a, t) {
   miniRoleta(ctx, l, a, { angDentro: k1 * 360 * 2, angMeio: -k2 * 360 });
   const msg = tc < 2.1 ? 'A RODA MENOR GIRA…' : tc < 3.9 ? 'AGORA A MAIOR…' : '12 CONTAS NOVAS!';
   escrever(ctx, msg, l * 0.72, a / 2, Math.round(a * 0.12), CORES.azul);
+}
+
+/**
+ * A linha do tempo do passo das setas (ciclo de 5,6 s): a roleta inteira gira 30° no sentido horário (1,4 s a
+ * 1,9 s) e volta pelo anti-horário (3,2 s a 3,7 s), terminando onde começou. "sentido" é o do último giro, como na
+ * partida (est.sentidoVista): é ele que faz as frações do topo e do fundo chegarem sem virar de repente.
+ *
+ * Duas coisas deixam o passo SEM número virando de repente (a 1ª versão repetia o giro horário com o sentido
+ * fixo, e 4 frações viravam bruscamente a cada toque):
+ *   - o giro de volta é pelo outro lado (horário e anti-horário se emendam sem virada);
+ *   - o sentido só troca 0,01 s DEPOIS de a roleta começar a andar, quando o deslocamento já é real (trocar com a
+ *     roleta parada, em cima do ponto de virada, faria uma fração virar por um quadro).
+ * Função pura, exportada para o teste conferir.
+ */
+export function vistaDoPassoSetas(tc) {
+  const horario = suave(trecho(tc, 1.4, 1.9));
+  const volta = suave(trecho(tc, 3.2, 3.7));
+  return {
+    vista: 30 * horario - 30 * volta,
+    sentido: tc <= 1.41 ? -1 : tc <= 3.21 ? 1 : -1,
+  };
+}
+
+/**
+ * Passo das setas — "os números estão de lado?": o dedinho toca a seta horária (que ganha cor) e a roleta INTEIRA
+ * gira uma fatia; depois toca a anti-horária e ela volta (ciclo de 5,6 s). Mesmas setas da partida, só um pouco
+ * maiores em proporção, para se verem na miniatura. Nenhum número fica de cabeça para baixo nem vira de repente.
+ */
+function desenharPassoSetas(ctx, l, a, t) {
+  const d = 5.6;
+  const tc = ciclo(t, d);
+  fundo(ctx, l, a, tc, d);
+  const { vista, sentido } = vistaDoPassoSetas(tc);
+  const coloridaHoraria = tc > 1.2 && tc < 1.9;
+  const coloridaAntihoraria = tc > 3.0 && tc < 3.7;
+  const { cx, cy, R } = miniRoleta(ctx, l, a, { vista, sentidoVista: sentido }, 0.8, 0.58);
+  const raio = R + 24;
+  const base = { raio, meia: 7, cabeca: 13, cabecaGraus: 9, linha: 3, sombra: 6, sombraY: 2 };
+  ctx.save();
+  ctx.translate(cx, cy);
+  desenharSetaCurva(ctx, { ...base, rabo: -50, ponta: -74, sentido: -1, cor: coloridaAntihoraria ? CORES.azul : CORES.tintaSuave });
+  desenharSetaCurva(ctx, { ...base, rabo: -42, ponta: -18, sentido: 1, cor: coloridaHoraria ? CORES.azul : CORES.tintaSuave });
+  ctx.restore();
+  // O dedinho vem sempre da DIREITA da seta que vai tocar (a mão no espaço livre): 1º a horária, 2º a anti-horária.
+  const dedoEm = (graus, alfa, batendo) => {
+    if (alfa <= 0) return;
+    const g = (graus * Math.PI) / 180;
+    const px = cx + raio * Math.cos(g) + 16;
+    const py = cy + raio * Math.sin(g);
+    desenharDedo(ctx, px - (batendo ? 6 : 0), py, a * 0.2, alfa, APONTA.esquerda);
+  };
+  dedoEm(-30, Math.min(trecho(tc, 0.5, 0.9), 1 - trecho(tc, 1.9, 2.3)), tc > 1.1 && tc < 1.3);
+  dedoEm(-62, Math.min(trecho(tc, 2.5, 2.8), 1 - trecho(tc, 3.7, 4.1)), tc > 3.0 && tc < 3.2);
+  escrever(ctx, 'NÚMEROS DE LADO?', l * 0.72, a * 0.34, Math.round(a * 0.095), CORES.tinta);
+  if (tc > 1.2) {
+    ctx.save();
+    ctx.globalAlpha *= suave(trecho(tc, 1.2, 1.6));
+    escrever(ctx, 'GIRE A ROLETA!', l * 0.72, a * 0.5, Math.round(a * 0.095), CORES.azul);
+    ctx.restore();
+  }
+  if (tc > 3.0) {
+    ctx.save();
+    ctx.globalAlpha *= suave(trecho(tc, 3.0, 3.4));
+    escrever(ctx, 'PARA OS DOIS LADOS.', l * 0.72, a * 0.66, Math.round(a * 0.095), CORES.azul);
+    ctx.restore();
+  }
 }
 
 /** Passo 2 — o dedinho toca a fatia de baixo; ela acende e a conta aparece (ciclo de 4,4 s). */
@@ -327,6 +399,9 @@ function desenharPasso5(ctx, l, a, t) {
     fichas[i] = { dono: donos[i], ...c };
   }
   miniRoleta(ctx, l, a, { fichas });
+  // As estrelas no canto, como na partida: uma por rodada (a 2ª acende quando a roleta enche).
+  desenharEstrela(ctx, 36, 36, 16, { cheia: true, brilho: tc < 1.0 });
+  desenharEstrela(ctx, 36 + 44, 36, 16, { cheia: tc > 1.0, brilho: tc >= 1.0 });
   if (tc > 2.3) {
     ctx.save();
     ctx.globalAlpha *= suave(trecho(tc, 2.3, 2.7));
