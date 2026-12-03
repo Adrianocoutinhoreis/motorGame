@@ -407,7 +407,7 @@ teste('sem vista, rotacaoDoTexto é o próprio anguloDoTexto', () => {
 console.log('\nA narração do tutorial (os nomes dos arquivos NÃO seguem os passos: o vínculo é por conteúdo)');
 const JOGO = fileURLToPath(new URL('../Games/numerandus/roleta-da-multiplicacao/', import.meta.url));
 /** As falas do tutorial que ainda não foram gravadas. Ao gravar uma, declare-a em config.assets e tire-a daqui. */
-const FALAS_NAO_GRAVADAS = ['tutorialTela1'];
+const FALAS_NAO_GRAVADAS = [];
 teste('todo áudio declarado em config.assets existe no disco', () => {
   for (const a of config.assets) ok(existsSync(JOGO + a.src.replace('./', '')), `${a.id}: ${a.src} não existe`);
 });

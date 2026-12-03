@@ -34,9 +34,9 @@
 - [x] Todo asset está dentro de `assets/`, com caminho relativo (`verificar-independencia.mjs`)
 - [x] Nenhuma fonte, imagem ou som vindo da internet (`verificar-independencia.mjs`)
 - [x] Origem/licença de cada asset registrada no `README.md` (com as pendências da coleção)
-- [x] Ficha de transcrição para cada um dos 13 áudios declarados (5 deles, os do tutorial, gravados em 03/12/2026)
-- [ ] Transcrições **confirmadas ouvindo** — nenhuma foi ouvida (8 herdadas do Cubra Nove; 5 do tutorial só pelo Whisper)
-- [ ] Narração do tutorial **completa** — passos 2 a 6 gravados; falta a do passo 1
+- [x] Ficha de transcrição para cada um dos 14 áudios declarados (6 deles, os do tutorial, gravados em 03/12/2026)
+- [ ] Transcrições **confirmadas ouvindo** — nenhuma foi ouvida (8 herdadas do Cubra Nove; 6 do tutorial só pelo Whisper)
+- [x] Narração do tutorial **completa** — os 6 passos gravados
 
 ## 3. Telas
 

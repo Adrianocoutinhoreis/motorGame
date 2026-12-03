@@ -257,9 +257,9 @@ intervenções diferentes.
 
 ## 10. Em aberto
 
-- **Narração:** existem "sua vez", "vez do computador", "muito bem" e a do **tutorial, passos 2 a 6** (gravada
+- **Narração:** existem "sua vez", "vez do computador", "muito bem" e a do **tutorial inteiro, passos 1 a 6** (gravada
   em 03/12/2026; os arquivos `tutorial-01..04` e `06` NÃO seguem a numeração dos passos, o vínculo é pelo
-  conteúdo). Falta a do **passo 1** do tutorial e as da partida (lista no README do jogo).
+  conteúdo; o passo 1 é o `tutoria-001`). Faltam as da partida (lista no README do jogo).
 - **Bandeja misturada no Difícil:** as fichas de várias casas juntas, como o monte do vídeo. Não testada.
 - **Pegar o erro do computador valer ficha:** hoje a ficha errada só sai.
 - **Os 60 s do Difícil:** um ponto de partida; medir com alunos.

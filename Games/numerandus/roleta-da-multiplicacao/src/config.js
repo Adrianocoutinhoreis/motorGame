@@ -92,8 +92,8 @@ export default {
   // --------------------------------------------------------------- tutorial
   /**
    * 6 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida (regra RE-05). O motor fala
-   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..6`. Gravados os passos 2 a 6 (03/12/2026,
-   * ver `assets` abaixo); falta o 1: sem o arquivo, esse passo fica em silêncio e o console avisa.
+   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..6`. Gravados os 6 passos (03/12/2026,
+   * ver `assets` abaixo); sem o arquivo, um passo ficaria em silêncio e o console avisaria.
    */
   tutorial: [
     {
@@ -151,8 +151,9 @@ export default {
     { id: 'suaVez', src: './assets/audio/falas/suaVez.wav' },
     { id: 'vezDoComputador', src: './assets/audio/falas/vezDoComputador.wav' },
     // A narração do tutorial (gravada em 03/12/2026). ATENÇÃO: os nomes dos arquivos NÃO seguem os passos
-    // (tutorial-01 é o passo 2, 02 o 3, 03 o 4, 04 o 5 e 06 o 6); o vínculo é pelo CONTEÚDO de cada um. Falta a
-    // do passo 1 ("A roleta gira"): sem o arquivo, esse passo fica em silêncio e o console avisa.
+    // (tutorial-01 é o passo 2, 02 o 3, 03 o 4, 04 o 5 e 06 o 6; o passo 1 é o "tutoria-001"); o vínculo é pelo
+    // CONTEÚDO de cada um.
+    { id: 'tutorialTela1', src: './assets/audio/tutorial/tutoria-001.wav' },
     { id: 'tutorialTela2', src: './assets/audio/tutorial/tutorial-01.wav' },
     { id: 'tutorialTela3', src: './assets/audio/tutorial/tutorial-02.wav' },
     { id: 'tutorialTela4', src: './assets/audio/tutorial/tutorial-03.wav' },

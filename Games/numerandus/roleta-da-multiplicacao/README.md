@@ -100,6 +100,7 @@ roleta-da-multiplicacao/
 | `audio/falas/muitoBem.wav` | `muitoBem` | coleção — **não ouvido** |
 | `audio/falas/suaVez.wav` | `suaVez` | coleção — **não ouvido** |
 | `audio/falas/vezDoComputador.wav` | `vezDoComputador` | coleção — **não ouvido** |
+| `audio/tutorial/tutoria-001.wav` | `tutorialTela1` | gravação do humano, 03/12/2026 — transcrita pelo Whisper, **não ouvida**; origem/licença a confirmar (o nome do arquivo não tem o "l") |
 | `audio/tutorial/tutorial-01.wav` | `tutorialTela2` | gravação do humano, 03/12/2026 — transcrita pelo Whisper, **não ouvida**; origem/licença a confirmar |
 | `audio/tutorial/tutorial-02.wav` | `tutorialTela3` | idem |
 | `audio/tutorial/tutorial-03.wav` | `tutorialTela4` | idem |
@@ -107,7 +108,7 @@ roleta-da-multiplicacao/
 | `audio/tutorial/tutorial-06.wav` | `tutorialTela6` | idem |
 
 > **A numeração dos arquivos do tutorial não é a dos passos** (`tutorial-01` é o passo 2, e assim por diante;
-> não existe `tutorial-05`). O vínculo é pelo conteúdo, conferido com o Whisper, e está em `config.assets`.
+> não existe `tutorial-05`; o passo 1 é o `tutoria-001`). O vínculo é pelo conteúdo, conferido com o Whisper, e está em `config.assets`.
 
 Toda a arte é desenhada no canvas. As fichas de transcrição foram copiadas do Cubra Nove; só a seção
 "Onde é usado no jogo" foi reescrita.
@@ -119,8 +120,7 @@ Toda a arte é desenhada no canvas. As fichas de transcrição foram copiadas do
   - os elogios: `issoAi`, `mandouBem`, `conseguiu` (`muitoBem` já existe);
   - a ajuda: `numeradorComNumerador`, `facaAsDuasContas`, `olheAFichaMarcada`, `aVezPassa`, `tempoAcabou`;
   - a conferência: `isso`, `bemVisto`, `olheDeNovo`;
-  - o tutorial: **só o passo 1**, `tutorialTela1` ("A roleta gira. As duas rodas giram e formam 12 contas,
-    uma na frente de cada furo."). Os passos 2 a 6 já falam (gravados em 03/12/2026, ainda não ouvidos).
+  - o tutorial: nada falta; os 6 passos já falam (gravados em 03/12/2026, ainda não ouvidos).
 - **Áudios reaproveitados não ouvidos** e **origem/licença** do `soltar_peca.mp3` — a pendência de toda a coleção.
 - **Sem teste de jogabilidade com toque real.** Conferido por captura em navegador headless (menu,
   tutorial, Difícil respondendo, conferência, tela final) e por uma partida inteira jogada por script
