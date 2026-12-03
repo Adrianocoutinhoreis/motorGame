@@ -38,6 +38,7 @@ Os materiais de referência da série Numerandus estão organizados na máquina 
 | **Corrida Maluca** | `Desktop\corrida maluca` (só o vídeo narrado) | `corrida-maluca` (🚧 jogável) | Trilha da ENTRADA à SAÍDA com um dado: a ficha anda e a criança responde uma carta de dobro, triplo ou ordinal; acertou fica, errou volta de onde partiu, a casa verde dá jogada extra, e a criança confere as respostas do computador. Trilha de 15, 21 ou 27 passos por nível. Tema `tabuleiro`. Ver `docs/REGRAS-CORRIDA-MALUCA.md`. |
 | **Cabo de Guerra** | `Desktop\cabo_de_guerra` (só o vídeo narrado) | `cabo-de-guerra` (🚧 jogável) | Tira de bolinhas com uma ficha no meio: a criança joga o dado e responde uma carta de multiplicação, antecessor e sucessor, capacidade ou massa; acertou, a ficha anda as casas do dado para a ponta dela; errou, fica parada. O computador joga do mesmo jeito e a criança confere as respostas dele. Quem leva a ficha à própria ponta vence. Trilha de 7, 8 ou 9 passos por nível. Tema `cabo`. Ver `docs/REGRAS-CABO-DE-GUERRA.md`. |
 | **Cubra Nove** | `finalizados\2ano\Cubra_Nove` (só o vídeo narrado) | `cubra-nove` (🚧 jogável) | Fileira de casas de 1 a 9 e dois dados: a criança arrasta um cubinho do monte até o número de cada dado, da soma (até 9) e da diferença (não 0, a partir do Médio); PRONTO confere, com ajuda em três degraus. O computador esquece um número 1 vez em 4 e fica sem ele; a criança confere. Três rodadas, vence quem cobriu mais; empate, rodada extra. Tema `madeira`. Ver `docs/REGRAS-CUBRA-NOVE.md`. |
+| **Roleta da Multiplicação** | `Desktop\roleta_multiplicação` (só o vídeo narrado) | `roleta-da-multiplicacao` (🚧 jogável) | **5º e 6º ano.** Multiplicação de frações: duas rodas de frações giram (a menor, depois a maior) e formam 12 contas na frente dos furos de um anel azul; a criança escolhe uma fatia e arrasta a ficha do resultado até o furo, sem simplificar. O computador erra 1 vez em 4 (em cruz, somando, invertendo) e a criança confere. Duas rodadas, vence quem juntar mais fichas. Difícil com 60 s por vez. Tema `roleta`. Ver `docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md`. |
 
 ---
 
@@ -50,8 +51,15 @@ Todo jogo da Numerandus deve ser projetado com empatia para o público infantil 
 - Linhas vencedoras, seleções e destaques devem possuir brilho contínuo (*glow* estável), nunca oscilações rápidas.
 - Sem poluição visual: elementos de fundo devem ter baixa opacidade (0.08 a 0.15) e balanço suave.
 
+> **Faixa acima dos 8 anos.** A Roleta da Multiplicação (18/11/2026) é de 5º e 6º ano. Nela, ler as frações
+> é o conteúdo, e o Difícil tem cronômetro (exceção abaixo). O resto desta seção vale igual.
+
 ### B. Ambiente Não Punitivo
 - **Nunca use cronômetro regressivo estressante.** A criança deve ter tempo para pensar e calcular no próprio ritmo.
+  - *Exceção registrada:* o Difícil da Roleta da Multiplicação (5º e 6º ano) tem 60 s por vez, porque o
+    vídeo usa cronômetro e o público é mais velho. Barra que esvazia devagar, sem piscar nem tique-taque,
+    parada na pausa e na ajuda; acabou, a vez passa e a conta aparece resolvida. Não é precedente para os
+    jogos de 4 a 8 anos. Ver `docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md`, seção 6.
 - Toques incorretos nunca causam "Game Over" direto; acionam apenas uma oscilação suave de feedback e incentivo calmo ("TENTE DE NOVO!").
 
 ### C. Alvos de Toque e Ergonomia (WCAG 2.5.5)

@@ -429,6 +429,7 @@ export class MenuScreen extends Scene {
       : config.tema === 'mesa' ? PlacaTituloLimpa
       : config.tema === 'feltro' ? PlacaTituloLimpa
       : config.tema === 'madeira' ? PlacaTituloLimpa
+      : config.tema === 'roleta' ? PlacaTituloLimpa
       : config.tema === 'cabo' ? PlacaTituloLimpa
       : config.tema === 'tabuleiro' ? PlacaTituloTabuleiro
       : PlacaTituloMadeira;

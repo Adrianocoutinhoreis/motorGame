@@ -13,28 +13,28 @@ import { cores } from '../theme/tokens.js';
  * o conteúdo pela atenção da criança.
  *
  * Temas disponíveis: 'campo' (padrão), 'construcao', 'formas', 'quadro',
- * 'bingo', 'quarto', 'trilhas', 'espaco', 'mesa', 'feltro', 'tabuleiro', 'cabo', 'madeira'.
+ * 'bingo', 'quarto', 'trilhas', 'espaco', 'mesa', 'feltro', 'tabuleiro', 'cabo', 'madeira', 'roleta'.
  */
 
 /** Temas de INTERIOR: sem sol, sem nuvem de céu ensolarado, sem colinas. */
-const TEMAS_INTERIOR = ['quadro', 'bingo', 'quarto', 'trilhas', 'espaco', 'mesa', 'feltro', 'tabuleiro', 'madeira'];
+const TEMAS_INTERIOR = ['quadro', 'bingo', 'quarto', 'trilhas', 'espaco', 'mesa', 'feltro', 'tabuleiro', 'madeira', 'roleta'];
 
 export class Background extends Node {
   constructor(opcoes = {}) {
     super({ largura: opcoes.largura ?? 1280, altura: opcoes.altura ?? 720, ...opcoes });
 
-    this.tema = opcoes.tema ?? 'campo'; // 'campo' | 'construcao' | 'formas' | 'quadro' | 'bingo' | 'quarto' | 'trilhas' | 'espaco' | 'mesa' | 'feltro' | 'tabuleiro' | 'cabo' | 'madeira'
+    this.tema = opcoes.tema ?? 'campo'; // 'campo' | 'construcao' | 'formas' | 'quadro' | 'bingo' | 'quarto' | 'trilhas' | 'espaco' | 'mesa' | 'feltro' | 'tabuleiro' | 'cabo' | 'madeira' | 'roleta'
     this.corCeuTopo = opcoes.corCeuTopo
-      ?? (this.tema === 'construcao' ? '#38BDF8' : this.tema === 'quadro' ? '#0F3D2E' : this.tema === 'bingo' ? '#0F172A' : this.tema === 'quarto' ? '#123D2C' : this.tema === 'trilhas' ? '#2E2150' : this.tema === 'espaco' ? '#0B1030' : this.tema === 'mesa' ? '#1B212B' : this.tema === 'feltro' ? '#12322B' : this.tema === 'madeira' ? '#DDBB91' : this.tema === 'tabuleiro' ? '#1E2740' : this.tema === 'cabo' ? '#0E3A2D' : cores.ceuProfundo);
+      ?? (this.tema === 'construcao' ? '#38BDF8' : this.tema === 'quadro' ? '#0F3D2E' : this.tema === 'bingo' ? '#0F172A' : this.tema === 'quarto' ? '#123D2C' : this.tema === 'trilhas' ? '#2E2150' : this.tema === 'espaco' ? '#0B1030' : this.tema === 'mesa' ? '#1B212B' : this.tema === 'feltro' ? '#12322B' : this.tema === 'madeira' ? '#DDBB91' : this.tema === 'roleta' ? '#F1F3F7' : this.tema === 'tabuleiro' ? '#1E2740' : this.tema === 'cabo' ? '#0E3A2D' : cores.ceuProfundo);
     this.corCeuBase = opcoes.corCeuBase
-      ?? (this.tema === 'construcao' ? '#BAE6FD' : this.tema === 'quadro' ? '#1B5E44' : this.tema === 'bingo' ? '#1E1B4B' : this.tema === 'quarto' ? '#1E6B4A' : this.tema === 'trilhas' ? '#2E2150' : this.tema === 'espaco' ? '#1E1B4B' : this.tema === 'mesa' ? '#252D39' : this.tema === 'feltro' ? '#1C4539' : this.tema === 'madeira' ? '#D6B183' : this.tema === 'tabuleiro' ? '#28334F' : this.tema === 'cabo' ? '#1A5A43' : cores.ceu);
+      ?? (this.tema === 'construcao' ? '#BAE6FD' : this.tema === 'quadro' ? '#1B5E44' : this.tema === 'bingo' ? '#1E1B4B' : this.tema === 'quarto' ? '#1E6B4A' : this.tema === 'trilhas' ? '#2E2150' : this.tema === 'espaco' ? '#1E1B4B' : this.tema === 'mesa' ? '#252D39' : this.tema === 'feltro' ? '#1C4539' : this.tema === 'madeira' ? '#D6B183' : this.tema === 'roleta' ? '#E3E7EF' : this.tema === 'tabuleiro' ? '#28334F' : this.tema === 'cabo' ? '#1A5A43' : cores.ceu);
     this.corColina = opcoes.corColina ?? '#86EFAC';
     this.corColinaFundo = opcoes.corColinaFundo ?? '#BBF7D0';
     // Temas de interior ('quadro', 'bingo', 'quarto'): sem sol aberto nem
     // nuvem de céu ensolarado por padrão — não têm céu de verdade, têm
     // parede/tinta.
     this.mostrarSol = opcoes.mostrarSol ?? (!TEMAS_INTERIOR.includes(this.tema) && this.tema !== 'cabo');
-    this.mostrarColinas = opcoes.mostrarColinas ?? (this.tema !== 'bingo' && this.tema !== 'quarto' && this.tema !== 'trilhas' && this.tema !== 'espaco' && this.tema !== 'mesa' && this.tema !== 'feltro' && this.tema !== 'madeira' && this.tema !== 'tabuleiro' && this.tema !== 'cabo');
+    this.mostrarColinas = opcoes.mostrarColinas ?? (this.tema !== 'bingo' && this.tema !== 'quarto' && this.tema !== 'trilhas' && this.tema !== 'espaco' && this.tema !== 'mesa' && this.tema !== 'feltro' && this.tema !== 'madeira' && this.tema !== 'roleta' && this.tema !== 'tabuleiro' && this.tema !== 'cabo');
     this.mostrarDecoracoes = opcoes.mostrarDecoracoes ?? true;
     /** Chão/piso/bandeja (a faixa na base da tela) — todo tema tem um por
      *  padrão. `false` deixa o céu/parede ir até o fim da tela, sem faixa
@@ -178,6 +178,10 @@ export class Background extends Node {
     if (this.mostrarDecoracoes && this.tema === 'madeira') {
       this._desenharDecoracoesMadeira(ctx, this.largura, this.altura, sx, sy);
     }
+    // Tema 'roleta': as fichas apagadas também continuam pelas barras.
+    if (this.mostrarDecoracoes && this.tema === 'roleta') {
+      this._desenharDecoracoesRoleta(ctx, this.largura, this.altura, sx, sy);
+    }
     // O pedaço do cenário que é da CENA e encosta na borda (ex.: o planeta de
     // destino da Corrida Espacial) continua pelas barras pelo mesmo princípio.
     if (this.desenharNaSangria) {
@@ -227,6 +231,11 @@ export class Background extends Node {
 
     if (this.tema === 'madeira') {
       this._desenharTampoMadeira(ctx, sx, sy);
+      return;
+    }
+
+    if (this.tema === 'roleta') {
+      this._desenharToalha(ctx, sx, sy);
       return;
     }
 
@@ -497,6 +506,7 @@ export class Background extends Node {
       if (this.tema === 'mesa') this._desenharDecoracoesMesa(ctx, l, a);
       if (this.tema === 'feltro') this._desenharDecoracoesFeltro(ctx, l, a);
       if (this.tema === 'madeira') this._desenharDecoracoesMadeira(ctx, l, a);
+      if (this.tema === 'roleta') this._desenharDecoracoesRoleta(ctx, l, a);
       if (this.tema === 'tabuleiro') this._desenharDecoracoesTabuleiro(ctx, l, a);
     }
     if (this.tema === 'cabo' && this.campoJogo) this._desenharCampoCabo(ctx, l, a);
@@ -616,6 +626,90 @@ export class Background extends Node {
             ctx.fill();
           }
         }
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+
+  /**
+   * Tema 'roleta' — a Roleta da Multiplicação: a TOALHA branca da mesa do vídeo.
+   *
+   * Um branco frio (não creme), com a trama do tecido em fios muito leves e duas dobras largas de luz e
+   * sombra na diagonal, para a roleta azul e vermelha saltar na frente sem o fundo virar parede chapada.
+   * Tudo ancorado na caixa LÓGICA: a trama usa uma grade fixa de 8 px e as dobras são definidas em
+   * coordenadas lógicas, então a sangria do letterbox desenha a mesma toalha, sem costura.
+   */
+  _desenharToalha(ctx, sx = 0, sy = 0) {
+    const l = this.largura;
+    const a = this.altura;
+    const x0 = -sx;
+    const y0 = -sy;
+    const pl = l + sx * 2;
+    const pa = a + sy * 2;
+    const base = ctx.createLinearGradient(0, 0, 0, a);
+    base.addColorStop(0, '#F1F3F7');
+    base.addColorStop(1, '#E3E7EF');
+    ctx.fillStyle = base;
+    ctx.fillRect(x0, y0, pl, pa);
+    // As dobras: faixas largas e suaves na diagonal, uma de luz e uma de sombra.
+    const dobra = (cx, cy, raio, cor) => {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, raio);
+      g.addColorStop(0, cor);
+      g.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, y0, pl, pa);
+    };
+    dobra(l * 0.22, a * 0.18, a * 0.75, 'rgba(255, 255, 255, 0.55)');
+    dobra(l * 0.86, a * 0.92, a * 0.8, 'rgba(120, 132, 165, 0.16)');
+    // A trama: fios horizontais e verticais muito leves, a cada 8 px da grade lógica.
+    ctx.save();
+    ctx.fillStyle = 'rgba(70, 82, 120, 0.035)';
+    for (let y = Math.floor(y0 / 8) * 8; y <= y0 + pa; y += 8) ctx.fillRect(x0, y, pl, 1);
+    for (let x = Math.floor(x0 / 8) * 8; x <= x0 + pl; x += 8) ctx.fillRect(x, y0, 1, pa);
+    ctx.restore();
+  }
+
+  /**
+   * Tema 'roleta', só nas telas de vitrine: as fichas de resultado do vídeo (quadradinhos de EVA em
+   * verde, amarelo, rosa e azul, com uma fração) apagadas e paradas, espalhadas numa grade de 220 px da
+   * caixa LÓGICA (sangria sem costura). A partida desliga: ali as fichas são o exercício.
+   */
+  _desenharDecoracoesRoleta(ctx, l, a, sx = 0, sy = 0) {
+    const PASSO = 220;
+    const hash = (i, j, k) => {
+      const v = Math.sin(i * 57.3 + j * 197.1 + k * 31.9) * 43758.5453;
+      return v - Math.floor(v);
+    };
+    const cores = [['#B9E6C6', '#7FC495'], ['#F6E38A', '#CFB43F'], ['#F5C2C7', '#D68891'], ['#BFE0EF', '#7FB3CC']];
+    ctx.save();
+    for (let i = Math.floor(-sx / PASSO); i <= Math.ceil((l + sx) / PASSO); i++) {
+      for (let j = Math.floor(-sy / PASSO); j <= Math.ceil((a + sy) / PASSO); j++) {
+        if (hash(i, j, 0) < 0.45) continue;
+        ctx.save();
+        ctx.globalAlpha = 0.22 + hash(i, j, 1) * 0.1;
+        ctx.translate(i * PASSO + hash(i, j, 2) * PASSO, j * PASSO + hash(i, j, 3) * PASSO);
+        ctx.rotate((hash(i, j, 4) - 0.5) * 0.8);
+        const [cor, borda] = cores[Math.floor(hash(i, j, 5) * cores.length)];
+        const s = 50;
+        ctx.fillStyle = borda;
+        ctx.beginPath();
+        ctx.roundRect(-s / 2, -s / 2 + 5, s, s, 11);
+        ctx.fill();
+        ctx.fillStyle = cor;
+        ctx.beginPath();
+        ctx.roundRect(-s / 2, -s / 2, s, s, 11);
+        ctx.fill();
+        // A fração: dois algarismos e o traço.
+        const n = 1 + Math.floor(hash(i, j, 6) * 9);
+        const d = 1 + Math.floor(hash(i, j, 7) * 9);
+        ctx.fillStyle = '#1D2340';
+        ctx.font = '800 17px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(n), 0, -10);
+        ctx.fillText(String(d), 0, 12);
+        ctx.fillRect(-9, 0, 18, 2.5);
         ctx.restore();
       }
     }
