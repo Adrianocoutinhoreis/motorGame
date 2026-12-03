@@ -1,0 +1,1284 @@
+import {
+  Scene, Node, ScoreSystem, Button, IconButton, SoundToggle, PauseScreen, HelpScreen,
+  Background, Tween, Easing, ESTADOS, Watchdog,
+} from '../../engine/index.js';
+import {
+  CONJUNTOS, criarPedras, layoutMesa, lances, serveNaPonta, colocar, direcaoDoComputador, direcoesLivres,
+  pecaNaDirecao, quemComeca, vencedorDaRodada, placarDeRodadas, depoisDaRodada, notaDaPartida,
+  pontaEsq, pontaDir, rotulo, sortear,
+} from '../regras.js';
+import {
+  CORES, FONTE, escrever, quebrarLinhas, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela,
+} from '../desenho.js';
+
+// ---------------------------------------------------------------------------
+// Layout (1280 × 720, paisagem, mobile primeiro: pedido do humano, 03/12/2026). A MESA é a área principal; no
+// alto uma faixa fina (estrelas e placar à esquerda, a mão do computador no meio, os botões do HUD à direita);
+// embaixo a mão da criança, numa fileira só, com o PASSAR ao lado. Medidas conferidas no protótipo.
+// ---------------------------------------------------------------------------
+const MESA = { x: 20, y: 98, w: 1240, h: 454 };
+/** O alto da mesa fica para a etiqueta de retorno (e a barra de tempo do Difícil): a fila não vai para baixo dela. */
+const TOPO_MESA = 52;
+const MAO = { x: 20, y: 566, w: 1064, h: 142 };
+const PASSAR = { x: 1100, y: 593, w: 160, h: 88 };
+const MAO_PC = { cx: 640, y: 20, w: 26, h: 54, gap: 6 };
+const ESTRELAS = { x: 34, y: 48, r: 17, passo: 42 };
+/** O monte, à esquerda da mesa, só durante a distribuição. */
+const MONTE = { x: MESA.x + 40, w: 46 };
+const LIMIAR_ARRASTO = 10;
+/** A câmera da mesa: quanto dá para afastar e ampliar (sobre o enquadramento automático). */
+const Z_MIN = 0.6;
+const Z_MAX = 3;
+/** O dedo precisa andar isto na mesa para virar "mover a câmera" (antes, é um toque num espaço). */
+const LIMIAR_CAMERA = 8;
+
+const dentro = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+// ---------------------------------------------------------------------------
+// Nós de desenho
+// ---------------------------------------------------------------------------
+
+/**
+ * A mesa: a fila de pedras, os espaços livres das pontas, a prévia do arrasto e o monte (na distribuição).
+ *
+ * Coordenadas: a fila é medida em u (meia pedra, ver regras.js). O ENQUADRAMENTO automático escolhe u, ox e oy
+ * para a fila (e os espaços) caberem e ficarem centrados: as pedras começam grandes (meia pedra = 1/5 da altura) e
+ * só encolhem quando a fila cresce, numa transição suave. Por cima dele, a CÂMERA da criança (cam: z, x, y), que
+ * amplia e move: tela = cam + cam.z × (o + X·u).
+ */
+class Mesa extends Node {
+  constructor() {
+    super({ x: MESA.x, y: MESA.y, largura: MESA.w, altura: MESA.h, interativo: true });
+    this.layout = layoutMesa([], 0);
+    this.porValor = false;
+    this.u = MESA.h / 5;
+    this.ox = MESA.w / 2;
+    this.oy = TOPO_MESA + (MESA.h - TOPO_MESA) / 2;
+    this.alvo = { u: this.u, ox: this.ox, oy: this.oy };
+    this.cam = { z: 1, x: 0, y: 0 };
+    /** O espaço sob a pedra arrastada ({ lado, dir }) e a prévia dela nele ({ s, ok }). */
+    this.mira = null;
+    this.previa = null;
+    /** A ponta que acabou de recusar uma pedra (contorno vermelho por um instante). */
+    this.erroPonta = null;
+    this.mostrarAlvos = false;
+    this.monte = false;
+  }
+
+  definirLayout(layout, imediato = false) {
+    this.layout = layout;
+    this._enquadrar(imediato);
+  }
+
+  _enquadrar(imediato) {
+    const todos = [...this.layout.pecas.map((p) => p.rect), ...this.layout.alvos.map((a) => a.rect)];
+    const minX = Math.min(-1, ...todos.map((r) => r.x));
+    const maxX = Math.max(1, ...todos.map((r) => r.x + r.w));
+    const minY = Math.min(-1, ...todos.map((r) => r.y));
+    const maxY = Math.max(1, ...todos.map((r) => r.y + r.h));
+    const Hu = MESA.h - TOPO_MESA;
+    const u = Math.min(MESA.h / 5, MESA.w / (maxX - minX + 1.2), Hu / (maxY - minY + 0.8));
+    this.alvo = { u, ox: MESA.w / 2 - ((minX + maxX) / 2) * u, oy: TOPO_MESA + Hu / 2 - ((minY + maxY) / 2) * u };
+    if (imediato) Object.assign(this, this.alvo);
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    const k = Math.min(1, dt * 7);
+    this.u += (this.alvo.u - this.u) * k;
+    this.ox += (this.alvo.ox - this.ox) * k;
+    this.oy += (this.alvo.oy - this.oy) * k;
+    if (this.erroPonta) {
+      this.erroPonta.t -= dt;
+      if (this.erroPonta.t <= 0) this.erroPonta = null;
+    }
+  }
+
+  /** Um retângulo da fila (em u) em coordenadas locais da mesa, já com a câmera. */
+  rectTela(r) {
+    const { z, x, y } = this.cam;
+    return { x: x + z * (this.ox + r.x * this.u), y: y + z * (this.oy + r.y * this.u), w: r.w * this.u * z, h: r.h * this.u * z };
+  }
+
+  /** O espaço livre sob o ponto (global), ou null. Vale perto do espaço (o dedo cobre a pedra). */
+  alvoSob(gx, gy) {
+    if (!this.mostrarAlvos) return null;
+    const lx = gx - MESA.x;
+    const ly = gy - MESA.y;
+    let melhor = null;
+    let dist = Infinity;
+    for (const a of this.layout.alvos) {
+      const r = this.rectTela(a.rect);
+      const d = Math.hypot(lx - (r.x + r.w / 2), ly - (r.y + r.h / 2));
+      if (d < Math.max(r.w, r.h) * 0.8 && d < dist) { dist = d; melhor = a; }
+    }
+    return melhor;
+  }
+
+  /** Amplia (fator > 1) ou afasta mantendo parado o ponto local (mx, my). */
+  zoomEm(fator, mx, my) {
+    const z2 = Math.max(Z_MIN, Math.min(Z_MAX, this.cam.z * fator));
+    const k = z2 / this.cam.z;
+    this.cam = { z: z2, x: mx - (mx - this.cam.x) * k, y: my - (my - this.cam.y) * k };
+  }
+
+  enquadrar() {
+    this.cam = { z: 1, x: 0, y: 0 };
+  }
+
+  get cameraLivre() {
+    return this.cam.z === 1 && this.cam.x === 0 && this.cam.y === 0;
+  }
+
+  desenhar(ctx) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(0, 0, MESA.w, MESA.h, 14);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.clip();
+
+    const folga = Math.max(1, this.u * this.cam.z * 0.035);
+    for (const p of this.layout.pecas) {
+      const r = this.rectTela(p.rect);
+      desenharPedra(ctx, r.x + folga, r.y + folga, r.w - 2 * folga, r.h - 2 * folga, p.a, p.b, { porValor: this.porValor });
+    }
+    if (this.erroPonta && this.layout.fins) {
+      const r = this.rectTela(this.layout.fins[this.erroPonta.lado].rect);
+      ctx.save();
+      ctx.strokeStyle = CORES.naoServe;
+      ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(239, 68, 68, 0.7)';
+      ctx.shadowBlur = 14;
+      ctx.beginPath();
+      ctx.roundRect(r.x + folga, r.y + folga, r.w - 2 * folga, r.h - 2 * folga, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+    if (this.mostrarAlvos) {
+      for (const a of this.layout.alvos) {
+        const r = this.rectTela(a.rect);
+        const mira = this.mira && this.mira.lado === a.lado && this.mira.dir === a.dir;
+        desenharEspaco(ctx, r.x + folga, r.y + folga, r.w - 2 * folga, r.h - 2 * folga, a.dir, { reto: a.reto, mira, setas: this.layout.pecas.length > 0 });
+      }
+    }
+    // A prévia: a pedra já no espaço, como vai ficar (verde serve, vermelho não serve).
+    if (this.previa && this.mira) {
+      const { s, ok } = this.previa;
+      const fins = this.layout.fins;
+      let r;
+      let a = s.h[0];
+      let b = s.h[1];
+      if (fins) {
+        const f = fins[this.mira.lado];
+        const p = pecaNaDirecao(f.cx, f.cy, this.mira.dir);
+        r = this.rectTela(p.rect);
+        const ponta = this.mira.lado === 'D' ? this.pontas.D : this.pontas.E;
+        const toca = s.h.find((h) => h.cls === ponta.cls);
+        if (toca) {
+          const outra = toca === s.h[0] ? s.h[1] : s.h[0];
+          a = p.primeiraInterna ? toca : outra;
+          b = p.primeiraInterna ? outra : toca;
+        }
+      } else {
+        r = this.rectTela({ x: -1, y: -0.5, w: 2, h: 1 });
+      }
+      ctx.save();
+      ctx.globalAlpha *= 0.9;
+      desenharPedra(ctx, r.x + folga, r.y + folga, r.w - 2 * folga, r.h - 2 * folga, a, b, { porValor: this.porValor, destaque: ok ? CORES.serve : CORES.naoServe });
+      ctx.restore();
+    }
+    if (!this.layout.pecas.length && !this.monte && this.mostrarAlvos) {
+      escrever(ctx, 'A MESA ESTÁ VAZIA', MESA.w / 2, this.oy + this.u * 1.6, 22, CORES.tintaSuave);
+    }
+    if (this.monte) {
+      const h = MONTE.w * 2.06;
+      const y = MESA.h / 2 - h / 2;
+      for (let i = 2; i >= 0; i--) desenharPedraVirada(ctx, MONTE.x - MESA.x - i * 4, y + i * 4, MONTE.w, h);
+    }
+    ctx.restore();
+  }
+}
+
+/** Uma pedra da mão da criança: em pé, lado a lado. Toque = escolher; arrastar = levar até um espaço. */
+class PedraMao extends Node {
+  constructor(s, x, y, w, h, porValor) {
+    super({ x: x + w / 2, y, largura: w, altura: h, interativo: true, regX: w / 2 });
+    this.s = s;
+    this.w = w;
+    this.h = h;
+    this.porValor = porValor;
+    this.levantada = false;
+    this.selecionada = false;
+    this.dica = false;
+    this.tremor = 0;
+  }
+
+  /** Volta tremendo (a pedra não serve nessa ponta). */
+  tremer() {
+    this.tremor = 0.45;
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    if (this.tremor > 0) this.tremor = Math.max(0, this.tremor - dt);
+  }
+
+  desenhar(ctx) {
+    const sobe = this.selecionada ? -14 : this.dica ? -9 : 0;
+    const dx = this.tremor > 0 ? Math.sin(this.tremor * 50) * 7 * (this.tremor / 0.45) : 0;
+    ctx.save();
+    if (this.levantada) ctx.globalAlpha *= 0.25;
+    desenharPedra(ctx, dx, sobe, this.w, this.h, this.s.h[0], this.s.h[1], {
+      porValor: this.porValor,
+      sombra: this.selecionada,
+      destaque: this.selecionada ? 'rgba(255, 255, 255, 0.95)' : this.dica ? 'rgba(255, 255, 255, 0.7)' : null,
+    });
+    ctx.restore();
+  }
+}
+
+/** A pedra que a criança está arrastando (acima do dedo, para o dedo não a esconder). */
+class PedraNoAr extends Node {
+  constructor(s, w, h, porValor) {
+    super({ largura: w, altura: h });
+    this.s = s;
+    this.w = w;
+    this.h = h;
+    this.porValor = porValor;
+  }
+
+  desenhar(ctx) {
+    ctx.save();
+    ctx.globalAlpha *= 0.92;
+    desenharPedra(ctx, -this.w / 2, -this.h / 2, this.w, this.h, this.s.h[0], this.s.h[1], { porValor: this.porValor, sombra: true });
+    ctx.restore();
+  }
+}
+
+/**
+ * Uma pedra voando (a distribuição e a jogada do computador), SEMPRE na proporção de uma pedra: o voo muda só o
+ * tamanho (`comp`, o lado comprido) por igual e o giro (`rot`, graus), nunca a largura e a altura separadas — esticar
+ * as duas com fatores diferentes deformava a pedra do computador ao ir de em pé (na mão dele) para deitada (na mesa).
+ *   cx, cy   o centro
+ *   deitada  a pedra é desenhada deitada (a à esquerda, b à direita) ou em pé (a em cima, b embaixo): é a posição
+ *            em que ela vai POUSAR, para a face chegar sem texto de lado. Uma pedra deitada sai da mão em pé com
+ *            rot = 90 e gira até 0 no ar.
+ *   face     { a, b, porValor } depois que vira (senão, virada para baixo)
+ */
+class PedraVoando extends Node {
+  constructor(cx, cy, comp, deitada = false, rot = 0) {
+    super();
+    this.cx = cx;
+    this.cy = cy;
+    this.comp = comp;
+    this.deitada = deitada;
+    this.rot = rot;
+    this.face = null;
+  }
+
+  desenhar(ctx) {
+    const comp = this.comp;
+    const curto = comp / 2.06;
+    const w = this.deitada ? comp : curto;
+    const h = this.deitada ? curto * 1.03 : comp;
+    ctx.save();
+    ctx.translate(this.cx, this.cy);
+    ctx.rotate((this.rot * Math.PI) / 180);
+    if (this.face) desenharPedra(ctx, -w / 2, -h / 2, w, h, this.face.a, this.face.b, { porValor: this.face.porValor, sombra: true });
+    else desenharPedraVirada(ctx, -w / 2, -h / 2, w, h, { sombra: true });
+    ctx.restore();
+  }
+}
+
+/** A mão do computador, no alto: pedras viradas (só dá para ver quantas são). */
+class MaoComputador extends Node {
+  constructor() {
+    super();
+    this.n = 0;
+  }
+
+  /** O canto da pedra `i` de um total `n`. */
+  static posicao(i, n) {
+    const largura = n * MAO_PC.w + (n - 1) * MAO_PC.gap;
+    return { x: MAO_PC.cx - largura / 2 + i * (MAO_PC.w + MAO_PC.gap), y: MAO_PC.y };
+  }
+
+  desenhar(ctx) {
+    for (let i = 0; i < this.n; i++) {
+      const p = MaoComputador.posicao(i, this.n);
+      desenharPedraVirada(ctx, p.x, p.y, MAO_PC.w, MAO_PC.h);
+    }
+  }
+}
+
+/** As estrelas das rodadas e o placar de pedras, no alto à esquerda. */
+class Placar extends Node {
+  constructor() {
+    super();
+    this.rodadas = 3;
+    this.rodada = 1;
+    this.resultados = [];
+    this.c = 0;
+    this.p = 0;
+    this.vez = null;
+  }
+
+  desenhar(ctx) {
+    const n = Math.max(this.rodadas, this.rodada);
+    let x = ESTRELAS.x;
+    for (let i = 0; i < n; i++) {
+      const r = this.resultados[i];
+      const estado = r === 'c' ? 'sua' : r === 'p' ? 'dele' : r === 'e' ? 'empate' : i === this.rodada - 1 ? 'atual' : 'vem';
+      desenharEstrela(ctx, x, ESTRELAS.y, ESTRELAS.r, estado);
+      x += ESTRELAS.passo;
+    }
+    // De quem é a vez. As pedras de cada um aparecem nas mãos (a do computador, viradas no alto): o número não se
+    // repete em texto, para a faixa do alto não encostar na mão do computador.
+    if (this.vez) escrever(ctx, this.vez === 'c' ? 'SUA VEZ' : 'VEZ DO COMPUTADOR', x - 6, ESTRELAS.y, 21, this.vez === 'c' ? CORES.ouro : CORES.computador, 'left');
+  }
+}
+
+/** O retorno: uma etiqueta curta sobre o topo da mesa (neutro, bom ou erro). */
+class Etiqueta extends Node {
+  constructor() {
+    super();
+    this.texto = '';
+    this.tipo = 'neutro';
+    this.desce = false;
+  }
+
+  mostrar(texto, tipo = 'neutro') {
+    this.texto = String(texto || '').toUpperCase();
+    this.tipo = tipo;
+  }
+
+  desenhar(ctx) {
+    if (!this.texto) return;
+    ctx.font = `800 19px ${FONTE}`;
+    const linhas = quebrarLinhas(ctx, this.texto, MESA.w - 160);
+    const w = Math.max(...linhas.map((l) => ctx.measureText(l).width)) + 40;
+    const h = 14 + linhas.length * 24;
+    const cx = MESA.x + MESA.w / 2;
+    const y = MESA.y + (this.desce ? 22 : 8);
+    ctx.save();
+    ctx.fillStyle = this.tipo === 'erro' ? CORES.erroFundo : this.tipo === 'bom' ? CORES.okFundo : CORES.etiqueta;
+    ctx.strokeStyle = this.tipo === 'erro' ? 'rgba(239, 68, 68, 0.6)' : this.tipo === 'bom' ? 'rgba(34, 197, 94, 0.55)' : 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(cx - w / 2, y, w, h, h / 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    linhas.forEach((l, i) => escrever(ctx, l, cx, y + 19 + i * 24, 19, CORES.tinta));
+  }
+}
+
+/** A barra de tempo do Difícil, no ALTO da mesa (pedido do humano, 03/12/2026). Anda devagar, sem piscar. */
+class Relogio extends Node {
+  constructor() {
+    super();
+    this.total = 30;
+    this.resta = 30;
+  }
+
+  desenhar(ctx) {
+    const x = MESA.x + 18;
+    const w = MESA.w - 36;
+    const y = MESA.y + 8;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, 8, 4);
+    ctx.fill();
+    ctx.fillStyle = CORES.ouro;
+    ctx.beginPath();
+    ctx.roundRect(x, y, Math.max(0, w * (this.resta / this.total)), 8, 4);
+    ctx.fill();
+    ctx.restore();
+  }
+}
+
+/**
+ * O quadro sobre a mesa: quem começa a rodada (a comparação das carroças) ou o resultado da rodada. Cobre a tela
+ * (absorve os toques, menos o HUD, que fica por cima) e tem um botão.
+ */
+class Quadro extends Node {
+  constructor(cena) {
+    super({ largura: 1280, altura: 720, interativo: true });
+    this.visible = false;
+    this.titulo = '';
+    this.texto = '';
+    this.tipo = 'neutro';
+    /** A comparação de quem começa: { pc, pp, quem, sinal, soUm, porValor } (só no quadro do começo). */
+    this.comparacao = null;
+    this.botao = new Button({
+      rotulo: 'COMEÇAR', variante: 'primario', largura: 300, altura: 76, tamanhoTexto: 28,
+      cor: CORES.ouro, corTexto: CORES.ouroTexto, corBorda: '#B8860B', x: 640 - 150, y: 0,
+      audio: cena.audio, somToque: cena.config.audio?.clique, aoTocar: () => this.aoTocar?.(),
+    });
+    this.adicionar(this.botao);
+  }
+
+  mostrar({ titulo, texto, tipo = 'neutro', comparacao = null, botao, aoTocar }) {
+    this.titulo = String(titulo).toUpperCase();
+    this.texto = String(texto).toUpperCase();
+    this.tipo = tipo;
+    this.comparacao = comparacao;
+    this.botao.rotulo = String(botao).toUpperCase();
+    this.aoTocar = () => { this.fechar(); aoTocar(); };
+    this.visible = true;
+    this.interativo = true;
+    this.botao.definirHabilitado?.(true);
+    this._medir = true;
+  }
+
+  fechar() {
+    this.visible = false;
+    this.interativo = false;
+  }
+
+  desenhar(ctx) {
+    // o véu sobre a mesa
+    ctx.save();
+    ctx.fillStyle = 'rgba(4, 16, 12, 0.55)';
+    ctx.beginPath();
+    ctx.roundRect(MESA.x, MESA.y, MESA.w, MESA.h, 14);
+    ctx.fill();
+    ctx.restore();
+    ctx.font = `700 21px ${FONTE}`;
+    const linhas = quebrarLinhas(ctx, this.texto, 640);
+    const temComp = !!this.comparacao;
+    // título (84) + comparação (150) + texto + folga + botão (76) + margem de baixo
+    const h = 84 + (temComp ? 150 : 0) + linhas.length * 30 + 36 + 76 + 28;
+    const w = 760;
+    const x = 640 - w / 2;
+    const y = MESA.y + MESA.h / 2 - h / 2;
+    ctx.save();
+    ctx.fillStyle = CORES.painel;
+    ctx.strokeStyle = this.tipo === 'bom' ? 'rgba(34, 197, 94, 0.7)' : this.tipo === 'ruim' ? 'rgba(124, 147, 184, 0.8)' : CORES.painelBorda;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, 20);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    let cy = y + 44;
+    escrever(ctx, this.titulo, 640, cy, 34, CORES.tinta);
+    cy += 40;
+    if (temComp) {
+      const c = this.comparacao;
+      const s = 56;
+      const fig = (pedra, cx, ganha, nome, vazia) => {
+        ctx.save();
+        if (!ganha) ctx.globalAlpha *= 0.55;
+        if (vazia) {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+          ctx.setLineDash([8, 6]);
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(cx - s, cy, s * 2, s * 1.04, 10);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          escrever(ctx, 'SEM CARROÇA', cx, cy + s * 0.52, 15, CORES.tintaSuave);
+        } else {
+          desenharPedra(ctx, cx - s, cy, s * 2, s * 1.04, pedra.h[0], pedra.h[1], { porValor: c.porValor, destaque: ganha ? CORES.serve : null });
+        }
+        ctx.restore();
+        escrever(ctx, nome, cx, cy + s * 1.04 + 22, 17, ganha ? CORES.tinta : CORES.tintaSuave);
+      };
+      fig(c.pc, 640 - 170, c.quem === 'c', 'VOCÊ', c.soUm && c.quem !== 'c');
+      fig(c.pp, 640 + 170, c.quem === 'p', 'COMPUTADOR', c.soUm && c.quem !== 'p');
+      if (c.sinal) escrever(ctx, c.sinal, 640, cy + s * 0.52, 48, CORES.tinta);
+      cy += 150;
+    }
+    linhas.forEach((l, i) => escrever(ctx, l, 640, cy + 6 + i * 30, 21, CORES.tintaSuave, 'center', 700));
+    cy += linhas.length * 30 + 36;
+    // o botão (o Button do motor tem o canto em x - largura/2, y)
+    this.botao.y = cy;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// A cena
+// ---------------------------------------------------------------------------
+
+/**
+ * A partida: 3 rodadas (até 2 extras no empate). Em cada rodada as pedras são distribuídas (7 para cada um, as
+ * outras 14 ficam fora: SEM compra), alguém começa (Fácil: a criança; Médio e Difícil: a carroça de maior valor),
+ * e cada um, na sua vez, põe uma pedra que tenha o valor de uma ponta, num espaço livre dela (a criança escolhe a
+ * direção), ou passa. A rodada acaba quando alguém bate ou quando os dois passam seguidos (tranca); vence a rodada
+ * quem tiver menos pedras na mão.
+ *
+ * **Erro** = soltar uma pedra num espaço de uma ponta cujo valor ela não tem (volta tremendo; a ponta fica vermelha
+ * por um instante). **Acerto** = pedra encaixada. **A nota** (RE-02, `notaDaPartida`): sobre a meta de 7 pedras por
+ * rodada combinada; vitória = pedras − erros; derrota = pedras.
+ *
+ * Todo o tempo passa por Tween (o `relogio`, nenhum setTimeout): pausa e ajuda congelam tudo; o relógio do Difícil
+ * anda pelo `dt` da cena.
+ */
+export class GameScene extends Scene {
+  aoEntrar() {
+    this.estado = ESTADOS.JOGANDO;
+    const { largura: L, config } = this;
+    this.nivel = this.game.dados.nivel ?? config.niveis[0];
+    this.regras = { rodadas: 3, maxExtras: 2, porMao: 7, cpuPensaMs: 1000, vooMs: 520, distribuirMs: 150, vooDistribuirMs: 420, ...config.regras };
+    this.conjunto = CONJUNTOS[this.nivel.conjunto] ?? CONJUNTOS.facil;
+    this.porValor = !!this.nivel.porValor;
+    this.tempoVez = Number(this.nivel.tempo) || 0;
+    this.meta = this.regras.porMao * this.regras.rodadas;
+    this.placar = new ScoreSystem({ total: this.meta, nivel: this.nivel.id ?? 1, vidas: 0 });
+
+    this.rodada = 0;
+    this.resultados = [];
+    this.erros = 0;
+    this.stats = { pedras: 0, errosValor: 0, passes: 0, temposEsgotados: 0, dicas: 0, ampliou: 0, moveuCamera: 0, computadorComecou: 0 };
+    this.fase = 'inicio';
+    this.r = null;
+    this._fimResolvido = false;
+    this._arrasto = null;
+    this.sel = null;
+    this._pendente = null;
+    this.tempoResta = 0;
+    this.tempoAtivo = false;
+    /** Ganchos de teste: as pedras da próxima rodada (lista de 28) e quem começa ('c' | 'p'). */
+    this.pedrasDeTeste = null;
+
+    this.adicionar(new Background({ largura: L, altura: this.altura, tema: config.tema ?? 'feltro', mostrarDecoracoes: false }));
+
+    this.mesa = new Mesa();
+    this.mesa.porValor = this.porValor;
+    this.mesa.on('toque', (p) => this._tocarMesa(p));
+    this.maoNo = new Node();
+    // o fundo da mão, como no protótipo: uma faixa clara e discreta sobre o feltro
+    const fundoMao = new Node();
+    fundoMao.desenhar = (ctx) => {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(MAO.x, MAO.y, MAO.w, MAO.h, 14);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+    this.adicionar(fundoMao);
+    this.maoPc = new MaoComputador();
+    this.placarNo = new Placar();
+    this.placarNo.rodadas = this.regras.rodadas;
+    this.etiqueta = new Etiqueta();
+    this.relogioNo = new Relogio();
+    this.relogioNo.visible = false;
+    this.relogioNo.total = this.tempoVez || 1;
+    this.adicionar(this.mesa, this.maoPc, this.placarNo, this.maoNo, this.relogioNo, this.etiqueta);
+
+    const clique = config.audio?.clique;
+    this.botaoPassar = new Button({
+      rotulo: 'PASSAR', variante: 'primario', cor: CORES.ouro, corTexto: CORES.ouroTexto, corBorda: '#B8860B', largura: PASSAR.w, altura: PASSAR.h, tamanhoTexto: 28,
+      x: PASSAR.x, y: PASSAR.y, audio: this.audio, somToque: clique, aoTocar: () => this._passarCrianca(),
+    });
+    this.botaoPassar.definirHabilitado(false);
+    this.adicionar(this.botaoPassar);
+
+    // A câmera da mesa: − + e ⤢ (voltar ao enquadramento automático), no canto de baixo da mesa.
+    const zb = (rotulo, i, aoTocar) => {
+      const b = new Button({
+        rotulo, variante: 'suave', largura: 60, altura: 60, tamanhoTexto: 30,
+        x: MESA.x + MESA.w - 14 - (3 - i) * 68, y: MESA.y + MESA.h - 74,
+        audio: this.audio, somToque: clique, aoTocar,
+      });
+      this.adicionar(b);
+      return b;
+    };
+    zb('−', 0, () => { this.mesa.zoomEm(1 / 1.3, MESA.w / 2, MESA.h / 2); this.stats.ampliou++; });
+    zb('+', 1, () => { this.mesa.zoomEm(1.3, MESA.w / 2, MESA.h / 2); this.stats.ampliou++; });
+    this.botaoEnquadrar = zb('⤢', 2, () => this.mesa.enquadrar());
+
+    /** As pedras no ar (arrasto, distribuição, jogada do computador) por cima da mesa e da mão. */
+    this.camadaAr = new Node();
+    this.adicionar(this.camadaAr);
+    this.quadro = new Quadro(this);
+    this.adicionar(this.quadro);
+
+    // ------------------------------------------------------------------- HUD
+    this.adicionar(
+      new IconButton({ icone: 'pausa', x: L - 272, y: 14, audio: this.audio, somToque: clique, corContorno: 'transparent', aoTocar: () => this.pausar() }),
+      new IconButton({ icone: 'tutorial', x: L - 184, y: 14, audio: this.audio, somToque: clique, corContorno: 'transparent', aoTocar: () => this.pedirAjuda() }),
+      new SoundToggle({ audio: this.audio, x: L - 96, y: 14, somToque: clique }),
+    );
+
+    // ----------------------------------------------------------- pausa/ajuda
+    this.pausa = new PauseScreen({
+      largura: L, altura: this.altura, audio: this.audio, config, mostrarSom: false,
+      aoContinuar: () => { this.pausada = false; Tween.retomarTodos(); },
+      aoReiniciar: () => this.irPara('jogando', { nivel: this.nivel }),
+      aoSair: () => this.irPara('menu'),
+    });
+    this.adicionar(this.pausa);
+    this.ajuda = new HelpScreen({ cena: this, aoFechar: () => { this.pausada = false; Tween.retomarTodos(); } });
+    this.adicionar(this.ajuda);
+
+    // -------------------------------------------------------------- arrasto
+    this.aoDesmontar(this.input.on('arrastar', (p) => this._arrastar(p)));
+    this.aoDesmontar(this.input.on('soltar', (p) => this._soltar(p)));
+    this.aoDesmontar(this.input.on('cancelar', () => this._devolverArrasto()));
+
+    this._ligarCamera();
+
+    // --------------------------------------------------------------- guarda
+    this.relogio = new Node();
+    this.adicionar(this.relogio);
+    this.guarda = new Watchdog({
+      nome: 'jogada do dominó',
+      ocupado: () => this.fase === 'cpu' && !this.pausada && !this._fimResolvido,
+      vivo: () => Tween.temAtivo(this.relogio) || this.camadaAr.filhos.length > 0,
+      graca: 0.6,
+      limite: 14,
+      aoTravar: () => this._destravar(),
+    });
+
+    this._proximaRodada();
+  }
+
+  // ----------------------------------------------------------------- narração
+
+  _falar(id, texto) {
+    this.audio?.calar();
+    this.audio?.falar(id, { texto });
+  }
+
+  _efeito(chave) {
+    const id = this.config.audio?.[chave];
+    if (id) this.audio?.efeito(id);
+  }
+
+  // -------------------------------------------------------------------- tempo
+
+  /** Espera `ms` no `relogio` e chama `fn`. Guarda o passo pendente para o cão de guarda. */
+  _depois(ms, fn) {
+    const passo = () => {
+      if (this._pendente !== passo) return;
+      this._pendente = null;
+      fn();
+    };
+    this._pendente = passo;
+    Tween.de(this.relogio).esperar(ms).chamar(passo);
+  }
+
+  _destravar() {
+    const p = this._pendente;
+    if (p) { Tween.removerDe(this.relogio); p(); }
+  }
+
+  // -------------------------------------------------------------- a câmera
+
+  /**
+   * Ampliar e mover a mesa (pedido do humano, 03/12/2026). No computador: a roda do mouse amplia no ponto do
+   * cursor e arrastar o fundo da mesa move. No celular: pinça com dois dedos e um dedo no fundo da mesa move.
+   * Os gestos vêm direto dos eventos do canvas (como o hover da Roleta): o Input do motor é de um dedo por vez, e
+   * a pinça precisa dos dois. O arrasto de PEDRA continua no Input do motor (começa na mão, nunca na mesa).
+   */
+  _ligarCamera() {
+    const canvas = this.stage?.canvas;
+    if (!canvas) return;
+    const toques = new Map();
+    let gesto = null;
+    this._moveuCamera = false;
+    const logico = (e) => this.stage.telaParaLogico(e.clientX, e.clientY);
+    const local = (p) => ({ x: p.x - MESA.x, y: p.y - MESA.y });
+    const iniciar = () => {
+      const pts = [...toques.values()];
+      if (pts.length === 1) {
+        gesto = { tipo: 'mover', x0: pts[0].x, y0: pts[0].y, cx: this.mesa.cam.x, cy: this.mesa.cam.y };
+      } else if (pts.length >= 2) {
+        const a = local(pts[0]);
+        const b = local(pts[1]);
+        const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const cam = this.mesa.cam;
+        gesto = { tipo: 'pinca', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: cam.z, wx: (meio.x - cam.x) / cam.z, wy: (meio.y - cam.y) / cam.z };
+        this._moveuCamera = true;
+      }
+    };
+    const livre = () => !this.pausada && !this.quadro.visible && !this._arrasto;
+    const aoApertar = (e) => {
+      const p = logico(e);
+      if (!livre() || !dentro(p, MESA)) return;
+      if (toques.size === 0) this._moveuCamera = false;
+      toques.set(e.pointerId, p);
+      iniciar();
+    };
+    const aoMover = (e) => {
+      if (!toques.has(e.pointerId)) return;
+      const p = logico(e);
+      toques.set(e.pointerId, p);
+      if (!gesto || this._arrasto) return;
+      if (gesto.tipo === 'mover') {
+        const dx = p.x - gesto.x0;
+        const dy = p.y - gesto.y0;
+        if (!this._moveuCamera && Math.hypot(dx, dy) > LIMIAR_CAMERA) { this._moveuCamera = true; this.stats.moveuCamera++; }
+        if (this._moveuCamera) this.mesa.cam = { ...this.mesa.cam, x: gesto.cx + dx, y: gesto.cy + dy };
+      } else {
+        const pts = [...toques.values()];
+        const a = local(pts[0]);
+        const b = local(pts[1]);
+        const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const z = Math.max(Z_MIN, Math.min(Z_MAX, gesto.z0 * Math.hypot(a.x - b.x, a.y - b.y) / gesto.d0));
+        this.mesa.cam = { z, x: meio.x - gesto.wx * z, y: meio.y - gesto.wy * z };
+      }
+    };
+    const aoSoltar = (e) => {
+      if (!toques.has(e.pointerId)) return;
+      toques.delete(e.pointerId);
+      if (toques.size) iniciar(); else gesto = null;
+    };
+    const aoRodar = (e) => {
+      const p = logico(e);
+      if (!livre() || !dentro(p, MESA)) return;
+      e.preventDefault();
+      const l = local(p);
+      this.mesa.zoomEm(Math.exp(-e.deltaY * 0.0015), l.x, l.y);
+      this.stats.ampliou++;
+    };
+    canvas.addEventListener('pointerdown', aoApertar);
+    window.addEventListener('pointermove', aoMover);
+    window.addEventListener('pointerup', aoSoltar);
+    window.addEventListener('pointercancel', aoSoltar);
+    canvas.addEventListener('wheel', aoRodar, { passive: false });
+    this.aoDesmontar(() => {
+      canvas.removeEventListener('pointerdown', aoApertar);
+      window.removeEventListener('pointermove', aoMover);
+      window.removeEventListener('pointerup', aoSoltar);
+      window.removeEventListener('pointercancel', aoSoltar);
+      canvas.removeEventListener('wheel', aoRodar);
+    });
+  }
+
+  // ------------------------------------------------------------------ a mão
+
+  /** As posições das pedras da mão: em pé, numa fileira só, centradas; com mais pedras, cada uma estreita um pouco. */
+  _posicoesMao(n) {
+    const vao = 10;
+    const altoUtil = MAO.h - 22;
+    const w = Math.min(altoUtil / 2.06, (MAO.w - 30 - vao * (n - 1)) / n);
+    const h = w * 2.06;
+    const largura = n * w + (n - 1) * vao;
+    const x0 = MAO.x + MAO.w / 2 - largura / 2;
+    const y = MAO.y + (MAO.h - h) / 2 + 4;
+    return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + vao), y, w, h }));
+  }
+
+  /** Remonta a mão da criança (depois de toda mudança nela). */
+  _montarMao() {
+    const r = this.r;
+    this.maoNo.removerTodos();
+    if (!r) return;
+    const n = Math.max(r.mao.length, this.fase === 'distribuindo' ? this.regras.porMao : 1);
+    const pos = this._posicoesMao(n);
+    const jogaveis = r.dica ? new Set(lances(r.mao, r.cadeia, this.mesa.layout).map((l) => l.s)) : null;
+    r.mao.forEach((s, i) => {
+      const { x, y, w, h } = pos[i];
+      const no = new PedraMao(s, x, y, w, h, this.porValor);
+      no.selecionada = this.sel === s;
+      no.dica = !!jogaveis?.has(s);
+      no.on('apertar', (p) => this._pegar(no, p));
+      this.maoNo.adicionar(no);
+    });
+  }
+
+  _noDaPedra(s) {
+    return this.maoNo.filhos.find((n) => n.s === s);
+  }
+
+  // ------------------------------------------------------------------ rodada
+
+  get _layout() {
+    return this.mesa.layout;
+  }
+
+  _atualizarMesa(imediato = false) {
+    const r = this.r;
+    this.mesa.definirLayout(layoutMesa(r.cadeia, r.esq), imediato);
+    this.mesa.pontas = r.cadeia.length ? { E: pontaEsq(r.cadeia), D: pontaDir(r.cadeia) } : null;
+  }
+
+  _atualizarPlacar() {
+    this.placarNo.rodada = this.rodada;
+    this.placarNo.resultados = this.resultados.slice();
+    this.placarNo.c = this.r?.mao.length ?? 0;
+    this.placarNo.p = this.r?.maoP.length ?? 0;
+    this.placarNo.vez = this.r?.fim ? null : this.r?.vez ?? null;
+    this.maoPc.n = this.r?.maoP.length ?? 0;
+  }
+
+  /** Uma rodada nova: a mesa vazia, as pedras embaralhadas e distribuídas uma a uma. */
+  _proximaRodada() {
+    if (this._fimResolvido) return;
+    this.rodada += 1;
+    this.mesa.enquadrar();
+    this.sel = null;
+    const pedras = this.pedrasDeTeste?.shift?.() ?? criarPedras(this.conjunto);
+    this.r = { cadeia: [], esq: 0, mao: [], maoP: [], vez: null, passes: 0, fim: false, errosSeg: 0, dica: false };
+    this.fase = 'distribuindo';
+    this.mesa.mostrarAlvos = false;
+    this.mesa.monte = true;
+    this._atualizarMesa(true);
+    this._ligarRelogio(false);
+    this.botaoPassar.definirHabilitado(false);
+    const extra = this.rodada > this.regras.rodadas;
+    this.etiqueta.mostrar(`${extra ? 'Rodada extra' : `Rodada ${this.rodada}`}: distribuindo 7 pedras para cada um…`);
+    this._atualizarPlacar();
+    this._montarMao();
+    this._distribuir(pedras.slice(0, this.regras.porMao * 2), 0);
+  }
+
+  /** A distribuição: cada pedra sai do monte, voa até o lugar dela e, na mão da criança, vira de face para cima. */
+  _distribuir(fila, i) {
+    if (this._fimResolvido) return;
+    const r = this.r;
+    if (i >= fila.length) {
+      this._depois(this.regras.vooDistribuirMs + 120, () => {
+        this.mesa.monte = false;
+        this._decidirQuemComeca();
+      });
+      return;
+    }
+    const s = fila[i];
+    const paraMim = i % 2 === 0;
+    const hMonte = MONTE.w * 2.06;
+    const voa = new PedraVoando(MONTE.x + MONTE.w / 2, MESA.y + MESA.h / 2, hMonte);
+    this.camadaAr.adicionar(voa);
+    // as posições de destino seguem a ordem de chegada: a k-ésima pedra de cada um vai para o k-ésimo lugar
+    const k = Math.floor(i / 2);
+    let destino;
+    if (paraMim) destino = this._posicoesMao(this.regras.porMao)[k];
+    else {
+      const p = MaoComputador.posicao(k, this.regras.porMao);
+      destino = { x: p.x, y: p.y, w: MAO_PC.w, h: MAO_PC.h };
+    }
+    Tween.de(voa).entao({ cx: destino.x + destino.w / 2, cy: destino.y + destino.h / 2, comp: destino.h }, this.regras.vooDistribuirMs, Easing.suaveSaida).chamar(() => {
+      voa.removerDoPai();
+      if (this._fimResolvido || this.r !== r) return;
+      if (paraMim) {
+        r.mao.push(s);
+        this._montarMao();
+        // a pedra "vira" ao chegar: estreita até quase sumir e volta de face para cima
+        const no = this._noDaPedra(s);
+        if (no) { no.scaleX = 0.05; Tween.para(no, { scaleX: 1 }, 200, Easing.suaveSaida); }
+      } else {
+        r.maoP.push(s);
+      }
+      this._efeito('pouso');
+      this._atualizarPlacar();
+    });
+    Tween.de(this.relogio).esperar(this.regras.distribuirMs).chamar(() => this._distribuir(fila, i + 1));
+  }
+
+  /** Quem começa: no Fácil, a criança; no Médio e no Difícil, a carroça de maior valor, com a comparação na tela. */
+  _decidirQuemComeca() {
+    if (this._fimResolvido) return;
+    const r = this.r;
+    this.fase = 'quadro';
+    this._montarMao();
+    const q = quemComeca(r.mao, r.maoP, { sempreCrianca: !this.nivel.comecaPorComparacao });
+    if (q.motivo === 'facil') { this._comecar('c', null); return; }
+    let titulo;
+    let texto;
+    let sinal = '';
+    if (q.motivo === 'soUmTem') {
+      titulo = 'Quem tem carroça começa';
+      texto = q.quem === 'c' ? `Só você tem carroça (${rotulo(q.mc)}): você começa.` : `Só o computador tem carroça (${rotulo(q.mp)}): ele começa.`;
+    } else {
+      titulo = q.motivo === 'maiorCarroca' ? 'A maior carroça começa' : 'Ninguém tem carroça: a maior fração começa';
+      const maior = q.quem === 'c' ? q.mc : q.mp;
+      const menor = q.quem === 'c' ? q.mp : q.mc;
+      texto = q.empate ? 'As duas valem o mesmo: você começa.' : `${rotulo(maior)} é maior que ${rotulo(menor)}: ${q.quem === 'c' ? 'você começa.' : 'o computador começa.'}`;
+      sinal = q.empate ? '=' : q.quem === 'c' ? '>' : '<';
+    }
+    this.etiqueta.mostrar('');
+    this.quadro.mostrar({
+      titulo, texto, botao: 'Começar',
+      comparacao: { pc: q.pc.s, pp: q.pp.s, quem: q.quem, sinal, soUm: q.motivo === 'soUmTem', porValor: this.porValor },
+      aoTocar: () => this._comecar(q.quem, q.quem === 'p' ? q.pp.s : null),
+    });
+  }
+
+  _comecar(quem, abertura) {
+    if (this._fimResolvido) return;
+    if (quem === 'c') { this._vezCrianca(); return; }
+    this.stats.computadorComecou++;
+    this.r.vez = 'p';
+    this.fase = 'cpu';
+    this._atualizarPlacar();
+    this.etiqueta.mostrar('O computador começa…');
+    this._depois(this.regras.cpuPensaMs, () => this._jogarComputador(abertura, 'D', undefined));
+  }
+
+  // ----------------------------------------------------------- vez da criança
+
+  _vezCrianca() {
+    if (this._fimResolvido || this.r.fim) return;
+    const r = this.r;
+    r.vez = 'c';
+    this.fase = 'crianca';
+    this.mesa.mostrarAlvos = true;
+    this._atualizarPlacar();
+    this._montarMao();
+    const temJogada = lances(r.mao, r.cadeia, this._layout).length > 0;
+    this.botaoPassar.definirHabilitado(!temJogada);
+    if (!r.cadeia.length) this.etiqueta.mostrar('Sua vez: arraste uma pedra para o meio da mesa.');
+    else if (!temJogada) this.etiqueta.mostrar('Nenhuma pedra encaixa nas pontas. Toque em PASSAR.');
+    else this.etiqueta.mostrar('Sua vez: arraste uma pedra até um espaço de uma ponta.');
+    this._falar('suaVez', 'Sua vez!');
+    this._ligarRelogio(true);
+  }
+
+  _ligarRelogio(ligar) {
+    this.tempoAtivo = ligar && this.tempoVez > 0;
+    this.relogioNo.visible = this.tempoAtivo;
+    this.etiqueta.desce = this.tempoAtivo;
+    if (this.tempoAtivo) {
+      this.tempoResta = this.tempoVez;
+      this.relogioNo.resta = this.tempoResta;
+    }
+  }
+
+  _podeJogar() {
+    return !this.pausada && this.fase === 'crianca' && !this._fimResolvido && !this.r.fim;
+  }
+
+  /** Tocar na mesa: com uma pedra escolhida na mão, um espaço recebe a pedra (a alternativa ao arrasto). */
+  _tocarMesa(p) {
+    if (this._moveuCamera || !this._podeJogar()) return;
+    const alvo = this.mesa.alvoSob(p.x, p.y);
+    if (!alvo) return;
+    if (!this.sel) { this.etiqueta.mostrar('Primeiro escolha uma pedra da sua mão.'); return; }
+    this._tentar(this.sel, alvo.lado, alvo.dir);
+  }
+
+  /**
+   * A criança soltou a pedra `s` no espaço (lado, dir). Só encaixa se ela tiver uma metade com o valor da ponta;
+   * aí o jogo a põe na direção do espaço, com essa metade encostada (a criança não gira: pedido de 03/12/2026).
+   */
+  _tentar(s, lado, dir) {
+    if (!this._podeJogar()) return;
+    const r = this.r;
+    if (r.cadeia.length && !serveNaPonta(s, r.cadeia, lado)) {
+      const ponta = lado === 'D' ? pontaDir(r.cadeia) : pontaEsq(r.cadeia);
+      this.erros += 1;
+      this.stats.errosValor += 1;
+      r.errosSeg += 1;
+      this.sel = null;
+      this.mesa.erroPonta = { lado, t: 0.9 };
+      this._efeito('erro');
+      const dicaAgora = this.nivel.dicaApos > 0 && r.errosSeg >= this.nivel.dicaApos && !r.dica;
+      if (dicaAgora) { r.dica = true; this.stats.dicas += 1; }
+      this._montarMao();
+      this._noDaPedra(s)?.tremer();
+      this.etiqueta.mostrar(
+        dicaAgora ? 'As pedras que servem subiram na sua mão.'
+          : `A ponta vale ${rotulo(ponta)} e essa pedra não tem esse valor.${this.conjunto.equiv ? ' Lembre: 1/2, 2/4 e 3/6 valem o mesmo.' : ''}`,
+        'erro',
+      );
+      return;
+    }
+    if (r.cadeia.length && !direcoesLivres(this._layout, lado).includes(dir)) return;
+    const res = colocar(r.cadeia, r.esq, s, lado, r.cadeia.length ? dir : undefined);
+    r.cadeia = res.cadeia;
+    r.esq = res.esq;
+    r.mao = r.mao.filter((x) => x !== s);
+    r.passes = 0;
+    r.errosSeg = 0;
+    r.dica = false;
+    this.sel = null;
+    this.stats.pedras += 1;
+    this.placar.acertar?.();
+    this._efeito('pouso');
+    this._ligarRelogio(false);
+    this.botaoPassar.definirHabilitado(false);
+    this._atualizarMesa();
+    this._montarMao();
+    this._atualizarPlacar();
+    if (!r.mao.length) { this._fimDaRodada('c', 'Você bateu!'); return; }
+    this.etiqueta.mostrar('Boa! Vez do computador…', 'bom');
+    this._vezComputador();
+  }
+
+  _passarCrianca() {
+    if (!this._podeJogar()) return;
+    if (lances(this.r.mao, this.r.cadeia, this._layout).length) return; // só passa quem não tem jogada
+    this.stats.passes += 1;
+    this._passar('c', 'Você passou.');
+  }
+
+  /** Quem passou: se o outro também tinha passado, a rodada tranca. */
+  _passar(quem, texto) {
+    const r = this.r;
+    r.passes += 1;
+    this._ligarRelogio(false);
+    this.botaoPassar.definirHabilitado(false);
+    this.sel = null;
+    this._montarMao();
+    if (r.passes >= 2) { this._trancou(); return; }
+    this.etiqueta.mostrar(texto);
+    if (quem === 'c') this._vezComputador();
+    else this._depois(900, () => this._vezCrianca());
+  }
+
+  // ------------------------------------------------------------------ arrasto
+
+  _pegar(no, p) {
+    if (!this._podeJogar() || this._arrasto) return;
+    this._arrasto = { no, x0: p.x, y0: p.y, peca: null };
+  }
+
+  _arrastar(p) {
+    const a = this._arrasto;
+    if (!a || this.pausada) return;
+    if (!a.peca) {
+      if (Math.hypot(p.x - a.x0, p.y - a.y0) < LIMIAR_ARRASTO) return;
+      a.peca = new PedraNoAr(a.no.s, a.no.w, a.no.h, this.porValor);
+      a.no.levantada = true;
+      this.sel = null;
+      this.maoNo.filhos.forEach((n) => { n.selecionada = false; });
+      this.camadaAr.adicionar(a.peca);
+    }
+    a.peca.x = p.x;
+    a.peca.y = p.y - 30;
+    const mira = this.mesa.alvoSob(a.peca.x, a.peca.y) ?? this.mesa.alvoSob(p.x, p.y);
+    this.mesa.mira = mira;
+    this.mesa.previa = mira ? { s: a.no.s, ok: !this.r.cadeia.length || serveNaPonta(a.no.s, this.r.cadeia, mira.lado) } : null;
+  }
+
+  _soltar() {
+    const a = this._arrasto;
+    if (!a) return;
+    this._arrasto = null;
+    const mira = this.mesa.mira;
+    this.mesa.mira = null;
+    this.mesa.previa = null;
+    if (!a.peca) {
+      // sem arrasto, é um toque: escolhe a pedra (ou desfaz a escolha)
+      a.no.levantada = false;
+      if (!this._podeJogar()) return;
+      this.sel = this.sel === a.no.s ? null : a.no.s;
+      this.maoNo.filhos.forEach((n) => { n.selecionada = n.s === this.sel; });
+      if (this.sel && this.r.cadeia.length) this.etiqueta.mostrar('Agora toque num espaço de uma ponta.');
+      return;
+    }
+    a.peca.removerDoPai();
+    a.no.levantada = false;
+    if (!mira || !this._podeJogar()) return; // soltou fora dos espaços: volta, sem erro
+    this._tentar(a.no.s, mira.lado, mira.dir);
+  }
+
+  _devolverArrasto() {
+    const a = this._arrasto;
+    if (!a) return;
+    this._arrasto = null;
+    this.mesa.mira = null;
+    this.mesa.previa = null;
+    a.peca?.removerDoPai();
+    a.no.levantada = false;
+  }
+
+  // --------------------------------------------------------- vez do computador
+
+  _vezComputador() {
+    if (this._fimResolvido || this.r.fim) return;
+    const r = this.r;
+    r.vez = 'p';
+    this.fase = 'cpu';
+    this.mesa.mostrarAlvos = false;
+    this._atualizarPlacar();
+    this._depois(500, () => this._falar('vezDoComputador', 'Vez do computador.'));
+    this._depois(this.regras.cpuPensaMs, () => {
+      const ls = lances(r.maoP, r.cadeia, this._layout);
+      if (!ls.length) {
+        this._passar('p', 'O computador não tem pedra que encaixa e passou.');
+        return;
+      }
+      const l = sortear(ls);
+      this._jogarComputador(l.s, l.lado, direcaoDoComputador(l));
+    });
+  }
+
+  /** A pedra do computador voa da mão dele até o espaço e pousa. */
+  _jogarComputador(s, lado, dir) {
+    if (this._fimResolvido) return;
+    const r = this.r;
+    const i = r.maoP.indexOf(s);
+    const origem = MaoComputador.posicao(Math.max(0, i), r.maoP.length);
+    r.maoP = r.maoP.filter((x) => x !== s);
+    this._atualizarPlacar();
+    // onde ela vai ficar, na tela
+    let destino;
+    let a = s.h[0];
+    let b = s.h[1];
+    if (r.cadeia.length) {
+      const f = this._layout.fins[lado];
+      const p = pecaNaDirecao(f.cx, f.cy, dir);
+      destino = this.mesa.rectTela(p.rect);
+      const ponta = lado === 'D' ? pontaDir(r.cadeia) : pontaEsq(r.cadeia);
+      const toca = s.h.find((h) => h.cls === ponta.cls);
+      const outra = toca === s.h[0] ? s.h[1] : s.h[0];
+      a = p.primeiraInterna ? toca : outra;
+      b = p.primeiraInterna ? outra : toca;
+    } else {
+      destino = this.mesa.rectTela({ x: -1, y: -0.5, w: 2, h: 1 });
+    }
+    // Sai em pé da mão dele e pousa na posição do espaço: deitada, gira 90° no ar; o tamanho muda por igual.
+    const deitada = destino.w > destino.h;
+    const voa = new PedraVoando(origem.x + MAO_PC.w / 2, origem.y + MAO_PC.h / 2, MAO_PC.h, deitada, deitada ? 90 : 0);
+    this.camadaAr.adicionar(voa);
+    Tween.de(voa).entao({
+      cx: MESA.x + destino.x + destino.w / 2,
+      cy: MESA.y + destino.y + destino.h / 2,
+      comp: Math.max(destino.w, destino.h),
+      rot: 0,
+    }, this.regras.vooMs, Easing.suaveSaida);
+    // no meio do voo, ela vira de face para cima
+    this._depois(this.regras.vooMs * 0.45, () => {
+      voa.face = { a, b, porValor: this.porValor };
+      this._depois(this.regras.vooMs * 0.55 + 40, () => {
+        voa.removerDoPai();
+        const res = colocar(r.cadeia, r.esq, s, lado, r.cadeia.length ? dir : undefined);
+        r.cadeia = res.cadeia;
+        r.esq = res.esq;
+        r.passes = 0;
+        this._efeito('pouso');
+        this._atualizarMesa();
+        this._atualizarPlacar();
+        if (!r.maoP.length) { this._fimDaRodada('p', 'O computador bateu.'); return; }
+        this.etiqueta.mostrar('O computador jogou. Sua vez.');
+        this._vezCrianca();
+      });
+    });
+  }
+
+  // -------------------------------------------------------------- fim da rodada
+
+  _trancou() {
+    const r = this.r;
+    const v = vencedorDaRodada(r.mao.length, r.maoP.length);
+    this._fimDaRodada(v, `Trancou: você ficou com ${r.mao.length} ${r.mao.length === 1 ? 'pedra' : 'pedras'} e o computador com ${r.maoP.length}.`);
+  }
+
+  /** A rodada acabou (`v` = 'c' | 'p' | 'e'): o quadro diz quem levou e o que vem depois. */
+  _fimDaRodada(v, como) {
+    if (this._fimResolvido) return;
+    const r = this.r;
+    r.fim = true;
+    this.fase = 'quadro';
+    this.mesa.mostrarAlvos = false;
+    this._ligarRelogio(false);
+    this.botaoPassar.definirHabilitado(false);
+    this._devolverArrasto();
+    this.resultados.push(v);
+    this._atualizarPlacar();
+    this.etiqueta.mostrar('');
+    const nome = this.rodada > this.regras.rodadas ? 'a rodada extra' : `a rodada ${this.rodada}`;
+    const quem = v === 'c' ? `${nome[0].toUpperCase()}${nome.slice(1)} é sua!` : v === 'p' ? `${nome[0].toUpperCase()}${nome.slice(1)} é do computador.` : `Empate: ${nome} não é de ninguém.`;
+    const d = depoisDaRodada(this.resultados, { rodadas: this.regras.rodadas, maxExtras: this.regras.maxExtras });
+    const p = placarDeRodadas(this.resultados);
+    if (v === 'c') { this._efeito('acerto'); this._falar('muitoBem', 'Muito bem!'); }
+    if (d.fim) {
+      const titulo = d.fim === 'c' ? 'Você venceu a partida!' : d.fim === 'p' ? 'O computador venceu a partida' : 'A partida empatou';
+      this.quadro.mostrar({
+        titulo, tipo: d.fim === 'c' ? 'bom' : d.fim === 'p' ? 'ruim' : 'neutro',
+        texto: `${como} ${quem} Rodadas: você ${p.c}, computador ${p.p}.`,
+        botao: 'Ver o resultado', aoTocar: () => this._terminar(d.fim),
+      });
+      return;
+    }
+    const titulo = v === 'c' ? 'Rodada sua!' : v === 'p' ? 'Rodada do computador' : 'Rodada empatada';
+    this.quadro.mostrar({
+      titulo, tipo: v === 'c' ? 'bom' : v === 'p' ? 'ruim' : 'neutro',
+      texto: `${como} ${quem}${d.extra ? ` Rodadas empatadas em ${p.c} a ${p.p}: vem uma rodada extra.` : ''}`,
+      botao: d.extra ? 'Rodada extra' : 'Próxima rodada', aoTocar: () => this._proximaRodada(),
+    });
+  }
+
+  // ---------------------------------------------------------------------- fim
+
+  /**
+   * Vai ao resultado. A nota é a da RE-02 (`notaDaPartida`), sobre a meta de 7 pedras por rodada combinada:
+   * vitória = pedras − erros; derrota = pedras. Empatada depois das extras, a partida fica com a criança (como na
+   * Roleta, "empatado no teto, a criança leva").
+   */
+  _terminar(vencedor) {
+    if (this._fimResolvido) return;
+    this._fimResolvido = true;
+    this.fase = 'fim';
+    const vitoria = vencedor !== 'p';
+    const p = placarDeRodadas(this.resultados);
+    this.placar.acertos = notaDaPartida({ vitoria, pedras: this.stats.pedras, erros: this.erros, meta: this.meta });
+    this.placar.erros = this.erros;
+    const resultado = this.placar.paraAva(vitoria, {
+      rodadasCrianca: p.c,
+      rodadasComputador: p.p,
+      rodadasEmpatadas: this.resultados.filter((x) => x === 'e').length,
+      rodadas: this.resultados.length,
+      rodadasExtras: Math.max(0, this.resultados.length - this.regras.rodadas),
+      empateNoTeto: vencedor === 'e',
+      pedrasEncaixadas: this.stats.pedras,
+      errosDeValor: this.stats.errosValor,
+      passes: this.stats.passes,
+      temposEsgotados: this.stats.temposEsgotados,
+      dicas: this.stats.dicas,
+      computadorComecou: this.stats.computadorComecou,
+      usouCamera: this.stats.ampliou + this.stats.moveuCamera,
+      tempoPorVez: this.tempoVez,
+    });
+    this.resultadoFinal = resultado;
+    Tween.removerDe(this.relogio);
+    this._pendente = null;
+    Tween.de(this.relogio).esperar(300).chamar(() => this.irPara('resultado', { nivel: this.nivel, resultado }));
+  }
+
+  // ------------------------------------------------------------ pausa e ajuda
+
+  pausar() {
+    if (this._fimResolvido || this.pausada) return;
+    this._devolverArrasto();
+    Tween.pausarTodos();
+    this.pausada = true;
+    this.pausa.abrir();
+  }
+
+  /** Ajuda: o tutorial por cima da partida, sem perdê-la (RE-05). O relógio do Difícil para junto. */
+  pedirAjuda() {
+    if (this._fimResolvido || this.pausada) return;
+    this._devolverArrasto();
+    Tween.pausarTodos();
+    this.pausada = true;
+    this.ajuda.abrir();
+  }
+
+  atualizar(dt) {
+    if (this.pausada) {
+      this.pausa.atualizar(dt);
+      this.ajuda.atualizar(dt);
+      return;
+    }
+    super.atualizar(dt);
+    this.guarda.atualizar(dt);
+    this.botaoEnquadrar.definirHabilitado(!this.mesa.cameraLivre);
+    if (this.tempoAtivo && this.fase === 'crianca' && !this._arrasto) {
+      this.tempoResta = Math.max(0, this.tempoResta - dt);
+      this.relogioNo.resta = this.tempoResta;
+      if (this.tempoResta <= 0) {
+        this.tempoAtivo = false;
+        this.stats.temposEsgotados += 1;
+        this._passar('c', 'O tempo acabou: a vez passou para o computador.');
+      }
+    }
+  }
+
+  aoSair() {
+    Tween.removerTodos();
+  }
+}

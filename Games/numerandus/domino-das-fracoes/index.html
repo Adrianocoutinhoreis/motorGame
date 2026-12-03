@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Dominó das Frações — atividade educativa">
+<title>Dominó das Frações</title>
+
+<!--
+  ATENÇÃO — regras de independência (este jogo é publicado SOZINHO no AVA):
+    · todo caminho é relativo ("./algo"), nunca "/algo" nem "http://…";
+    · nada de CDN, fonte externa ou qualquer requisição de rede;
+    · a pasta ./engine/ é uma CÓPIA gerada por `node tools/build.mjs` — não editar.
+  Verifique antes de entregar:
+    node tools/verificar-independencia.mjs domino-das-fracoes
+-->
+<link rel="stylesheet" href="./engine/theme/tokens.css">
+
+<!--
+  Ícone embutido como data: URI. Sem ele, o navegador pede /favicon.ico na RAIZ
+  do servidor — uma requisição para fora da pasta do jogo, que dá 404 no AVA.
+  Embutido, o ícone não custa arquivo nem requisição.
+-->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='9' y='2' width='14' height='28' rx='3' fill='%23FBFAF6' stroke='%23241B16' stroke-width='2'/%3E%3Cline x1='11' y1='16' x2='21' y2='16' stroke='%23241B16' stroke-width='1.6'/%3E%3Cpath d='M16 9 L16 4.5 A4.5 4.5 0 0 1 20.5 9 Z' fill='%23D83A34'/%3E%3Ccircle cx='16' cy='9' r='4.5' fill='none' stroke='%23241B16' stroke-width='1'/%3E%3Ctext x='16' y='27' font-size='8' font-weight='800' text-anchor='middle' font-family='system-ui' fill='%23241B16'%3E1/4%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+
+<div id="palco">
+  <canvas id="jogo"></canvas>
+  <div id="hud"></div>
+
+  <div id="carregando">
+    <p class="titulo">Dominó das Frações</p>
+    <div class="barra"><i></i></div>
+  </div>
+
+  <div id="erro-fatal"></div>
+</div>
+
+<script type="module" src="./src/main.js"></script>
+
+<noscript>
+  <p style="padding:24px;font:700 20px system-ui">
+    Este jogo precisa de JavaScript ativado para funcionar.
+  </p>
+</noscript>
+
+</body>
+</html>
