@@ -107,14 +107,18 @@ cobriu tudo?"): isso está no tutorial, que o botão de ajuda abre a qualquer mo
       essa conta surge, já brilhando) e a frase âmbar "AINDA DÁ PARA COBRIR UM NÚMERO.";
    2. 2º PRONTO cedo: o jogo **mostra** ("OLHE ONDE VAI."): um cubinho sai do monte, vai até cada casa
       que falta, fica ali um instante (`regras.demonstraMs`, 0,8 s) e **volta ao monte**. As casas ficam
-      marcadas com um contorno âmbar estável e é **a criança quem leva a peça** até elas (pedido do
+      marcadas com um contorno âmbar que pulsa devagar (cresce 5% e brilha, 1 vez a cada 1,2 s; nunca some) e é **a criança quem leva a peça** até elas (pedido do
       humano, 12/11/2026: o gesto tem de ser dela).
-4. **Três erros na mesma vez, a vez passa** (`regras.errosParaPassar`), em todos os níveis, inclusive o
-   Fácil — contando as casas erradas e os PRONTOs cedo. A criança **fica sem os números que faltavam**,
-   como o computador que esquece: as casas continuam descobertas, com o cubinho fantasma mostrando onde
-   a peça iria, até ela jogar os dados de novo; a frase coral diz "TRÊS ERROS: A VEZ PASSA.". **O jogo
-   nunca cobre por ela**: ninguém vence sem jogar (pedido do humano, 12/11/2026 — a 1ª versão cobria as
-   casas no último degrau e a criança podia vencer sem acertar).
+4. **Três erros na mesma vez** (`regras.errosParaPassar`), contando as casas erradas e os PRONTOs cedo:
+   - **Médio e Difícil: a vez passa** (`passaVez: true` no nível). A criança **fica sem os números que
+     faltavam**, como o computador que esquece: as casas continuam descobertas, com o cubinho fantasma
+     mostrando onde a peça iria, até ela jogar os dados de novo; a frase coral diz "TRÊS ERROS: A VEZ
+     PASSA.". As peças que ela já pôs **ficam**, e no fim da rodada vence quem tem mais casas cobertas.
+   - **Fácil: a vez NÃO passa** (`passaVez: false`; pedido do humano, 17/11/2026). O 3º erro leva direto à
+     demonstração ("OLHE ONDE VAI.", as casas marcadas em âmbar) e é ela quem leva cada peça até lá. Erros
+     depois disso continuam contando na nota; cada PRONTO cedo mostra de novo.
+   **O jogo nunca cobre por ela**, em nenhum nível: ninguém vence sem jogar (pedido do humano, 12/11/2026 —
+   a 1ª versão cobria as casas no último degrau e a criança podia vencer sem acertar).
 5. **O elogio vem no fim da vez, não a cada cubinho**: PRONTO com tudo coberto, sem erro e sem dica,
    sorteia "MUITO BEM!", "ISSO AÍ!" ou "MANDOU BEM!"; com erro ou dica no caminho, "CONSEGUIU!"; quando a
    vez passou pelos três erros, não há elogio.
@@ -163,7 +167,7 @@ com a soma; no Médio entra a diferença.
 - **Nota** (`acertos`, RE-02, `notaDaPartida`): **vitória = casas cobertas − erros** (mínimo 0);
   **derrota = casas cobertas**, sem desconto. A cena grava a nota pronta em `acertos`, porque o
   `ScoreSystem` só desconta quando a meta é atingida e aqui vence quem cobre mais.
-- Tela final: "N NÚMEROS" (RE-03), estrelas derivadas pela tela (RE-04).
+- Tela final: **o título e as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`; pedido do humano, 17/11/2026: ela podia dizer "0 NÚMEROS" sob cinco estrelas). Estrelas derivadas pela tela (RE-04), com a regra do jogo em `config.estrelas` (motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a regra comum (um quinto da meta de 9 por estrela, sobre a nota). A nota do AVA não muda. *(pedido do humano, 17/11/2026: pela regra comum, uma vitória com erros podia acender 0 estrelas e uma derrota 2)*
 - **Extras**: `cobertasCrianca`, `cobertasComputador`, `cobertasPorOrigem` (`dado`, `soma`, `dif`),
   `toquesErrados`, `prontoCedo`, `dicasNaConta`, `demonstracoes`, `vezesPerdidas`, `numerosPerdidos`, `vezesSemNada`, `conferencias`,
   `conferenciasCertas`, `esquecimentosDoComputador`, `rodadas`, `rodadasExtras`, `empateNoTeto`,
@@ -206,7 +210,7 @@ Tomadas no planejamento (artifact "Plano Cubra Nove") e ajustadas com o humano:
 
 1. Criança contra o computador, e ela confere a jogada dele. *(recomendada, aceita)*
 2. A criança cobre arrastando do monte; tocar na casa também vale. *(pedido do humano: arrastar)*
-3. PRONTO confere; ajuda em degraus (a dica, depois a demonstração); **três erros na vez, a vez passa** e os números que faltavam se perdem. *(a 1ª versão cobria pela criança no último degrau; trocado a pedido do humano, 12/11/2026)*
+3. PRONTO confere; ajuda em degraus (a dica, depois a demonstração); **três erros na vez, a vez passa** e os números que faltavam se perdem (Médio e Difícil). *(a 1ª versão cobria pela criança no último degrau; trocado a pedido do humano, 12/11/2026)* No **Fácil**, o 3º erro não passa a vez: o jogo mostra onde as peças vão e a criança as põe. *(pedido do humano, 17/11/2026)*
 4. O computador que esquece **fica sem o número**, com o cubinho fantasma mostrando onde poderia estar.
    *(pedido do humano)*
 5. Três rodadas em todos os níveis; rodadas extras no empate, teto 5. *(medida)*

@@ -3,7 +3,7 @@
 > Passos para este jogo ser considerado **concluído**. Marque conforme avança.
 > Um item que não se aplica deve ser **riscado com a justificativa**, nunca marcado por engano.
 >
-> Slug: `cubra-nove` · Criado em: 2026-11-12 · Motor: v1.4.0 (com o tema `'madeira'` e o "um dedo por vez")
+> Slug: `cubra-nove` · Criado em: 2026-11-12 · Motor: v1.4.1 (com o tema `'madeira'`, o "um dedo por vez" e o gancho `config.estrelas`)
 >
 > Marcado = **verificado**, por script ou olhando a captura. O que só um humano confere (ouvir,
 > jogar com criança, tablet de verdade) está aberto, com o motivo.
@@ -22,8 +22,8 @@
 - [x] **Regras educacionais conferidas** (`docs/REGRAS-EDUCACIONAIS.md`), uma a uma:
   - [x] RE-01 — todo texto da cena e do tutorial está em CAIXA ALTA (`textoEmCaixaAlta: true`)
   - [x] RE-02 — vitória = casas cobertas − erros, derrota = casas cobertas (`notaDaPartida`; conferido no AVA)
-  - [x] RE-03 — "N NÚMEROS" (`unidadePlacar`; captura `14-resultado-derrota`: "1 NÚMERO")
-  - [x] RE-04 — a cena **não** passa `estrelas`
+  - [x] RE-03 — a linha "N NÚMEROS" fica escondida (`mostrarPlacarTexto: false`, pedido do humano, 17/11/2026): a tela final mostra o título e as estrelas; `unidadePlacar` segue declarado
+  - [x] RE-04 — a cena **não** passa `estrelas`; a regra da fileira está no `config.estrelas` (vitória 5; derrota e empate no teto pela regra comum)
   - [x] RE-05 — a ajuda abre por cima da partida sem perdê-la (teste, item 8)
 
 ## 2. Assets
@@ -100,7 +100,8 @@
       gravada**; até lá, quem não lê depende de um adulto
 - [x] Som pode ser desligado (`SoundToggle` do motor)
 - [x] Nada pisca: os contornos são estáveis; o anel do acerto e o balanço do erro acontecem uma vez; o
-      dedinho faz um toque lento (1,4 s)
+      dedinho faz um toque lento (1,4 s); as casas marcadas pela ajuda pulsam devagar (1 vez a cada 1,2 s,
+      longe dos 3 por segundo da WCAG 2.3.1) e o contorno âmbar nunca some
 - [x] Um dedo por vez: a palma encostando não solta a peça (teste, item 9)
 
 ## 7. Validação
@@ -109,7 +110,12 @@
 - [x] `node tools/teste-regras-cubra-nove.mjs` passa (22)
 - [x] `node tools/verificar-independencia.mjs numerandus/cubra-nove` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/cubra-nove` **aprovado** (12/11: 56 requisições, todas locais; os 7 áudios carregam)
-- [x] Fluxo completo de telas percorrido, sem travar (`teste-jogabilidade-cubra-nove.mjs`, 60 verificações)
+- [x] Fluxo completo de telas percorrido, sem travar (`teste-jogabilidade-cubra-nove.mjs`, 62 verificações)
+- [x] Carga (`teste-carga-cubra-nove.mjs`, 57): 6 tamanhos de tela, maratona de 18 partidas (e a tela final de cada uma) conferida contra um
+      modelo independente das regras, rajadas, empate até o teto, pausa e ajuda em cada fase, troca de aba, vazamento
+- [x] Caos (`teste-caos-cubra-nove.mjs`, 47): tempo real com toques fora da vez (fases e erros auditados), vários
+      dedos e toque cancelado, redimensionar e girar no meio do arrasto, 150 s de toques aleatórios, memória em 12 partidas,
+      e os 3 erros (Médio: a vez passa e vence quem tem mais peças; Fácil: o jogo mostra e ela põe)
 - [x] **Vitória:** os números batem com o jogado
 - [x] **Derrota:** registra, com as casas cobertas
 - [x] **Replay sem recarregar:** 2 partidas geram exatamente 2 mensagens
@@ -117,12 +123,12 @@
 - [x] `tools/ava-teste.html`: a mensagem chega ao pai e passa em todas as regras
 - [ ] Testado em iframe pequeno, médio e grande — só o médio
 - [ ] Testado com **toque** real — só mouse e toque emulados; falta celular em pé e tablet real
-- [ ] Testado após trocar de aba e voltar
+- [x] Testado após trocar de aba e voltar (emulado: teste de carga, seção F, com uma peça no ar)
 
 ## 8. Entrega
 
 - [x] `README.md` do jogo atualizado
 - [ ] Este checklist com todos os itens fechados ou justificados — abertos acima, com motivo
-- [x] `node tools/build.mjs` rodado depois da última mudança no motor (1.4.0), em todos os jogos
-- [x] Versão do motor conferida (`engine/version.json` 1.4.0, igual à raiz)
+- [x] `node tools/build.mjs` rodado depois da última mudança no motor (1.4.1), em todos os jogos
+- [x] Versão do motor conferida (`engine/version.json` 1.4.1, igual à raiz)
 - [ ] Zip gerado e aberto uma última vez — não gerado (usar `tar -a -c -f x.zip .`)

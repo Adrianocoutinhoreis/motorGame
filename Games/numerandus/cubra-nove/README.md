@@ -30,9 +30,13 @@ rodadas extras.
   escondidas (Difícil).
 - **PRONTO** confere. Sobrou número, é 1 erro a cada toque: no 1º, a bolinha no monte com quantos faltam e
   a conta (ou o dado) que falta brilhando em âmbar; no 2º, o jogo **mostra**: o cubinho vai até cada casa
-  que falta e volta ao monte, e as casas ficam marcadas em âmbar para a criança levar a peça.
-- **Três erros na mesma vez** (casas erradas e PRONTOs cedo, em qualquer nível): **a vez passa** e ela
-  fica sem os números que faltavam, com o fantasma mostrando onde iriam. O jogo nunca cobre por ela.
+  que falta e volta ao monte, e as casas ficam marcadas em âmbar, pulsando devagar, para a criança levar a peça.
+- **Três erros na mesma vez** (casas erradas e PRONTOs cedo):
+  - **Médio e Difícil:** a vez passa e ela fica sem os números que faltavam, com o fantasma mostrando
+    onde iriam. As peças que já pôs ficam: no fim da rodada, vence quem tem mais casas cobertas.
+  - **Fácil:** a vez **não** passa. O jogo mostra onde as peças vão (casas marcadas em âmbar) e ela mesma
+    as leva até lá.
+  - Em nenhum nível o jogo cobre por ela.
 - Fim da vez limpa: "MUITO BEM!" / "ISSO AÍ!" / "MANDOU BEM!"; com erro ou dica: "CONSEGUIU!".
 - **O computador**: os cubinhos voam até a fileira dele, um por um. Na vez dele nada fica verde: a
   criança compara os dados com a fileira e confere. Se ele esqueceu, fica sem o número e o cubinho
@@ -56,15 +60,18 @@ node tools/testes.mjs                                     # lógica do motor (15
 node tools/teste-regras-cubra-nove.mjs                    # regras puras, jogada a jogada contra o vídeo, e simulação (22)
 node tools/verificar-independencia.mjs numerandus/cubra-nove
 node tools/teste-entrega-avulsa.mjs numerandus/cubra-nove
-node tools/teste-jogabilidade-cubra-nove.mjs              # gesto real (60 verificações), com o servidor na 8099
+node tools/teste-jogabilidade-cubra-nove.mjs              # gesto real (62 verificações), com o servidor na 8099
+node tools/teste-carga-cubra-nove.mjs [porta] [partidas]  # carga (57): 6 telas, maratona com modelo independente e a tela final de cada partida, rajadas, teto, pausas, aba, vazamento
+node tools/teste-caos-cubra-nove.mjs [porta] [segundos]   # caos (47): tempo real auditado, vários dedos, giro, macaco, memória, os 3 erros por nível (SO=IJ roda só I e J)
 ```
 
 `teste-jogabilidade-cubra-nove.mjs` só usa ponteiro (mouse e toque emulado; os ganchos `dadosDeTeste` e
 `esqueceDeTeste` só escolhem os próximos sorteios): menu → níveis → partida; os dados; o **arrasto** do
-monte até a casa; tocar na casa certa e na errada; os três degraus da ajuda; o elogio; o computador
-esquecendo e o fantasma; a pausa congelando o voo; a ajuda devolvendo a partida; **dois dedos** (a
-palma não solta a peça); as contas do Médio e do Difícil; e o AVA num iframe (vitória e derrota, os
-números batendo, sem duplicata). Último passe completo em 12/11/2026: jogabilidade 60, regras 22, motor 157.
+monte até a casa; tocar na casa certa e na errada; a ajuda em degraus (a dica e a demonstração); os três
+erros que passam a vez; o elogio; o computador esquecendo e o fantasma; a pausa congelando o voo; a ajuda
+devolvendo a partida; **dois dedos** (a palma não solta a peça); as contas do Médio e do Difícil; e o AVA
+num iframe (vitória e derrota, os números batendo, sem duplicata). Último passe completo em 18/11/2026:
+jogabilidade 62, carga 57, caos 47, regras 22, motor 160.
 
 ## Registro no AVA
 
@@ -81,8 +88,12 @@ números batendo, sem duplicata). Último passe completo em 12/11/2026: jogabili
 | `acertos` | vitória: casas cobertas − erros (mínimo 0); derrota: casas cobertas (RE-02) |
 | `erros` | cubinhos em casa que os dados não dão + PRONTO com número por cobrir (conferir mal não conta) |
 | `cobertasPorOrigem` | quantas casas a criança cobriu pelo dado, pela soma e pela diferença |
-| `demonstracoes` | vezes em que o jogo mostrou onde iam as peças (2º PRONTO cedo) |
-| `vezesPerdidas` / `numerosPerdidos` | vezes em que a vez passou pelos três erros, e quantos números ela perdeu nelas |
+| `demonstracoes` | vezes em que o jogo mostrou onde iam as peças (2º PRONTO cedo; no Fácil, também o 3º erro e cada PRONTO cedo depois) |
+| `vezesPerdidas` / `numerosPerdidos` | vezes em que a vez passou pelos três erros, e quantos números ela perdeu nelas (sempre 0 no Fácil) |
+
+**Tela final: o título ("MUITO BEM!" / "QUASE LÁ!") e as estrelas**, sem a linha "N NÚMEROS" (`mostrarPlacarTexto: false`). Estrelas (`config.estrelas`, motor 1.4.1): **vitória, 5 estrelas**; derrota e empate no teto, a
+regra comum do motor (um quinto da meta de 9 por estrela, sobre `acertos`). Só o desenho muda: a nota do AVA é
+a da tabela acima.
 
 Conferido no `ava-teste.html` em 12/11/2026: vitória no Fácil sem erro → `acertos` = casas cobertas (8),
 `erros: 0`; derrota no Médio → `acertos: 1` (só o 6), computador 8; o host valida as mensagens e ficar

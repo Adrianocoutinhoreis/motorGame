@@ -18,7 +18,7 @@ import { GridBoard } from '../engine/gameplay/GridBoard.js';
 import { ScoreSystem } from '../engine/gameplay/ScoreSystem.js';
 import { CraneController } from '../engine/gameplay/CraneController.js';
 import { PathSelector } from '../engine/gameplay/PathSelector.js';
-import { estrelasDoResultado } from '../engine/screens/ResultScreen.js';
+import { estrelasDoResultado, estrelasDaTela } from '../engine/screens/ResultScreen.js';
 import { Watchdog } from '../engine/core/Watchdog.js';
 import { Node } from '../engine/core/Node.js';
 import { PauseScreen } from '../engine/screens/PauseScreen.js';
@@ -707,6 +707,36 @@ grupo('estrelasDoResultado', () => {
   teste('nunca passa de zero para baixo nem de cinco para cima', () => {
     igual(nota(-5, 10), 0, 'pontuação negativa:');
     ok(nota(1000, 1) <= 5, 'teto da fileira');
+  });
+});
+
+// --------------------------------------- o gancho config.estrelas da tela
+grupo('estrelasDaTela (config.estrelas)', () => {
+  const r = (acertos, vitoria, extras = {}) => ({ acertos, totalPerguntas: 9, vitoria, extras });
+
+  teste('sem o gancho, é a regra comum (os outros jogos não mudam)', () => {
+    igual(estrelasDaTela(r(5, true), {}), estrelasDoResultado(r(5, true)), 'config sem estrelas:');
+    igual(estrelasDaTela(r(9, true), undefined), 5, 'sem config:');
+    igual(estrelasDaTela(r(4, false), { estrelas: 'cinco' }), 2, 'estrelas que não é função:');
+  });
+
+  teste('a regra do Cubra Nove: vitória 5; derrota e empate no teto pela regra comum', () => {
+    const cubra = { estrelas: (res, padrao) => (res.vitoria && !res.extras?.empateNoTeto ? 5 : padrao) };
+    igual(estrelasDaTela(r(0, true), cubra), 5, 'vitória com nota 0:');
+    igual(estrelasDaTela(r(4, false), cubra), 2, 'derrota com 4:');
+    igual(estrelasDaTela(r(1, true, { empateNoTeto: true }), cubra), 0, 'empate no teto 1 × 1:');
+  });
+
+  teste('gancho que falha, devolve lixo ou passa dos limites não quebra a tela', () => {
+    const erroOriginal = console.error;
+    console.error = () => {};
+    try {
+      igual(estrelasDaTela(r(4, false), { estrelas: () => { throw new Error('x'); } }), 2, 'gancho que lança:');
+    } finally { console.error = erroOriginal; }
+    igual(estrelasDaTela(r(4, false), { estrelas: () => NaN }), 2, 'NaN:');
+    igual(estrelasDaTela(r(4, false), { estrelas: () => 99 }), 5, 'acima do teto:');
+    igual(estrelasDaTela(r(4, false), { estrelas: () => -3 }), 0, 'abaixo de zero:');
+    igual(estrelasDaTela(r(4, false), { estrelas: () => 3.6 }), 4, 'arredonda:');
   });
 });
 

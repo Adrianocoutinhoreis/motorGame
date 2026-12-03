@@ -43,8 +43,26 @@ export default {
   /** Regra RE-01: todo texto exibido em CAIXA ALTA. */
   textoEmCaixaAlta: true,
 
-  /** A tela final diz "N NÚMEROS" (RE-03): a nota são as casas cobertas. */
+  /** A unidade da nota ("N NÚMEROS", RE-03). Fica para o caso de a linha voltar; hoje ela não aparece (abaixo). */
   unidadePlacar: { singular: 'número', plural: 'números' },
+
+  /**
+   * A tela final mostra o título e as estrelas, sem a linha "N NÚMEROS" (pedido do humano, 17/11/2026): com a
+   * vitória valendo 5 estrelas, a linha da nota (cobertas − erros) podia dizer "0 NÚMEROS" embaixo de
+   * cinco estrelas. A nota continua indo ao AVA em `acertos`.
+   */
+  mostrarPlacarTexto: false,
+
+  /**
+   * As estrelas da tela final (o gancho `config.estrelas` do motor 1.4.1). Aqui vence quem cobre MAIS casas,
+   * e a nota da vitória desconta os erros (RE-02): pela regra comum, uma vitória podia acender 0 estrelas
+   * e uma derrota 2. Por isso (pedido do humano, 17/11/2026):
+   *   vitória              5 estrelas;
+   *   derrota              a regra comum (as casas cobertas, um quinto da meta de 9 por estrela);
+   *   empate no teto       a regra comum (a criança leva o empate, mas não é uma vitória cheia).
+   * Só o desenho muda: a nota que vai ao AVA (`acertos`) continua a da RE-02.
+   */
+  estrelas: (resultado, padrao) => (resultado.vitoria && !resultado.extras?.empateNoTeto ? 5 : padrao),
 
   // ----------------------------------------------------------------- níveis
   /**
@@ -52,12 +70,15 @@ export default {
    *   `diferenca`  cobre também a diferença (o maior menos o menor). O Fácil fica só com dados e soma.
    *   `contas`     'prontas' (as contas com o resultado e o que já está coberto), 'escondidas' ("5 + 4 = ?",
    *                o resultado aparece quando a criança cobre) ou 'nenhuma' (só os dados, como na mesa).
+   *   `passaVez`   com 3 erros na vez (`regras.errosParaPassar`), a vez passa e os números que faltavam se perdem
+   *                (Médio, Difícil). No Fácil (`false`) a vez NÃO passa: o jogo mostra onde as peças vão e a criança
+   *                leva cada uma até a casa marcada (pedido do humano, 17/11/2026).
    * `amostra` cabe numa linha da faixa colorida do cartão: ~14 letras no máximo.
    */
   niveis: [
-    { id: 1, nome: 'Fácil', descricao: 'Dados e soma', amostra: 'Contas prontas', cor: '#16A34A', meta: 9, vidas: 0, diferenca: false, contas: 'prontas' },
-    { id: 2, nome: 'Médio', descricao: 'Soma e diferença', amostra: '5 + 4 = ?', cor: '#F59E0B', meta: 9, vidas: 0, diferenca: true, contas: 'escondidas' },
-    { id: 3, nome: 'Difícil', descricao: 'Só os dados', amostra: 'Como na mesa', cor: '#DC2626', meta: 9, vidas: 0, diferenca: true, contas: 'nenhuma' },
+    { id: 1, nome: 'Fácil', descricao: 'Dados e soma', amostra: 'Contas prontas', cor: '#16A34A', meta: 9, vidas: 0, diferenca: false, contas: 'prontas', passaVez: false },
+    { id: 2, nome: 'Médio', descricao: 'Soma e diferença', amostra: '5 + 4 = ?', cor: '#F59E0B', meta: 9, vidas: 0, diferenca: true, contas: 'escondidas', passaVez: true },
+    { id: 3, nome: 'Difícil', descricao: 'Só os dados', amostra: 'Como na mesa', cor: '#DC2626', meta: 9, vidas: 0, diferenca: true, contas: 'nenhuma', passaVez: true },
   ],
 
   /**
@@ -70,6 +91,7 @@ export default {
    *   vooMs              quanto o cubinho leva do monte até a casa
    *   demonstraMs        2º degrau da ajuda: quanto o cubinho fica na casa certa antes de voltar ao monte
    *   errosParaPassar    erros na mesma vez (casa errada ou PRONTO cedo) que fazem a vez passar, sem os números que faltavam
+   *                      (nos níveis com `passaVez`; no Fácil, o 3º erro leva à demonstração)
    */
   regras: { rodadas: 3, maxExtras: 5, computadorEsquece: 0.25, rolarMs: 900, cpuEsperaMs: 900, vooMs: 550, demonstraMs: 800, errosParaPassar: 3 },
 

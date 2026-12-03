@@ -173,6 +173,36 @@ export function estrelasDoResultado(resultado) {
 }
 
 /**
+ * As estrelas que a tela acende: a regra comum (`estrelasDoResultado`), a menos que o jogo declare a dele
+ * em `config.estrelas(resultado, padrao)`.
+ *
+ * O gancho existe para jogos em que a regra comum não combina com o desfecho. No Cubra Nove vence quem
+ * cobre MAIS casas, não quem completa a meta, e a nota da vitória ainda desconta os erros (RE-02): uma
+ * vitória podia acender 0 estrelas enquanto uma derrota acendia 2. Lá, vitória dá 5 (pedido do humano,
+ * 17/11/2026). A NOTA do AVA não muda: o gancho só decide o desenho da fileira.
+ *
+ * Sem o gancho (todos os outros jogos), nada muda. Um gancho que falhe ou devolva algo que não é número
+ * cai na regra comum; o valor é arredondado e preso entre 0 e `Estrelas.TOTAL`.
+ *
+ * @param {object} resultado o payload do AVA
+ * @param {object} [config] a configuração do jogo
+ * @returns {number} 0 a `Estrelas.TOTAL`
+ */
+export function estrelasDaTela(resultado, config) {
+  const padrao = estrelasDoResultado(resultado);
+  if (typeof config?.estrelas !== 'function') return padrao;
+  let n;
+  try {
+    n = Number(config.estrelas(resultado ?? {}, padrao));
+  } catch (err) {
+    console.error('[motor] config.estrelas falhou; a tela usa a regra comum:', err);
+    return padrao;
+  }
+  if (!Number.isFinite(n)) return padrao;
+  return Math.max(0, Math.min(Estrelas.TOTAL, Math.round(n)));
+}
+
+/**
  * ResultScreen — fim de partida: vitória ou derrota.
  *
  * É o ponto ÚNICO de registro no AVA. O `Game` dispara o `AvaBridge` ao entrar
@@ -343,7 +373,8 @@ export class ResultScreen extends Scene {
     // progresso na unidade ("2 pontos"), e porque o desenho anterior era mais
     // severo — zerava abaixo de 30%.
     const pontos = Number(resultado.acertos) || 0;
-    const estrelasCheias = estrelasDoResultado(resultado);
+    // Um jogo pode declarar a própria regra em `config.estrelas` (ver `estrelasDaTela`).
+    const estrelasCheias = estrelasDaTela(resultado, config);
 
     const estrelasNode = new Estrelas(estrelasCheias, {
       total: Estrelas.TOTAL,
