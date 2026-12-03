@@ -1,0 +1,127 @@
+# Dominó das Frações — especificação
+
+Jogo da coleção **Numerandus** (`Games/numerandus/domino-das-fracoes/`), slug `domino-das-fracoes`.
+Frações para o **5º e o 6º ano**: a mesma fração em número e em desenho, frações equivalentes e comparação.
+
+Regras, layout e retorno foram decididos num protótipo jogável antes do código (artifact "Dominó das Frações",
+03/12/2026), uma parte por vez, com o retorno do humano a cada uma. Mobile primeiro, em paisagem.
+
+---
+
+## 1. A referência
+
+**O vídeo** `Desktop\Nova pasta\WhatsApp Video 2026-11-22 at 23.10.44 (1).mp4` (1 min 22 s, 474×850, narrado): um
+dominó de 28 pedras sobre uma mesa cinza, com uma caixa de madeira escrita "Dominó". Não há projeto Remotion.
+
+**Transcrição** (Whisper, conferida contra os quadros do vídeo; acentos restaurados):
+
+> Que legal, aqui eu vou brincar de dominó. Só que esse dominó segue todas as regras normais, com tudo; é o
+> dominó diferente, é o dominó da fração, ok? Pode jogar até quatro jogadores, pode jogar só dois, pode jogar cada
+> um com sete pedras, pode jogar com sete pedras e deixar o restante para compra. As regras são exatamente as
+> mesmas. Eu vou tirar essas pedras aqui para ficar só dois jogadores, pro vídeo ser bem rapidinho. Eu vou sair,
+> vou colocar aqui essa pedra para sair. É a vez do outro jogador: ele tem que jogar aqui um sexto, ou tem que
+> jogar aqui três quartos. Quando eu pego aqui, deixa eu ver se ele tem um sexto ou três quartos… Achei, ele tem a
+> pedrinha um sexto, então encaixou bem aqui. E assim o outro joga, tentando encaixar aqui e aqui, vai jogando até
+> que o último termina suas pedras e bate o jogo, como o dominó tradicional. Só que aqui eu vou brincar e vou
+> aprender com frações jogando dominó.
+
+**A foto das pedras** (03/12/2026): cada pedra tem UMA metade com o número (numerador sobre denominador) e UMA
+com o desenho. O desenho depende do denominador: metades, terços e quartos em círculo; quintos em pentágono;
+sextos em hexágono. A foto também tem pedras de inteiro ("1/1", "2/2"), que ainda não entraram nos níveis.
+
+## 2. O jogo
+
+A criança joga contra o computador (no vídeo, de 2 a 4 jogadores). Cada pedra junta dois valores; encaixa a
+pedra que tem uma metade com o valor da ponta.
+
+- **Partida de 3 rodadas** (decisão do humano no protótipo, com base no modo "Bloquear" do paciencia.co). Em cada
+  rodada as 28 pedras são embaralhadas e **distribuídas uma a uma** (uma animação: saem de um monte e voam
+  alternando entre as mãos; as da criança viram de face para cima ao chegar). 7 para cada um; as outras 14 ficam
+  fora da rodada.
+- **Sem compra do monte** (decisão do humano): quem não tem pedra que sirva toca em **PASSAR**. PASSAR só acende
+  quando nenhuma pedra serve.
+- **Fim da rodada**: quando alguém **bate** (esvazia a mão) ou quando **tranca** (os dois passam seguidos). Vence a
+  rodada quem tiver **menos pedras na mão** (quem bateu tem zero). Pedras iguais: a rodada é empate.
+- **Fim da partida**: vence quem levar mais rodadas. Empatado depois das 3, até 2 **rodadas extras**; empatado nelas,
+  a partida empata e fica com a criança (como na Roleta, "empatado no teto, a criança leva").
+- **Estrelas** no alto à esquerda, uma por rodada: dourada = da criança, azul = do computador, cinza = empate,
+  contorno = em jogo, apagada = a que vem.
+- **Quem começa** a rodada: no **Fácil**, a criança, sempre. No **Médio** e no **Difícil**, quem tem a **carroça de
+  maior valor** (carroça = pedra com os dois lados de mesmo valor); se só um tem carroça, ele; se ninguém tem, a
+  maior fração da mão. Um quadro mostra as duas pedras lado a lado e a frase da comparação ("7/8 é maior que 3/8:
+  você começa") — um momento curto de comparar frações. O computador abre a rodada com essa pedra; a criança, com
+  a pedra que quiser.
+
+## 3. A mesa
+
+Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum):
+
+- A primeira pedra fica no meio, deitada; as outras **encostam metade com metade**.
+- **A criança escolhe a direção** em cada ponta: a ponta mostra até três **espaços** (reto, e virar para um lado ou
+  para o outro), com a seta da direção. Reto tracejado; curva pontilhada. Na curva, a pedra encosta no **lado** da
+  última metade.
+- Só aparecem os espaços em que a pedra **cabe** (sem passar do limite da mesa nem montar em outra). Quando um
+  espaço de uma ponta cai em cima de um espaço da outra, fica só um (o reto ganha da curva). Uma ponta sem espaço
+  fica fechada.
+- **Toda pedra ocupa exatamente o espaço mostrado**: a carroça NÃO entra atravessada (pedido do humano: atravessada,
+  ela sobrava meia pedra para fora do espaço numa curva).
+- **A pedra encaixa sozinha na direção do espaço** (pedido do humano): sem botão de girar. Ela só encaixa se estiver
+  correta, isto é, se tiver uma metade com o valor da ponta; aí essa metade encosta na ponta.
+- **Enquadramento automático**: as pedras começam grandes (meia pedra = 1/5 da altura da mesa) e só encolhem quando a
+  fila cresce, numa transição suave. O topo da mesa fica reservado para a etiqueta de retorno.
+- **Câmera** (pedido do humano): no computador, a roda do mouse amplia no ponto do cursor, os botões − e + ampliam,
+  e arrastar o fundo da mesa move; no celular, pinça com dois dedos e um dedo no fundo da mesa move. O botão ⤢ volta
+  ao enquadramento automático. Os gestos vêm direto dos eventos do canvas (o Input do motor é de um dedo por vez); o
+  arrasto de pedra continua no Input do motor.
+
+## 4. A jogada da criança
+
+- **Arrastar** a pedra da mão até um espaço. Durante o arraste, o espaço sob a pedra fica verde e a pedra aparece
+  nele como vai ficar (contorno verde se serve, vermelho se não).
+- **Tocar** numa pedra a escolhe (ela sobe); tocar num espaço a põe ali. É a alternativa ao arrasto.
+- **Erro** = soltar uma pedra num espaço de uma ponta cujo valor ela não tem: a pedra volta tremendo, a ponta fica
+  com contorno vermelho por um instante e a etiqueta diz o valor da ponta ("A ponta vale 3/4 e essa pedra não tem
+  esse valor"; no Médio e no Difícil, "Lembre: 1/2, 2/4 e 3/6 valem o mesmo"). Soltar fora dos espaços não é erro.
+- **Fácil**: depois de 2 erros seguidos, as pedras que servem **sobem** na mão (sem cor).
+- **Difícil**: 30 s por vez, numa barra no ALTO da mesa (pedido do humano). Acabou o tempo, a vez passa (conta como
+  passar).
+
+Retirados a pedido do humano no protótipo: o contorno amarelo pulsando nas pontas; o contorno verde no encaixe que
+acabou de acontecer; o giro manual da pedra (90° e meia-volta).
+
+## 5. O computador
+
+Joga uma pedra que serve, sem estratégia: segue reto quando dá; senão, vira para um lado que caiba. Não compra;
+sem pedra que sirva, passa. Nunca erra. A mão dele fica no alto, virada (só o número de pedras aparece). A pedra
+dele voa da mão até o espaço e vira de face no meio do voo.
+
+## 6. Os níveis
+
+| Nível | Valores | Como encaixa | Ajuda e tempo | Quem começa |
+|---|---|---|---|---|
+| Fácil | 1/6 · 1/4 · 1/3 · 1/2 · 2/3 · 3/4 · 5/6, uma cor por valor | mesmo valor (o desenho de 3/4 com o número 3/4) | 2 erros seguidos: as que servem sobem | a criança |
+| Médio | os mesmos, em formas equivalentes (2/4, 3/6, 2/6, 4/6), tudo vermelho | por equivalência | nenhuma | a maior carroça |
+| Difícil | oitavos: 1/8 · 1/4 · 3/8 · 1/2 · 5/8 · 3/4 · 7/8, com 2/8, 4/8, 6/8 (e 2/4, 3/6) | por equivalência | nenhuma; 30 s por vez | a maior carroça |
+
+Cores do Fácil, em matizes bem distantes (o 3/4 verde-azulado parecia o azul do 1/4, retorno do humano): 1/6
+vermelho, 1/4 azul, 1/3 verde, 1/2 laranja, 2/3 roxo, 3/4 marrom, 5/6 rosa.
+
+## 7. A nota e o AVA
+
+**Acerto** = pedra encaixada. **Erro** = pedra solta num espaço de uma ponta que ela não serve. **Meta** = 7 pedras por
+rodada combinada (21). Nota (RE-02): vitória = pedras − erros; derrota = pedras (no teto da meta).
+
+`extras`: `rodadasCrianca`, `rodadasComputador`, `rodadasEmpatadas`, `rodadas`, `rodadasExtras`, `empateNoTeto`,
+`pedrasEncaixadas`, `errosDeValor`, `passes`, `temposEsgotados`, `dicas`, `computadorComecou`, `usouCamera`,
+`tempoPorVez`.
+
+## 8. Em aberto
+
+- **Narração**: existem só "sua vez", "vez do computador" e "muito bem" (da coleção). Faltam o tutorial
+  (`tutorialTela1` a `5`) e as falas de rodada e de retorno.
+- **Empates de rodada**: na simulação do protótipo, 27% das rodadas empataram em pedras. Uma saída seria desempatar
+  pela soma das frações que sobraram (mais difícil); por enquanto, empate.
+- **Pedras de inteiro** da foto ("1/1", "2/2"): fora dos níveis.
+- **Pergunta no começo da rodada**: o quadro de quem começa poderia perguntar "qual carroça vale mais?" antes de
+  mostrar a resposta. Não decidido.
+- **Celular de verdade**: a pinça e o arraste com o dedo não foram testados num aparelho.

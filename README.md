@@ -73,6 +73,7 @@ Especificação por jogo (mecânica e layout, com o porquê de cada número):
 | [`docs/REGRAS-CORRIDA-MALUCA.md`](docs/REGRAS-CORRIDA-MALUCA.md) | Corrida Maluca (Numerandus) — a trilha, as cartas, a casa verde, a conferência, contrato |
 | [`docs/REGRAS-CUBRA-NOVE.md`](docs/REGRAS-CUBRA-NOVE.md) | Cubra Nove (Numerandus) — dados, soma e diferença, a ajuda em degraus, o computador que esquece, contrato |
 | [`docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md`](docs/REGRAS-ROLETA-DA-MULTIPLICACAO.md) | Roleta da Multiplicação (Numerandus, 5º e 6º ano) — os dois anéis, as fichas falsas, a ajuda, o relógio do Difícil, contrato |
+| [`docs/REGRAS-DOMINO-DAS-FRACOES.md`](docs/REGRAS-DOMINO-DAS-FRACOES.md) | Dominó das Frações (Numerandus, 5º e 6º ano) — o conjunto, a mesa com a direção escolhida, quem começa, as rodadas, contrato |
 
 ---
 
@@ -96,6 +97,7 @@ Coleção **Numerandus** (`Games/numerandus/`) — ver [`docs/METODO-JOGOS-NUMER
 | [Corrida Espacial](Games/numerandus/corrida-espacial/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-espacial/README.md#pendências-conhecidas) |
 | [Corrida Maluca](Games/numerandus/corrida-maluca/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/corrida-maluca/README.md#pendências-conhecidas) |
 | [Cubra Nove](Games/numerandus/cubra-nove/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/cubra-nove/README.md#pendências-conhecidas) |
+| [Dominó das Frações](Games/numerandus/domino-das-fracoes/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/domino-das-fracoes/README.md#pendências-conhecidas) |
 | [Encaixe Certo](Games/numerandus/encaixe-certo/) | — | ✅ jogável, [pendências declaradas](Games/numerandus/encaixe-certo/README.md#pendências-conhecidas) |
 | [Jogo da Memória](Games/numerandus/jogo-da-memoria/) | — | 🚧 jogável, [pendências declaradas](Games/numerandus/jogo-da-memoria/README.md#pendências-conhecidas) |
 | [Jogo da Ordenação](Games/numerandus/jogo-da-ordenacao/) | — | ✅ jogável |
