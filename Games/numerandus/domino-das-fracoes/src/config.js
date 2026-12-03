@@ -223,9 +223,11 @@ function desenharPassoEspaco(ctx, l, a, t) {
   const d = 5;
   const tc = ciclo(t, d);
   fundo(ctx, l, a, tc, d);
-  const u = Math.min(a * 0.2, 54);
+  // Medido pela altura da área: o espaço de cima e o de baixo vão 2,5 meias pedras acima e abaixo do centro
+  // (u = 16% da altura deixa 10% de margem em cima e embaixo); antes eles saíam do quadro.
+  const u = Math.min(a * 0.16, 46);
   const cx = l * 0.42;
-  const cy = a * 0.42;
+  const cy = a * 0.5;
   // a fila: duas pedras deitadas terminando na ponta 2/3
   desenharPedra(ctx, cx - u * 4, cy - u / 2, u * 2, u * 1.04, H(0, 1, 6, 'desenho'), H(3, 1, 2, 'num'), { porValor: true });
   desenharPedra(ctx, cx - u * 2, cy - u / 2, u * 2, u * 1.04, H(3, 1, 2, 'desenho'), H(4, 2, 3, 'num'), { porValor: true });
@@ -236,8 +238,8 @@ function desenharPassoEspaco(ctx, l, a, t) {
   if (!chegou) desenharEspaco(ctx, cx - u, cy + u / 2, u, u * 2, 'S', { reto: false, mira });
   // a pedra da mão (em pé, embaixo à direita) indo até o espaço de baixo
   const k = suave(trecho(tc, 1.0, 2.8));
-  const xIni = l * 0.8;
-  const yIni = a * 0.58;
+  const xIni = l * 0.74;
+  const yIni = cy - u;
   const xFim = cx - u;
   const yFim = cy + u / 2;
   if (chegou) {
@@ -246,9 +248,10 @@ function desenharPassoEspaco(ctx, l, a, t) {
     const x = xIni + (xFim - xIni) * k;
     const y = yIni + (yFim - yIni) * k;
     desenharPedra(ctx, x, y, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
-    if (tc > 0.6) desenharDedo(ctx, x + u * 0.5, y + u * 1.1, a * 0.22, suave(trecho(tc, 0.6, 0.9)), APONTA.cima);
+    // o dedinho à direita da pedra, apontando para ela (a mão fica no espaço livre, dentro do quadro)
+    if (tc > 0.6) desenharDedo(ctx, x + u + 6, y + u, Math.min(a * 0.2, u * 1.4), suave(trecho(tc, 0.6, 0.9)), APONTA.esquerda);
   }
-  escrever(ctx, chegou ? 'ELA VIROU SOZINHA!' : 'ESCOLHA O ESPAÇO', l * 0.8, a * 0.2, Math.round(a * 0.075), chegou ? CORES.serve : CORES.tinta);
+  escrever(ctx, chegou ? 'ELA VIROU SOZINHA!' : 'ESCOLHA O ESPAÇO', l * 0.8, a * 0.16, Math.round(a * 0.075), chegou ? CORES.serve : CORES.tinta);
 }
 
 /** Passo 4 — nenhuma pedra serve na ponta 5/6: o dedinho toca PASSAR (ciclo de 4,4 s). */
