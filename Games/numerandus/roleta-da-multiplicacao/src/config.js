@@ -92,8 +92,8 @@ export default {
   // --------------------------------------------------------------- tutorial
   /**
    * 6 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida (regra RE-05). O motor fala
-   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..6` (ainda não gravados: sem o arquivo,
-   * o passo fica em silêncio e o console avisa).
+   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..6`. Gravados os passos 2 a 6 (03/12/2026,
+   * ver `assets` abaixo); falta o 1: sem o arquivo, esse passo fica em silêncio e o console avisa.
    */
   tutorial: [
     {
@@ -137,9 +137,9 @@ export default {
   // ------------------------------------------------------------------ áudio
   /**
    * Reaproveitados da coleção (os mesmos arquivos do Cubra Nove, fichas em assets/audio-transcricao/): os
-   * efeitos e as falas "muito bem", "sua vez" e "vez do computador". O resto (rodada, elogios, ajuda,
-   * conferência, tempo e tutorial) ainda não foi gravado: a cena já pede cada id definitivo (lista no
-   * README) e, sem o arquivo, fica muda nesse ponto.
+   * efeitos e as falas "muito bem", "sua vez" e "vez do computador"; e a narração do tutorial (passos 2 a 6,
+   * própria do jogo). O resto (rodada, elogios, ajuda e conferência) ainda não foi gravado: a cena já pede cada
+   * id definitivo (lista no README) e, sem o arquivo, fica muda nesse ponto.
    */
   assets: [
     { id: 'acertoSOS', src: './assets/audio/acertoSOS.wav' },
@@ -150,6 +150,14 @@ export default {
     { id: 'muitoBem', src: './assets/audio/falas/muitoBem.wav' },
     { id: 'suaVez', src: './assets/audio/falas/suaVez.wav' },
     { id: 'vezDoComputador', src: './assets/audio/falas/vezDoComputador.wav' },
+    // A narração do tutorial (gravada em 03/12/2026). ATENÇÃO: os nomes dos arquivos NÃO seguem os passos
+    // (tutorial-01 é o passo 2, 02 o 3, 03 o 4, 04 o 5 e 06 o 6); o vínculo é pelo CONTEÚDO de cada um. Falta a
+    // do passo 1 ("A roleta gira"): sem o arquivo, esse passo fica em silêncio e o console avisa.
+    { id: 'tutorialTela2', src: './assets/audio/tutorial/tutorial-01.wav' },
+    { id: 'tutorialTela3', src: './assets/audio/tutorial/tutorial-02.wav' },
+    { id: 'tutorialTela4', src: './assets/audio/tutorial/tutorial-03.wav' },
+    { id: 'tutorialTela5', src: './assets/audio/tutorial/tutorial-04.wav' },
+    { id: 'tutorialTela6', src: './assets/audio/tutorial/tutorial-06.wav' },
   ],
 
   /** Sem mascote: a roleta e as fichas são os personagens. */

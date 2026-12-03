@@ -188,8 +188,7 @@ intervenções diferentes.
   troca 0,01 s depois de a roleta começar a andar, como na partida (`vistaDoPassoSetas`, testada quadro a quadro);
   3 escolha uma conta; 4 arraste a ficha certa; 5 confira o computador;
   6 quem juntar mais fichas vence ("... **As estrelas mostram a rodada**", com as duas estrelas no canto, a 2ª
-  acendendo no meio do passo). As falas foram renumeradas (`tutorialTela1` a `tutorialTela6`; nenhuma estava
-  gravada ainda). A seta do tutorial usa a mesma função de desenho da partida (`desenharSetaCurva`), só um pouco
+  acendendo no meio do passo). As falas foram renumeradas (`tutorialTela1` a `tutorialTela6`) antes de existirem as gravações. A seta do tutorial usa a mesma função de desenho da partida (`desenharSetaCurva`), só um pouco
   maior em proporção para se ver na miniatura.
 - **O retorno na própria roleta** (revisão do feedback, 01/12/2026: o retorno ficava todo no painel, mas o olho
   da criança está na roleta). Como no Cubra Nove, nada pisca; tudo acontece uma vez e some em 0,9 s:
@@ -258,7 +257,9 @@ intervenções diferentes.
 
 ## 10. Em aberto
 
-- **Narração:** só "sua vez", "vez do computador" e "muito bem" existem (lista no README do jogo).
+- **Narração:** existem "sua vez", "vez do computador", "muito bem" e a do **tutorial, passos 2 a 6** (gravada
+  em 03/12/2026; os arquivos `tutorial-01..04` e `06` NÃO seguem a numeração dos passos, o vínculo é pelo
+  conteúdo). Falta a do **passo 1** do tutorial e as da partida (lista no README do jogo).
 - **Bandeja misturada no Difícil:** as fichas de várias casas juntas, como o monte do vídeo. Não testada.
 - **Pegar o erro do computador valer ficha:** hoje a ficha errada só sai.
 - **Os 60 s do Difícil:** um ponto de partida; medir com alunos.
