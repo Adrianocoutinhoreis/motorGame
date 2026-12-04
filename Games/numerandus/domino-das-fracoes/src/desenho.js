@@ -278,6 +278,42 @@ export function desenharEstrela(ctx, cx, cy, r, estado) {
   ctx.restore();
 }
 
+/**
+ * O ícone de girar a pedra (a opção que aparece só na peça escolhida, no giro manual): um círculo
+ * claro com uma seta curva. Desenhado por cima da pedra, no canto de cima.
+ */
+export function desenharGirar(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(27, 36, 32, 0.35)';
+  ctx.lineWidth = Math.max(1, r * 0.1);
+  ctx.stroke();
+  ctx.strokeStyle = CORES.numero;
+  ctx.lineWidth = Math.max(2, r * 0.18);
+  ctx.lineCap = 'round';
+  const a0 = -Math.PI * 0.85;
+  const a1 = Math.PI * 0.55;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r * 0.58, a0, a1);
+  ctx.stroke();
+  // a ponta da seta, na direção do arco
+  const px = cx + r * 0.58 * Math.cos(a1);
+  const py = cy + r * 0.58 * Math.sin(a1);
+  const tang = a1 + Math.PI / 2;
+  const p = r * 0.32;
+  ctx.beginPath();
+  ctx.moveTo(px + p * Math.cos(tang), py + p * Math.sin(tang));
+  ctx.lineTo(px + p * Math.cos(tang + 2.5), py + p * Math.sin(tang + 2.5));
+  ctx.lineTo(px + p * Math.cos(tang - 2.5), py + p * Math.sin(tang - 2.5));
+  ctx.closePath();
+  ctx.fillStyle = CORES.numero;
+  ctx.fill();
+  ctx.restore();
+}
+
 // ------------------------------------------------------------- o gesto do toque
 
 /** Para onde o dedinho aponta (o giro em torno da ponta): a mão fica do lado OPOSTO. */

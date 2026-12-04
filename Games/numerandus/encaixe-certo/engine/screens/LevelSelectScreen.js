@@ -93,13 +93,24 @@ class NivelCard extends Node {
     ctx.textBaseline = 'middle';
     ctx.fillText(String(this.nivel.id ?? this.indice + 1), cx, cy + 2);
 
-    // Amostra do conteúdo (ex.: "1 2 3 4 5", "A E I O U") — mostra o conteúdo de forma clara
+    // Amostra do conteúdo (ex.: "1 2 3 4 5", "A E I O U") — mostra o conteúdo de forma clara.
+    // A fonte encolhe quando a amostra passa da largura útil do cartão: textos longos
+    // ("UMA COR POR VALOR") saíam pelas bordas em telas de PC.
     if (this.nivel.amostra) {
+      const amostra = aplicarCaixa(this.nivel.amostra);
+      const margem = 24;
+      const larguraUtil = l - margem * 2;
+      let tamanho = tipografia.corpo;
+      ctx.font = `${tipografia.pesoForte} ${tamanho}px ${tipografia.familia}`;
+      const medido = ctx.measureText(amostra).width;
+      if (medido > larguraUtil) {
+        tamanho = Math.max(14, Math.floor((tamanho * larguraUtil) / medido));
+        ctx.font = `${tipografia.pesoForte} ${tamanho}px ${tipografia.familia}`;
+      }
       ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.font = `${tipografia.pesoForte} ${tipografia.corpo}px ${tipografia.familia}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(aplicarCaixa(this.nivel.amostra), cx, a * 0.44);
+      ctx.fillText(amostra, cx, a * 0.44);
     }
 
     // Nome do nível. Sem descricao, o cartão sobra vazio da faixa colorida

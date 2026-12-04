@@ -15,7 +15,7 @@
  * Especificação: docs/REGRAS-DOMINO-DAS-FRACOES.md. Regras, layout e retorno conferidos antes num protótipo
  * jogável (artifact "Dominó das Frações", 03/12/2026), mobile primeiro, em paisagem.
  */
-import { CORES, escrever, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela, desenharDedo, APONTA } from './desenho.js';
+import { CORES, escrever, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela, desenharDedo, desenharGirar, APONTA } from './desenho.js';
 
 export default {
   // ------------------------------------------------------------- identidade
@@ -56,12 +56,14 @@ export default {
    *   `dicaApos`  depois de tantos erros seguidos, as pedras que servem se levantam na mão (0 = nunca)
    *   `comecaPorComparacao`  quem começa a rodada é a carroça de maior valor (no Fácil, a criança sempre)
    *   `tempo`     segundos por vez (0 = sem relógio). Só o Difícil; ao acabar, a vez passa (como PASSAR)
+   *   `girarManual`  a criança vira a peça (toque de novo na peça escolhida) em vez de o jogo orientar sozinho.
+   *               Aprovado no Fácil (04/12/2026) e estendido aos três níveis.
    * `meta`: as pedras que a criança tem para pôr (7 por rodada × 3), a base da nota (RE-02).
    */
   niveis: [
-    { id: 1, nome: 'Fácil', descricao: 'Mesmo valor', amostra: 'Uma cor por valor', cor: '#16A34A', meta: 21, vidas: 0, conjunto: 'facil', porValor: true, dicaApos: 2, comecaPorComparacao: false, tempo: 0 },
-    { id: 2, nome: 'Médio', descricao: 'Equivalentes', amostra: '1/2 = 2/4', cor: '#F59E0B', meta: 21, vidas: 0, conjunto: 'medio', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 0 },
-    { id: 3, nome: 'Difícil', descricao: 'Oitavos e relógio', amostra: '30 s por vez', cor: '#DC2626', meta: 21, vidas: 0, conjunto: 'dificil', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 30 },
+    { id: 1, nome: 'Fácil', descricao: 'Mesmo valor', amostra: 'Uma cor por valor', cor: '#16A34A', meta: 21, vidas: 0, conjunto: 'facil', porValor: true, dicaApos: 2, comecaPorComparacao: false, tempo: 0, girarManual: true },
+    { id: 2, nome: 'Médio', descricao: 'Equivalentes', amostra: '1/2 = 2/4', cor: '#F59E0B', meta: 21, vidas: 0, conjunto: 'medio', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 0, girarManual: true },
+    { id: 3, nome: 'Difícil', descricao: 'Oitavos e relógio', amostra: '30 s por vez', cor: '#DC2626', meta: 21, vidas: 0, conjunto: 'dificil', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 30, girarManual: true },
   ],
 
   /**
@@ -95,7 +97,7 @@ export default {
     {
       titulo: 'Escolha o espaço',
       fala: 'tutorialTela3',
-      texto: 'Arraste a pedra até um espaço da ponta: reto, para cima ou para baixo. Ela vira sozinha.',
+      texto: 'Toque na pedra para escolher e de novo para virar. Arraste até um espaço da ponta: reto, para cima ou para baixo.',
       desenho: (ctx, l, a, t) => desenharPassoEspaco(ctx, l, a, t),
     },
     {
@@ -228,9 +230,9 @@ function desenharPassoEspaco(ctx, l, a, t) {
   const u = Math.min(a * 0.16, 46);
   const cx = l * 0.42;
   const cy = a * 0.5;
-  // a fila: duas pedras deitadas terminando na ponta 2/3
+  // a fila: duas pedras deitadas terminando na ponta 1/4
   desenharPedra(ctx, cx - u * 4, cy - u / 2, u * 2, u * 1.04, H(0, 1, 6, 'desenho'), H(3, 1, 2, 'num'), { porValor: true });
-  desenharPedra(ctx, cx - u * 2, cy - u / 2, u * 2, u * 1.04, H(3, 1, 2, 'desenho'), H(4, 2, 3, 'num'), { porValor: true });
+  desenharPedra(ctx, cx - u * 2, cy - u / 2, u * 2, u * 1.04, H(3, 1, 2, 'desenho'), H(1, 1, 4, 'num'), { porValor: true });
   const chegou = tc > 3.0;
   const mira = tc > 2.2 && !chegou;
   desenharEspaco(ctx, cx, cy - u / 2, u * 2, u, 'E', { reto: true });
@@ -243,15 +245,23 @@ function desenharPassoEspaco(ctx, l, a, t) {
   const xFim = cx - u;
   const yFim = cy + u / 2;
   if (chegou) {
-    desenharPedra(ctx, xFim, yFim, u, u * 2.04, H(4, 2, 3, 'desenho'), H(1, 1, 4, 'num'), { porValor: true });
+    desenharPedra(ctx, xFim, yFim, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true });
   } else {
     const x = xIni + (xFim - xIni) * k;
     const y = yIni + (yFim - yIni) * k;
     desenharPedra(ctx, x, y, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
     // o dedinho à direita da pedra, apontando para ela (a mão fica no espaço livre, dentro do quadro)
     if (tc > 0.6) desenharDedo(ctx, x + u + 6, y + u, Math.min(a * 0.2, u * 1.4), suave(trecho(tc, 0.6, 0.9)), APONTA.esquerda);
+    // O selo de girar, o mesmo da peça escolhida na partida: ensina o toque que vira a pedra.
+    if (tc < 1.0) {
+      ctx.save();
+      ctx.globalAlpha *= suave(trecho(tc, 0.3, 0.6));
+      desenharGirar(ctx, x + u - 7, y + 7, Math.min(13, Math.max(9, u * 0.24)));
+      ctx.restore();
+    }
   }
-  escrever(ctx, chegou ? 'ELA VIROU SOZINHA!' : 'ESCOLHA O ESPAÇO', l * 0.8, a * 0.16, Math.round(a * 0.075), chegou ? CORES.serve : CORES.tinta);
+  const legenda = chegou ? 'ENCAIXOU!' : tc < 1.0 ? 'VIRE A PEÇA SE PRECISAR' : 'ESCOLHA O ESPAÇO';
+  escrever(ctx, legenda, l * 0.8, a * 0.16, Math.round(a * 0.075), chegou ? CORES.serve : CORES.tinta);
 }
 
 /** Passo 4 — nenhuma pedra serve na ponta 5/6: o dedinho toca PASSAR (ciclo de 4,4 s). */

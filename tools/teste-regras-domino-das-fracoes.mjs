@@ -125,6 +125,26 @@ teste('colocar: a metade de mesmo valor encosta na ponta, dos dois lados; e a pe
   ok(lancou, 'colocar devia recusar a pedra que não serve');
 });
 
+teste('colocar com a metade escolhida (giro manual): a escolhida encosta; a errada é recusada', () => {
+  const h = (cls, num, den, rep) => ({ cls, num, den, rep });
+  const a = { id: 0, h: [h(0, 1, 6, 'num'), h(1, 1, 4, 'desenho')] };
+  const b = { id: 1, h: [h(5, 3, 4, 'desenho'), h(1, 1, 4, 'num')] };
+  // mesa vazia: a metade escolhida (1) fica à esquerda
+  const vazia = colocar([], 0, a, 'D', undefined, 1);
+  igual(vazia.cadeia[0].L, a.h[1]);
+  igual(vazia.cadeia[0].R, a.h[0]);
+  // abrindo com a metade 0, a ponta direita é 1/4
+  let m = colocar([], 0, a, 'D', undefined, 0);
+  // b com a metade 0 (3/4) não serve na ponta 1/4
+  let lancou = false;
+  try { colocar(m.cadeia, m.esq, b, 'D', 'E', 0); } catch { lancou = true; }
+  ok(lancou, 'colocar devia recusar a metade escolhida errada');
+  // b com a metade 1 (1/4) encaixa, e a escolhida é a que encosta
+  m = colocar(m.cadeia, m.esq, b, 'D', 'E', 1);
+  igual(pontaDir(m.cadeia).cls, 5, 'a ponta virou 3/4:');
+  igual(m.cadeia[m.cadeia.length - 1].L, b.h[1], 'a metade escolhida encosta:');
+});
+
 console.log('\nPartidas jogadas ao acaso (a mesa nunca quebra)');
 teste('600 partidas: nenhuma pedra sobreposta, fora do mundo ou ao lado de uma metade de outro valor', () => {
   const r = semente(42);

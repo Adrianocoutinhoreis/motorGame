@@ -41,7 +41,9 @@ pedra que tem uma metade com o valor da ponta.
 - **Sem compra do monte** (decisão do humano): quem não tem pedra que sirva toca em **PASSAR**. PASSAR só acende
   quando nenhuma pedra serve.
 - **Fim da rodada**: quando alguém **bate** (esvazia a mão) ou quando **tranca** (os dois passam seguidos). Vence a
-  rodada quem tiver **menos pedras na mão** (quem bateu tem zero). Pedras iguais: a rodada é empate.
+  rodada quem tiver **menos pedras na mão** (quem bateu tem zero). Pedras iguais: a rodada é empate. Quando
+  **tranca**, as pedras que sobraram para o computador se viram e ficam à mostra no alto, para a criança contar
+  antes de escolher "Próxima rodada".
 - **Fim da partida**: vence quem levar mais rodadas. Empatado depois das 3, até 2 **rodadas extras**; empatado nelas,
   a partida empata e fica com a criança (como na Roleta, "empatado no teto, a criança leva").
 - **Estrelas** no alto à esquerda, uma por rodada: dourada = da criança, azul = do computador, cinza = empate,
@@ -65,8 +67,9 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
   fica fechada.
 - **Toda pedra ocupa exatamente o espaço mostrado**: a carroça NÃO entra atravessada (pedido do humano: atravessada,
   ela sobrava meia pedra para fora do espaço numa curva).
-- **A pedra encaixa sozinha na direção do espaço** (pedido do humano): sem botão de girar. Ela só encaixa se estiver
-  correta, isto é, se tiver uma metade com o valor da ponta; aí essa metade encosta na ponta.
+- **A pedra encaixa na direção do espaço**: ela só entra se a metade escolhida tiver o valor da ponta; essa metade
+  encosta na ponta. Em todos os níveis (04/12/2026), a criança vira a peça com um toque na peça escolhida (sem
+  botão de girar): ver a seção 4.
 - **Enquadramento automático**: as pedras começam grandes (meia pedra = 1/5 da altura da mesa) e só encolhem quando a
   fila cresce, numa transição suave. O topo da mesa fica reservado para a etiqueta de retorno.
 - **Câmera** (pedido do humano): no computador, a roda do mouse amplia no ponto do cursor, os botões − e + ampliam,
@@ -85,15 +88,21 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
 - **Fácil**: depois de 2 erros seguidos, as pedras que servem **sobem** na mão (sem cor).
 - **Difícil**: 30 s por vez, numa barra no ALTO da mesa (pedido do humano). Acabou o tempo, a vez passa (conta como
   passar).
+- **Giro manual (todos os níveis, 04/12/2026)**: tocar numa pedra a escolhe (ela sobe e as outras ficam
+  esmaecidas, sem poluir a mão); tocar nela de novo a vira com um giro de 360° (a metade desenhada troca no meio do
+  giro, quando a peça está de lado), e a metade de cima é a que encosta na ponta. O estado lógico vale desde o toque:
+  dá para escolher o espaço durante o giro, e a metade nova é a que encaixa. Se ela não valer o mesmo, o erro é o
+  mesmo de sempre.
 
 Retirados a pedido do humano no protótipo: o contorno amarelo pulsando nas pontas; o contorno verde no encaixe que
-acabou de acontecer; o giro manual da pedra (90° e meia-volta).
+acabou de acontecer; o giro manual da pedra — que voltou (360°) para todos os níveis, como acima.
 
 ## 5. O computador
 
 Joga uma pedra que serve, sem estratégia: segue reto quando dá; senão, vira para um lado que caiba. Não compra;
-sem pedra que sirva, passa. Nunca erra. A mão dele fica no alto, virada (só o número de pedras aparece). A pedra
-dele voa da mão até o espaço e vira de face no meio do voo.
+sem pedra que sirva, passa. Nunca erra. A mão dele fica no alto, virada (só o número de pedras aparece); quando a
+rodada tranca, as pedras se viram e ficam à mostra para a contagem da criança. A pedra dele voa da mão até o espaço
+e vira de face no meio do voo.
 
 ## 6. Os níveis
 

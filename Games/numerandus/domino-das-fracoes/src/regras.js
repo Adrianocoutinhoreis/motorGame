@@ -200,15 +200,22 @@ export function serveNaPonta(s, cadeia, lado) {
 }
 
 /**
- * Põe a pedra na fila (devolve a nova fila e o novo `esq`; não altera os de entrada). A metade de mesmo valor
- * encosta na ponta; o jogo orienta a pedra sozinho (a criança não gira: pedido do humano, 03/12/2026).
- * Mesa vazia: a pedra abre a fila, deitada, como está (h[0] à esquerda).
+ * Põe a pedra na fila (devolve a nova fila e o novo `esq`; não altera os de entrada). A metade que encosta na
+ * ponta é a de mesmo valor; sem `escolha`, o jogo orienta a pedra sozinho (pedido do humano, 03/12/2026).
+ *
+ * `escolha` (0 ou 1) é a metade que a CRIANÇA virou para encostar na ponta (o giro manual, 04/12/2026, nos três
+ * níveis): se ela não valer o mesmo, a jogada é recusada. Mesa vazia: a pedra abre a fila, deitada, com a
+ * metade escolhida à esquerda (sem `escolha`, h[0] à esquerda).
  */
-export function colocar(cadeia, esq, s, lado, dir) {
-  if (!cadeia.length) return { cadeia: [{ s, L: s.h[0], R: s.h[1] }], esq: 0, item: null };
+export function colocar(cadeia, esq, s, lado, dir, escolha) {
+  if (!cadeia.length) {
+    const L = escolha === 1 ? s.h[1] : s.h[0];
+    const R = escolha === 1 ? s.h[0] : s.h[1];
+    return { cadeia: [{ s, L, R }], esq: 0, item: null };
+  }
   const ponta = lado === 'D' ? pontaDir(cadeia) : pontaEsq(cadeia);
-  const i = s.h.findIndex((h) => h.cls === ponta.cls);
-  if (i < 0) throw new Error('a pedra não serve nessa ponta');
+  const i = escolha === undefined ? s.h.findIndex((h) => h.cls === ponta.cls) : escolha;
+  if (i < 0 || s.h[i].cls !== ponta.cls) throw new Error('a pedra não serve nessa ponta');
   const igual = s.h[i];
   const outro = s.h[1 - i];
   if (lado === 'D') {

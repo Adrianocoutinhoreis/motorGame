@@ -9,6 +9,7 @@ import {
 } from '../regras.js';
 import {
   CORES, FONTE, escrever, quebrarLinhas, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela,
+  desenharGirar,
 } from '../desenho.js';
 
 // ---------------------------------------------------------------------------
@@ -177,7 +178,10 @@ class Mesa extends Node {
         const p = pecaNaDirecao(f.cx, f.cy, this.mira.dir);
         r = this.rectTela(p.rect);
         const ponta = this.mira.lado === 'D' ? this.pontas.D : this.pontas.E;
-        const toca = s.h.find((h) => h.cls === ponta.cls);
+        // Giro manual: a metade escolhida pela criança é a que encosta, sirva ela ou não (a prévia fica vermelha).
+        const toca = this.previa.girado !== undefined
+          ? s.h[this.previa.girado ? 1 : 0]
+          : s.h.find((h) => h.cls === ponta.cls);
         if (toca) {
           const outra = toca === s.h[0] ? s.h[1] : s.h[0];
           a = p.primeiraInterna ? toca : outra;
@@ -185,6 +189,10 @@ class Mesa extends Node {
         }
       } else {
         r = this.rectTela({ x: -1, y: -0.5, w: 2, h: 1 });
+        if (this.previa.girado !== undefined) {
+          a = this.previa.girado ? s.h[1] : s.h[0];
+          b = this.previa.girado ? s.h[0] : s.h[1];
+        }
       }
       ctx.save();
       ctx.globalAlpha *= 0.9;
@@ -205,7 +213,7 @@ class Mesa extends Node {
 
 /** Uma pedra da mão da criança: em pé, lado a lado. Toque = escolher; arrastar = levar até um espaço. */
 class PedraMao extends Node {
-  constructor(s, x, y, w, h, porValor) {
+  constructor(s, x, y, w, h, porValor, { girado = false, opacidade = 1, girarManual = false } = {}) {
     super({ x: x + w / 2, y, largura: w, altura: h, interativo: true, regX: w / 2 });
     this.s = s;
     this.w = w;
@@ -215,6 +223,14 @@ class PedraMao extends Node {
     this.selecionada = false;
     this.dica = false;
     this.tremor = 0;
+    /** Giro manual: a metade de CIMA é a que a criança virou para encostar na ponta. */
+    this.girado = girado;
+    this.opacidade = opacidade;
+    this.girarManual = girarManual;
+    /** Giro visual de 360° (graus): 0 = de frente, 180 = de costas. */
+    this.giroAnim = 0;
+    /** Enquanto gira, a peça não aceita toque (a metade lógica troca no meio do giro). */
+    this.girando = false;
   }
 
   /** Volta tremendo (a pedra não serve nessa ponta). */
@@ -230,31 +246,51 @@ class PedraMao extends Node {
   desenhar(ctx) {
     const sobe = this.selecionada ? -14 : this.dica ? -9 : 0;
     const dx = this.tremor > 0 ? Math.sin(this.tremor * 50) * 7 * (this.tremor / 0.45) : 0;
+    const a = this.girado ? this.s.h[1] : this.s.h[0];
+    const b = this.girado ? this.s.h[0] : this.s.h[1];
     ctx.save();
     if (this.levantada) ctx.globalAlpha *= 0.25;
-    desenharPedra(ctx, dx, sobe, this.w, this.h, this.s.h[0], this.s.h[1], {
+    ctx.globalAlpha *= this.opacidade;
+    ctx.save();
+    // Giro de 360°: a peça tomba em torno do PRÓPRIO centro (cos 0 = 1, cos 90 = 0 de lado, cos 180 = -1
+    // de costas, cos 360 = 1). O centro é o da pedra já levantada, não a quina do nó.
+    const escalaY = Math.cos((this.giroAnim * Math.PI) / 180);
+    if (escalaY !== 1) {
+      const cx = dx + this.w / 2;
+      const cy = sobe + this.h / 2;
+      ctx.translate(cx, cy);
+      ctx.scale(1, escalaY);
+      ctx.translate(-cx, -cy);
+    }
+    desenharPedra(ctx, dx, sobe, this.w, this.h, a, b, {
       porValor: this.porValor,
       sombra: this.selecionada,
       destaque: this.selecionada ? 'rgba(255, 255, 255, 0.95)' : this.dica ? 'rgba(255, 255, 255, 0.7)' : null,
     });
+    ctx.restore();
+    // A opção de girar só aparece na peça escolhida e some durante o giro (não polui a mão).
+    if (this.selecionada && this.girarManual && !this.girando) desenharGirar(ctx, this.w - 7 + dx, 7 + sobe, 13);
     ctx.restore();
   }
 }
 
 /** A pedra que a criança está arrastando (acima do dedo, para o dedo não a esconder). */
 class PedraNoAr extends Node {
-  constructor(s, w, h, porValor) {
+  constructor(s, w, h, porValor, girado = false) {
     super({ largura: w, altura: h });
     this.s = s;
     this.w = w;
     this.h = h;
     this.porValor = porValor;
+    this.girado = girado;
   }
 
   desenhar(ctx) {
     ctx.save();
     ctx.globalAlpha *= 0.92;
-    desenharPedra(ctx, -this.w / 2, -this.h / 2, this.w, this.h, this.s.h[0], this.s.h[1], { porValor: this.porValor, sombra: true });
+    const a = this.girado ? this.s.h[1] : this.s.h[0];
+    const b = this.girado ? this.s.h[0] : this.s.h[1];
+    desenharPedra(ctx, -this.w / 2, -this.h / 2, this.w, this.h, a, b, { porValor: this.porValor, sombra: true });
     ctx.restore();
   }
 }
@@ -294,11 +330,21 @@ class PedraVoando extends Node {
   }
 }
 
-/** A mão do computador, no alto: pedras viradas (só dá para ver quantas são). */
+/**
+ * A mão do computador, no alto: pedras viradas (só dá para ver quantas são). Quando a rodada TRANCA, elas se
+ * viram e ficam à mostra, para a criança contar as pedras que sobraram para o computador.
+ */
 class MaoComputador extends Node {
   constructor() {
     super();
     this.n = 0;
+    /** As pedras de verdade, para desenhar a face depois da virada. */
+    this.pedras = [];
+    this.porValor = false;
+    this.revelar = false;
+    /** 0 → 1 durante a virada de 180° em torno do eixo vertical. */
+    this.revelarAnim = 0;
+    this._flip = null;
   }
 
   /** O canto da pedra `i` de um total `n`. */
@@ -307,10 +353,42 @@ class MaoComputador extends Node {
     return { x: MAO_PC.cx - largura / 2 + i * (MAO_PC.w + MAO_PC.gap), y: MAO_PC.y };
   }
 
+  /** Vira as pedras para cima (fim de rodada trancada). */
+  revelarPedras(pedras, porValor) {
+    this.pedras = pedras ?? [];
+    this.porValor = !!porValor;
+    this.revelar = true;
+    this.revelarAnim = 0;
+    this._flip?.parar();
+    this._flip = Tween.para(this, { revelarAnim: 1 }, 320, Easing.suaveSaida);
+  }
+
+  /** Esconde de novo, na rodada seguinte. */
+  esconder() {
+    this._flip?.parar();
+    this._flip = null;
+    this.revelar = false;
+    this.revelarAnim = 0;
+  }
+
   desenhar(ctx) {
     for (let i = 0; i < this.n; i++) {
       const p = MaoComputador.posicao(i, this.n);
-      desenharPedraVirada(ctx, p.x, p.y, MAO_PC.w, MAO_PC.h);
+      const pedra = this.pedras?.[i];
+      if (!this.revelar || !pedra) {
+        desenharPedraVirada(ctx, p.x, p.y, MAO_PC.w, MAO_PC.h);
+        continue;
+      }
+      // A face de baixo aparece quando a pedra passa de lado (t = 0,5), como uma peça virando na mesa.
+      const t = Math.max(0, Math.min(1, this.revelarAnim));
+      const escala = Math.max(0.02, Math.abs(Math.cos(Math.PI * t)));
+      const deCostas = t < 0.5;
+      ctx.save();
+      ctx.translate(p.x + MAO_PC.w / 2, p.y + MAO_PC.h / 2);
+      ctx.scale(escala, 1);
+      if (deCostas) desenharPedraVirada(ctx, -MAO_PC.w / 2, -MAO_PC.h / 2, MAO_PC.w, MAO_PC.h);
+      else desenharPedra(ctx, -MAO_PC.w / 2, -MAO_PC.h / 2, MAO_PC.w, MAO_PC.h, pedra.h[0], pedra.h[1], { porValor: this.porValor });
+      ctx.restore();
     }
   }
 }
@@ -528,6 +606,9 @@ export class GameScene extends Scene {
     this.regras = { rodadas: 3, maxExtras: 2, porMao: 7, cpuPensaMs: 1000, vooMs: 520, distribuirMs: 150, vooDistribuirMs: 420, ...config.regras };
     this.conjunto = CONJUNTOS[this.nivel.conjunto] ?? CONJUNTOS.facil;
     this.porValor = !!this.nivel.porValor;
+    /** Giro manual: a criança vira a peça escolhida; as outras ficam esmaecidas. */
+    this.girarManual = !!this.nivel.girarManual;
+    this.giro = new Map();
     this.tempoVez = Number(this.nivel.tempo) || 0;
     this.meta = this.regras.porMao * this.regras.rodadas;
     this.placar = new ScoreSystem({ total: this.meta, nivel: this.nivel.id ?? 1, vidas: 0 });
@@ -781,12 +862,72 @@ export class GameScene extends Scene {
     const jogaveis = r.dica ? new Set(lances(r.mao, r.cadeia, this.mesa.layout).map((l) => l.s)) : null;
     r.mao.forEach((s, i) => {
       const { x, y, w, h } = pos[i];
-      const no = new PedraMao(s, x, y, w, h, this.porValor);
+      const no = new PedraMao(s, x, y, w, h, this.porValor, {
+        girado: this._girado(s),
+        opacidade: this.sel && this.sel !== s ? 0.45 : 1,
+        girarManual: this.girarManual,
+      });
       no.selecionada = this.sel === s;
       no.dica = !!jogaveis?.has(s);
       no.on('apertar', (p) => this._pegar(no, p));
       this.maoNo.adicionar(no);
     });
+  }
+
+  /** O giro manual da pedra `s` (0 = h[0] em cima, 1 = h[1] em cima). Fora do modo manual, é sempre 0. */
+  _girado(s) {
+    return this.girarManual && this.giro.get(s.id) === 1;
+  }
+
+  /** A metade que a criança virou para encostar na ponta: a de cima (no giro manual, h[1] depois de virar). */
+  _escolhida(s) {
+    return s.h[this._girado(s) ? 1 : 0];
+  }
+
+  /** Atualiza foco/seleção/opacidade/giro das pedras já montadas, sem recriar a mão (preserva as animações). */
+  _atualizarFoco() {
+    this.maoNo.filhos.forEach((n) => {
+      n.selecionada = n.s === this.sel;
+      n.opacidade = this.sel && this.sel !== n.s ? 0.45 : 1;
+      // A peça que está girando troca a metade desenhada no meio do giro (quando está de lado), não agora.
+      if (!n.girando) n.girado = this._girado(n.s);
+    });
+  }
+
+  /** Vira a pedra escolhida 360° (a metade de cima passa a ser a de baixo). */
+  _girar(s) {
+    if (!this.girarManual) return;
+    const no = this._noDaPedra(s);
+    if (!no || no.girando) return;
+    Tween.removerDe(no);
+    // O estado lógico vale já: a criança pode tocar num espaço durante o giro e a metade escolhida é a nova.
+    this.giro.set(s.id, this._girado(s) ? 0 : 1);
+    no.giroAnim = 0;
+    no.girando = true;
+    // A metade desenhada troca quando a peça está de lado (cos 90° = 0, invisível): a virada não "pula".
+    // As duas etapas têm a MESMA velocidade angular na junção (90/100 · 2 = 270/300 · 2): sem solavanco.
+    Tween.de(no)
+      .entao({ giroAnim: 90 }, 100, Easing.suaveEntrada)
+      .chamar(() => {
+        // A mão pode ter sido remontada (PASSAR, nova rodada) durante o giro: não mexe na mão nova.
+        if (!this.maoNo || no.pai !== this.maoNo) return;
+        no.girado = this._girado(s);
+      })
+      .entao({ giroAnim: 360 }, 300, Easing.suaveSaida)
+      .chamar(() => {
+        no.giroAnim = 0;
+        no.girando = false;
+        if (this.maoNo && no.pai === this.maoNo) no.girado = this._girado(s);
+      });
+    this.etiqueta.mostrar('Peça virada. Toque num espaço para encaixar.');
+  }
+
+  /** A pedra `s` serve na ponta `lado`? No giro manual, vale a metade que a criança virou (a de cima). */
+  _serveNaPonta(s, lado) {
+    if (!this.r.cadeia.length) return true;
+    if (!this.girarManual) return serveNaPonta(s, this.r.cadeia, lado);
+    const ponta = lado === 'D' ? pontaDir(this.r.cadeia) : pontaEsq(this.r.cadeia);
+    return this._escolhida(s).cls === ponta.cls;
   }
 
   _noDaPedra(s) {
@@ -812,6 +953,8 @@ export class GameScene extends Scene {
     this.placarNo.p = this.r?.maoP.length ?? 0;
     this.placarNo.vez = this.r?.fim ? null : this.r?.vez ?? null;
     this.maoPc.n = this.r?.maoP.length ?? 0;
+    this.maoPc.pedras = this.r?.maoP ?? [];
+    this.maoPc.porValor = this.porValor;
   }
 
   /** Uma rodada nova: a mesa vazia, as pedras embaralhadas e distribuídas uma a uma. */
@@ -820,6 +963,8 @@ export class GameScene extends Scene {
     this.rodada += 1;
     this.mesa.enquadrar();
     this.sel = null;
+    this.giro.clear();
+    this.maoPc.esconder();
     const pedras = this.pedrasDeTeste?.shift?.() ?? criarPedras(this.conjunto);
     this.r = { cadeia: [], esq: 0, mao: [], maoP: [], vez: null, passes: 0, fim: false, errosSeg: 0, dica: false };
     this.fase = 'distribuindo';
@@ -929,9 +1074,13 @@ export class GameScene extends Scene {
     this._montarMao();
     const temJogada = lances(r.mao, r.cadeia, this._layout).length > 0;
     this.botaoPassar.definirHabilitado(!temJogada);
-    if (!r.cadeia.length) this.etiqueta.mostrar('Sua vez: arraste uma pedra para o meio da mesa.');
-    else if (!temJogada) this.etiqueta.mostrar('Nenhuma pedra encaixa nas pontas. Toque em PASSAR.');
-    else this.etiqueta.mostrar('Sua vez: arraste uma pedra até um espaço de uma ponta.');
+    if (!r.cadeia.length) {
+      this.etiqueta.mostrar(this.girarManual ? 'Sua vez: toque numa pedra e vire-a para encaixar no meio da mesa.' : 'Sua vez: arraste uma pedra para o meio da mesa.');
+    } else if (!temJogada) {
+      this.etiqueta.mostrar('Nenhuma pedra encaixa nas pontas. Toque em PASSAR.');
+    } else {
+      this.etiqueta.mostrar(this.girarManual ? 'Sua vez: toque numa pedra, vire-a e toque num espaço da ponta.' : 'Sua vez: arraste uma pedra até um espaço de uma ponta.');
+    }
     this._falar('suaVez', 'Sua vez!');
     this._ligarRelogio(true);
   }
@@ -961,17 +1110,19 @@ export class GameScene extends Scene {
 
   /**
    * A criança soltou a pedra `s` no espaço (lado, dir). Só encaixa se ela tiver uma metade com o valor da ponta;
-   * aí o jogo a põe na direção do espaço, com essa metade encostada (a criança não gira: pedido de 03/12/2026).
+   * aí o jogo a põe na direção do espaço, com a metade escolhida (no giro manual) encostada.
    */
   _tentar(s, lado, dir) {
     if (!this._podeJogar()) return;
     const r = this.r;
-    if (r.cadeia.length && !serveNaPonta(s, r.cadeia, lado)) {
+    if (r.cadeia.length && !this._serveNaPonta(s, lado)) {
       const ponta = lado === 'D' ? pontaDir(r.cadeia) : pontaEsq(r.cadeia);
       this.erros += 1;
       this.stats.errosValor += 1;
       r.errosSeg += 1;
-      this.sel = null;
+      // Se a peça tem o valor no outro lado, ela fica escolhida: basta virar e tentar de novo.
+      const temNoOutroLado = this.girarManual && s.h.some((h) => h.cls === ponta.cls);
+      this.sel = temNoOutroLado ? s : null;
       this.mesa.erroPonta = { lado, t: 0.9 };
       this._efeito('erro');
       const dicaAgora = this.nivel.dicaApos > 0 && r.errosSeg >= this.nivel.dicaApos && !r.dica;
@@ -980,13 +1131,15 @@ export class GameScene extends Scene {
       this._noDaPedra(s)?.tremer();
       this.etiqueta.mostrar(
         dicaAgora ? 'As pedras que servem subiram na sua mão.'
+          : temNoOutroLado ? `A ponta vale ${rotulo(ponta)}. Vire a peça para encostar a metade certa.`
           : `A ponta vale ${rotulo(ponta)} e essa pedra não tem esse valor.${this.conjunto.equiv ? ' Lembre: 1/2, 2/4 e 3/6 valem o mesmo.' : ''}`,
         'erro',
       );
       return;
     }
     if (r.cadeia.length && !direcoesLivres(this._layout, lado).includes(dir)) return;
-    const res = colocar(r.cadeia, r.esq, s, lado, r.cadeia.length ? dir : undefined);
+    const escolha = this.girarManual ? (this._girado(s) ? 1 : 0) : undefined;
+    const res = colocar(r.cadeia, r.esq, s, lado, r.cadeia.length ? dir : undefined, escolha);
     r.cadeia = res.cadeia;
     r.esq = res.esq;
     r.mao = r.mao.filter((x) => x !== s);
@@ -1031,7 +1184,7 @@ export class GameScene extends Scene {
   // ------------------------------------------------------------------ arrasto
 
   _pegar(no, p) {
-    if (!this._podeJogar() || this._arrasto) return;
+    if (!this._podeJogar() || this._arrasto || no.girando) return;
     this._arrasto = { no, x0: p.x, y0: p.y, peca: null };
   }
 
@@ -1040,7 +1193,7 @@ export class GameScene extends Scene {
     if (!a || this.pausada) return;
     if (!a.peca) {
       if (Math.hypot(p.x - a.x0, p.y - a.y0) < LIMIAR_ARRASTO) return;
-      a.peca = new PedraNoAr(a.no.s, a.no.w, a.no.h, this.porValor);
+      a.peca = new PedraNoAr(a.no.s, a.no.w, a.no.h, this.porValor, this._girado(a.no.s));
       a.no.levantada = true;
       this.sel = null;
       this.maoNo.filhos.forEach((n) => { n.selecionada = false; });
@@ -1050,7 +1203,13 @@ export class GameScene extends Scene {
     a.peca.y = p.y - 30;
     const mira = this.mesa.alvoSob(a.peca.x, a.peca.y) ?? this.mesa.alvoSob(p.x, p.y);
     this.mesa.mira = mira;
-    this.mesa.previa = mira ? { s: a.no.s, ok: !this.r.cadeia.length || serveNaPonta(a.no.s, this.r.cadeia, mira.lado) } : null;
+    this.mesa.previa = mira
+      ? {
+        s: a.no.s,
+        ok: this._serveNaPonta(a.no.s, mira.lado),
+        girado: this.girarManual ? (this._girado(a.no.s) ? 1 : 0) : undefined,
+      }
+      : null;
   }
 
   _soltar() {
@@ -1061,12 +1220,14 @@ export class GameScene extends Scene {
     this.mesa.mira = null;
     this.mesa.previa = null;
     if (!a.peca) {
-      // sem arrasto, é um toque: escolhe a pedra (ou desfaz a escolha)
+      // sem arrasto, é um toque: escolhe a pedra; no giro manual, tocar de novo na escolhida a vira
       a.no.levantada = false;
       if (!this._podeJogar()) return;
+      if (this.girarManual && this.sel === a.no.s) { this._girar(a.no.s); return; }
       this.sel = this.sel === a.no.s ? null : a.no.s;
-      this.maoNo.filhos.forEach((n) => { n.selecionada = n.s === this.sel; });
-      if (this.sel && this.r.cadeia.length) this.etiqueta.mostrar('Agora toque num espaço de uma ponta.');
+      this._atualizarFoco();
+      if (this.sel && this.girarManual) this.etiqueta.mostrar('Peça escolhida. Toque nela para virar ou num espaço para encaixar.');
+      else if (this.sel && this.r.cadeia.length) this.etiqueta.mostrar('Agora toque num espaço de uma ponta.');
       return;
     }
     a.peca.removerDoPai();
@@ -1163,6 +1324,8 @@ export class GameScene extends Scene {
 
   _trancou() {
     const r = this.r;
+    // A rodada trancou: as pedras que sobraram para o computador se viram, para a criança contar.
+    this.maoPc.revelarPedras(r.maoP, this.porValor);
     const v = vencedorDaRodada(r.mao.length, r.maoP.length);
     this._fimDaRodada(v, `Trancou: você ficou com ${r.mao.length} ${r.mao.length === 1 ? 'pedra' : 'pedras'} e o computador com ${r.maoP.length}.`);
   }

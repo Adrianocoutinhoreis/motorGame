@@ -6,14 +6,15 @@ Jogo da coleção **Numerandus**. Frações para o **5º e o 6º ano**.
 - Especificação: [`docs/REGRAS-DOMINO-DAS-FRACOES.md`](../../../docs/REGRAS-DOMINO-DAS-FRACOES.md)
 - Referência: o vídeo de instrução do dominó das frações (1 min 22 s) e a foto das pedras do dominó físico
 - Planejado num protótipo jogável antes do código (artifact "Dominó das Frações", 03/12/2026), uma parte por vez
-- Motor: 1.4.2 (tema `'feltro'`, o mesmo do Subtraindo o Dominó; nenhuma mudança no motor)
+- Motor: 1.4.2 (tema `'feltro'`, o mesmo do Subtraindo o Dominó; auto-ajuste da amostra no seletor de níveis)
 
 ## O que é
 
 O dominó de sempre, mas cada pedra tem uma fração em **número** numa metade e em **desenho** na outra; encaixa a
 metade que vale o mesmo que a ponta. A criança joga contra o computador, em 3 rodadas: as pedras são distribuídas
-(7 para cada um), cada um põe uma pedra numa ponta, escolhendo o espaço (reto ou virando), ou passa. A rodada
-acaba quando alguém bate ou quando tranca, e vence quem tiver menos pedras na mão. No Médio e no Difícil, quem
+(7 para cada um), cada um põe uma pedra numa ponta, escolhendo o espaço (reto ou virando) e virando a peça para a
+metade certa, ou passa. A rodada acaba quando alguém bate ou quando tranca, e vence quem tiver menos pedras na mão;
+no trancamento, as pedras do computador se viram e ficam à mostra para a criança contar. No Médio e no Difícil, quem
 começa é quem tem a carroça de maior valor, e a tela mostra a comparação.
 
 ## Público: 5º e 6º ano

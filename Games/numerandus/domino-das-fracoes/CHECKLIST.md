@@ -3,7 +3,7 @@
 > Passos para este jogo ser considerado **concluído**. Marque conforme avança.
 > Um item que não se aplica deve ser **riscado com a justificativa**, nunca marcado por engano.
 >
-> Slug: `domino-das-fracoes` · Criado em: 2026-12-03 · Motor: v1.4.2 (tema `'feltro'`, sem mudança no motor)
+> Slug: `domino-das-fracoes` · Criado em: 2026-12-03 · Motor: v1.4.2 (tema `'feltro'`; auto-ajuste da amostra no seletor de níveis)
 >
 > Marcado = **verificado**, por script ou olhando a captura. O que só um humano confere (ouvir,
 > jogar com aluno, celular de verdade) está aberto, com o motivo.
@@ -41,8 +41,8 @@
 ## 3. Telas
 
 - [x] **Menu** (captura `.capturas/domino/menu.png`)
-- [x] **Tutorial** com 5 passos desenhados com as pedras da partida (capturas `tuto-0` a `tuto-4`)
-- [ ] **Seleção de nível** — 3 níveis declarados; não capturada
+- [x] **Tutorial** com 5 passos desenhados com as pedras da partida (capturas `tuto-0` a `tuto-4`; passo 3 atualizado em `.capturas/domino-tutorial-giro.png` e `domino-tutorial-encaixe.png`)
+- [x] **Seleção de nível** — 3 níveis declarados; amostra auto-ajustada e capturada (`.capturas/domino-niveis-ajuste.png`)
 - [x] **Partida**: a mesa, a mão, a mão do computador, as estrelas, PASSAR, a câmera (capturas `01-inicio`, `03-meio`)
 - [x] **Quem começa** (Médio e Difícil): o quadro da comparação (captura `05-quadro`)
 - [ ] **Pausa** com continuar / recomeçar / sair — implementada como na Roleta; não testada por script
@@ -52,11 +52,13 @@
 
 ## 4. Mecânica
 
-- [x] Regras implementadas conforme a especificação (regras puras: 19 verificações)
+- [x] Regras implementadas conforme a especificação (regras puras: 20 verificações)
 - [x] A mesa nunca quebra: 600 partidas ao acaso sem pedra sobreposta, fora do mundo, encostada numa metade de outro valor ou com espaços sobrepostos
 - [x] Quem começa: a maior carroça, só um com carroça, ninguém com carroça, Fácil (testado)
 - [x] Feedback imediato de acerto (a pedra pousa, som)
 - [x] Feedback imediato de erro, sem tom punitivo (a pedra volta tremendo, a ponta fica vermelha um instante, a etiqueta diz o valor da ponta)
+- [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); a metade de cima encaixa (testado por script no navegador no Fácil; Médio e Difícil verificados por script)
+- [x] Trancamento: as pedras do computador se viram (180°, com animação) e ficam à mostra para a criança contar; a rodada seguinte esconde de novo (captura `.capturas/domino-trancou-revelado.png`; testado por script no navegador)
 - [ ] Dificuldade dos níveis testada **de verdade** — falta aluno
 - [x] `Watchdog` ligado na vez do computador; toda espera passa pelo `relogio` (`_depois`) ou por Tween
 - [x] Uma partida inteira chega ao fim sem travar (jogada por script no navegador, com esperas encurtadas, erros de propósito e passes)
@@ -88,7 +90,7 @@
 ## 7. Validação
 
 - [x] `node tools/testes.mjs` passa (160)
-- [x] `node tools/teste-regras-domino-das-fracoes.mjs` passa (19)
+- [x] `node tools/teste-regras-domino-das-fracoes.mjs` passa (20)
 - [x] `node tools/verificar-independencia.mjs numerandus/domino-das-fracoes` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/domino-das-fracoes` **aprovado** (57 requisições, todas locais)
 - [ ] Teste de jogabilidade com ponteiro real (CDP), como o do Cubra Nove — não escrito
