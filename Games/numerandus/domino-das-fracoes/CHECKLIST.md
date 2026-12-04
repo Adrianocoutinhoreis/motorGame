@@ -3,7 +3,7 @@
 > Passos para este jogo ser considerado **concluído**. Marque conforme avança.
 > Um item que não se aplica deve ser **riscado com a justificativa**, nunca marcado por engano.
 >
-> Slug: `domino-das-fracoes` · Criado em: 2026-12-03 · Motor: v1.4.2 (tema `'feltro'`; auto-ajuste da amostra no seletor de níveis)
+> Slug: `domino-das-fracoes` · Criado em: 2026-12-03 · Motor: v1.4.3 (tema `'feltro'`; auto-ajuste da amostra no seletor de níveis)
 >
 > Marcado = **verificado**, por script ou olhando a captura. O que só um humano confere (ouvir,
 > jogar com aluno, celular de verdade) está aberto, com o motivo.

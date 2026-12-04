@@ -6,7 +6,7 @@ Jogo da coleção **Numerandus**. Frações para o **5º e o 6º ano**.
 - Especificação: [`docs/REGRAS-DOMINO-DAS-FRACOES.md`](../../../docs/REGRAS-DOMINO-DAS-FRACOES.md)
 - Referência: o vídeo de instrução do dominó das frações (1 min 22 s) e a foto das pedras do dominó físico
 - Planejado num protótipo jogável antes do código (artifact "Dominó das Frações", 03/12/2026), uma parte por vez
-- Motor: 1.4.2 (tema `'feltro'`, o mesmo do Subtraindo o Dominó; auto-ajuste da amostra no seletor de níveis)
+- Motor: 1.4.3 (tema `'feltro'`, o mesmo do Subtraindo o Dominó; auto-ajuste da amostra no seletor de níveis)
 
 ## O que é
 
