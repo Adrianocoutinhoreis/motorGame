@@ -130,7 +130,7 @@ export function desenharMetade(ctx, h, x, y, s, porValor = false) {
  *   sombra   a sombra no feltro (a pedra solta ou no ar)
  *   destaque uma cor de contorno grosso (a prévia do arrasto: verde serve, vermelho não serve)
  */
-export function desenharPedra(ctx, x, y, w, h, a, b, { porValor = false, sombra = false, destaque = null } = {}) {
+export function desenharPedra(ctx, x, y, w, h, a, b, { porValor = false, sombra = false, destaque = null, semMetades = false } = {}) {
   const deitada = w >= h;
   const s = deitada ? w / 2 : h / 2;
   const raio = s * 0.16;
@@ -173,6 +173,7 @@ export function desenharPedra(ctx, x, y, w, h, a, b, { porValor = false, sombra 
   ctx.stroke();
   ctx.restore();
   const m = (h - esp) / (deitada ? 1 : 2); // a altura útil de cada metade
+  if (semMetades) return; // quem chama desenha as metades (o giro da mão: elas giram em volta do centro)
   if (deitada) {
     desenharMetade(ctx, a, x, y, Math.min(s, m), porValor);
     desenharMetade(ctx, b, x + s, y, Math.min(s, m), porValor);

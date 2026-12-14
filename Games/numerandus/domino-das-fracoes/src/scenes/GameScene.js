@@ -9,7 +9,7 @@ import {
 } from '../regras.js';
 import {
   CORES, FONTE, escrever, quebrarLinhas, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela,
-  desenharGirar, desenharDedo, APONTA,
+  desenharGirar, desenharDedo, APONTA, desenharMetade,
 } from '../desenho.js';
 
 // ---------------------------------------------------------------------------
@@ -298,19 +298,11 @@ class PedraMao extends Node {
     if (this.levantada) ctx.globalAlpha *= 0.25;
     ctx.globalAlpha *= this.opacidade;
     ctx.save();
-    // Giro de 360°: a peça tomba em torno do PRÓPRIO centro (cos 0 = 1, cos 90 = 0 de lado, cos 180 = -1
-    // de costas, cos 360 = 1). O centro é o da pedra já levantada, não a quina do nó. Em pé, ela tomba para a
-    // frente (a metade de cima vai para baixo); deitada, ela gira em torno do eixo vertical (a da esquerda vai
-    // para a direita).
-    const esc = Math.cos((this.giroAnim * Math.PI) / 180);
-    if (esc !== 1) {
-      const deitada = this.w >= this.h;
-      const cx = dx + this.w / 2;
-      const cy = sobe + this.h / 2;
-      ctx.translate(cx, cy);
-      ctx.scale(deitada ? esc : 1, deitada ? 1 : esc);
-      ctx.translate(-cx, -cy);
-    }
+    // Giro no sentido horário (pedido do humano, 14/12/2026): a pedra RODA no plano, 180° em volta do próprio centro,
+    // como quem vira um dominó sobre a mesa. As metades trocam de lado e os desenhos/números ficam sempre de pé
+    // (só a pedra gira; as metades percorrem o meio círculo sem virar de cabeça para baixo). No fim, a troca lógica
+    // (girado) põe cada metade exatamente onde a animação a deixou: sem salto.
+    const girando = this.giroAnim !== 0;
     if (pulso) {
       const cx = dx + this.w / 2;
       const cy = sobe + this.h / 2;
@@ -318,11 +310,41 @@ class PedraMao extends Node {
       ctx.scale(1 + 0.07 * pulso, 1 + 0.07 * pulso);
       ctx.translate(-cx, -cy);
     }
-    desenharPedra(ctx, dx, sobe, this.w, this.h, a, b, {
+    const estilo = {
       porValor: this.porValor,
       sombra: this.selecionada || !!pulso,
       destaque: this.selecionada ? 'rgba(255, 255, 255, 0.95)' : this.dica ? `rgba(124, 240, 162, ${0.55 + 0.45 * pulso})` : null,
-    });
+    };
+    if (!girando) {
+      desenharPedra(ctx, dx, sobe, this.w, this.h, a, b, estilo);
+    } else {
+      const ang = (this.giroAnim * Math.PI) / 180;
+      const deitada = this.w >= this.h;
+      const cx = dx + this.w / 2;
+      const cy = sobe + this.h / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(ang);
+      ctx.translate(-cx, -cy);
+      desenharPedra(ctx, dx, sobe, this.w, this.h, a, b, { ...estilo, semMetades: true });
+      ctx.restore();
+      // as metades: o centro de cada uma gira com a pedra, mas o desenho não gira
+      const esp = Math.max(2, (deitada ? this.w : this.h) / 2 * 0.07);
+      const s = (deitada ? this.w : this.h) / 2;
+      const m = (this.h - esp) / (deitada ? 1 : 2);
+      const q = Math.min(deitada ? s : this.w, m);
+      const centros = deitada
+        ? [[dx + q / 2, sobe + q / 2], [dx + s + q / 2, sobe + q / 2]]
+        : [[dx + q / 2, sobe + q / 2], [dx + q / 2, sobe + m + q / 2]];
+      [a, b].forEach((h, i) => {
+        const ox = centros[i][0] - cx;
+        const oy = centros[i][1] - cy;
+        // girado de 180° o centro cairia no espelho exato; a correção (ang/π) fecha a diferença do deslocamento vertical
+        const px = cx + ox * Math.cos(ang) - oy * Math.sin(ang) + (deitada ? 0 : 2 * ox * (ang / Math.PI));
+        const py = cy + ox * Math.sin(ang) + oy * Math.cos(ang) + (deitada ? 2 * oy * (ang / Math.PI) : 0);
+        desenharMetade(ctx, h, px - q / 2, py - q / 2, q, this.porValor);
+      });
+    }
     ctx.restore();
     // O dedinho acima da pedra, apontando para ela e batendo de leve.
     if (this.dica && !this.selecionada && !this.girando) {
@@ -1002,16 +1024,10 @@ export class GameScene extends Scene {
     this.giro.set(s.id, this._girado(s) ? 0 : 1);
     no.giroAnim = 0;
     no.girando = true;
-    // A metade desenhada troca quando a peça está de lado (cos 90° = 0, invisível): a virada não "pula".
-    // As duas etapas têm a MESMA velocidade angular na junção (90/100 · 2 = 270/300 · 2): sem solavanco.
+    // A pedra roda 180° no sentido horário (a troca desenhada acontece no fim, quando a posição coincide).
     Tween.de(no)
-      .entao({ giroAnim: 90 }, 100, Easing.suaveEntrada)
-      .chamar(() => {
-        // A mão pode ter sido remontada (PASSAR, nova rodada) durante o giro: não mexe na mão nova.
-        if (!this.maoNo || no.pai !== this.maoNo) return;
-        no.girado = this._girado(s);
-      })
-      .entao({ giroAnim: 360 }, 300, Easing.suaveSaida)
+      .entao({ giroAnim: 90 }, 170, Easing.suaveEntrada)
+      .entao({ giroAnim: 180 }, 170, Easing.suaveSaida)
       .chamar(() => {
         no.giroAnim = 0;
         no.girando = false;

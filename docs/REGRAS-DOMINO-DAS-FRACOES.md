@@ -91,9 +91,9 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
 - **Difícil**: 30 s por vez, numa barra no ALTO da mesa (pedido do humano). Acabou o tempo, a vez passa (conta como
   passar).
 - **Giro manual (todos os níveis, 04/12/2026)**: tocar numa pedra a escolhe (ela sobe e as outras ficam
-  esmaecidas, sem poluir a mão); tocar nela de novo a vira com um giro de 360° (a metade desenhada troca no meio do
-  giro, quando a peça está de lado), e a metade de cima (da esquerda, na mão deitada) é a preferida para encostar na
-  ponta; o giro deitado é em torno do eixo vertical. O estado lógico vale desde o toque: dá para escolher o espaço
+  esmaecidas, sem poluir a mão); tocar nela de novo a vira com um giro de 180° NO PLANO, no sentido horário (14/12/2026), como quem vira um dominó
+  sobre a mesa: as metades trocam de lado e os números ficam sempre de pé; a metade de cima (da esquerda, na mão
+  deitada) é a que encosta na ponta. O estado lógico vale desde o toque: dá para escolher o espaço
   durante o giro. Se a metade virada não valer o mesmo, a peça não entra e o jogo pede para virar (14/12/2026; sem contar
   erro de valor); o erro de valor só acontece quando **nenhuma** metade tem o valor da ponta.
 
