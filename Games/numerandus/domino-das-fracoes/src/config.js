@@ -53,15 +53,16 @@ export default {
    *   `conjunto`  os valores das pedras (src/regras.js, CONJUNTOS): Fácil e Médio 1/6 a 5/6; Difícil, oitavos.
    *               No Médio e no Difícil as metades vêm em formas EQUIVALENTES (2/4 no lugar de 1/2).
    *   `porValor`  cada valor sempre na mesma cor (só o Fácil: ajuda a ligar desenho e número)
-   *   `dicaApos`  depois de tantos erros seguidos, as pedras que servem se levantam na mão (0 = nunca)
+   *   `dicaApos`  depois de tantas tentativas erradas seguidas, o jogo mostra uma combinação (pedra levantada + espaço em destaque) (0 = nunca)
    *   `comecaPorComparacao`  quem começa a rodada é a carroça de maior valor (no Fácil, a criança sempre)
    *   `tempo`     segundos por vez (0 = sem relógio). Só o Difícil; ao acabar, a vez passa (como PASSAR)
-   *   `girarManual`  a criança vira a peça (toque de novo na peça escolhida) em vez de o jogo orientar sozinho.
+   *   `girarManual`  a criança vira a peça (toque de novo na peça escolhida) para escolher a metade que prefere
+   *               encostar. Se a metade virada não servir e a outra servir, o jogo usa a outra e gira sozinho.
    *               Aprovado no Fácil (04/12/2026) e estendido aos três níveis.
    * `meta`: as pedras que a criança tem para pôr (7 por rodada × 3), a base da nota (RE-02).
    */
   niveis: [
-    { id: 1, nome: 'Fácil', descricao: 'Mesmo valor', amostra: 'Uma cor por valor', cor: '#16A34A', meta: 21, vidas: 0, conjunto: 'facil', porValor: true, dicaApos: 2, comecaPorComparacao: false, tempo: 0, girarManual: true },
+    { id: 1, nome: 'Fácil', descricao: 'Mesmo valor', amostra: 'Uma cor por valor', cor: '#16A34A', meta: 21, vidas: 0, conjunto: 'facil', porValor: true, dicaApos: 3, comecaPorComparacao: false, tempo: 0, girarManual: true },
     { id: 2, nome: 'Médio', descricao: 'Equivalentes', amostra: '1/2 = 2/4', cor: '#F59E0B', meta: 21, vidas: 0, conjunto: 'medio', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 0, girarManual: true },
     { id: 3, nome: 'Difícil', descricao: 'Oitavos e relógio', amostra: '30 s por vez', cor: '#DC2626', meta: 21, vidas: 0, conjunto: 'dificil', porValor: false, dicaApos: 0, comecaPorComparacao: true, tempo: 30, girarManual: true },
   ],

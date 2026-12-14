@@ -67,9 +67,10 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
   fica fechada.
 - **Toda pedra ocupa exatamente o espaço mostrado**: a carroça NÃO entra atravessada (pedido do humano: atravessada,
   ela sobrava meia pedra para fora do espaço numa curva).
-- **A pedra encaixa na direção do espaço**: ela só entra se a metade escolhida tiver o valor da ponta; essa metade
-  encosta na ponta. Em todos os níveis (04/12/2026), a criança vira a peça com um toque na peça escolhida (sem
-  botão de girar): ver a seção 4.
+- **A pedra encaixa na direção do espaço**: ela só entra se **uma das metades** tiver o valor da ponta; a metade que
+  serve encosta na ponta. Quem vira a peça é a criança: se a metade que fica do lado da ponta (a pedra cai no espaço como está na mão, sem inverter) não vale o mesmo da
+  ponta, a prévia fica vermelha e a peça não entra (14/12/2026); o jogo nunca gira sozinho nem mostra o lado certo. Em todos os níveis (04/12/2026), a criança também pode virar a peça com um toque na
+  peça escolhida (sem botão de girar): ver a seção 4.
 - **Enquadramento automático**: as pedras começam grandes (meia pedra = 1/5 da altura da mesa) e só encolhem quando a
   fila cresce, numa transição suave. O topo da mesa fica reservado para a etiqueta de retorno.
 - **Câmera** (pedido do humano): no computador, a roda do mouse amplia no ponto do cursor, os botões − e + ampliam,
@@ -86,14 +87,15 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
 - **Erro** = soltar uma pedra num espaço de uma ponta cujo valor ela não tem: a pedra volta tremendo, a ponta fica
   com contorno vermelho por um instante e a etiqueta diz o valor da ponta ("A ponta vale 3/4 e essa pedra não tem
   esse valor"; no Médio e no Difícil, "Lembre: 1/2, 2/4 e 3/6 valem o mesmo"). Soltar fora dos espaços não é erro.
-- **Fácil**: depois de 2 erros seguidos, as pedras que servem **sobem** na mão (sem cor).
+- **Fácil**: depois de 3 tentativas erradas seguidas (valor errado ou metade errada), o jogo mostra UMA combinação: a pedra que serve **sobe e desce** na mão, brilha em verde e ganha um dedinho apontando; o espaço dela fica em destaque com anéis verdes que se abrem, com a mensagem do valor da ponta (só no Fácil).
 - **Difícil**: 30 s por vez, numa barra no ALTO da mesa (pedido do humano). Acabou o tempo, a vez passa (conta como
   passar).
 - **Giro manual (todos os níveis, 04/12/2026)**: tocar numa pedra a escolhe (ela sobe e as outras ficam
   esmaecidas, sem poluir a mão); tocar nela de novo a vira com um giro de 360° (a metade desenhada troca no meio do
-  giro, quando a peça está de lado), e a metade de cima (da esquerda, na mão deitada) é a que encosta na ponta; o giro deitado é em torno do eixo vertical. O estado lógico vale desde o toque:
-  dá para escolher o espaço durante o giro, e a metade nova é a que encaixa. Se ela não valer o mesmo, o erro é o
-  mesmo de sempre.
+  giro, quando a peça está de lado), e a metade de cima (da esquerda, na mão deitada) é a preferida para encostar na
+  ponta; o giro deitado é em torno do eixo vertical. O estado lógico vale desde o toque: dá para escolher o espaço
+  durante o giro. Se a metade virada não valer o mesmo, a peça não entra e o jogo pede para virar (14/12/2026; sem contar
+  erro de valor); o erro de valor só acontece quando **nenhuma** metade tem o valor da ponta.
 
 Retirados a pedido do humano no protótipo: o contorno amarelo pulsando nas pontas; o contorno verde no encaixe que
 acabou de acontecer; o giro manual da pedra — que voltou (360°) para todos os níveis, como acima.
@@ -109,7 +111,7 @@ e vira de face no meio do voo.
 
 | Nível | Valores | Como encaixa | Ajuda e tempo | Quem começa |
 |---|---|---|---|---|
-| Fácil | 1/6 · 1/4 · 1/3 · 1/2 · 2/3 · 3/4 · 5/6, uma cor por valor | mesmo valor (o desenho de 3/4 com o número 3/4) | 2 erros seguidos: as que servem sobem | a criança |
+| Fácil | 1/6 · 1/4 · 1/3 · 1/2 · 2/3 · 3/4 · 5/6, uma cor por valor | mesmo valor (o desenho de 3/4 com o número 3/4) | 3 tentativas erradas: mostra uma pedra e o espaço dela | a criança |
 | Médio | os mesmos, em formas equivalentes (2/4, 3/6, 2/6, 4/6), tudo vermelho | por equivalência | nenhuma | a maior carroça |
 | Difícil | oitavos: 1/8 · 1/4 · 3/8 · 1/2 · 5/8 · 3/4 · 7/8, com 2/8, 4/8, 6/8 (e 2/4, 3/6) | por equivalência | nenhuma; 30 s por vez | a maior carroça |
 

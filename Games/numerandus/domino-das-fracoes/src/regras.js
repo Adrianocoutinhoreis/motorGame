@@ -200,12 +200,23 @@ export function serveNaPonta(s, cadeia, lado) {
 }
 
 /**
+ * O índice da metade que encosta na ponta. Com `escolha` (o giro manual da criança), só vale a metade que ELA
+ * virou para encostar: se não tiver o valor da ponta, devolve -1 (a criança é quem vira; o jogo não gira sozinho).
+ * Sem `escolha` (o computador), o jogo usa a metade que tem o valor. Devolve -1 quando nenhuma serve.
+ */
+export function indiceDaMetadeQueServe(s, ponta, escolha) {
+  if (escolha !== undefined) return s.h[escolha]?.cls === ponta.cls ? escolha : -1;
+  return s.h.findIndex((h) => h.cls === ponta.cls);
+}
+
+/**
  * Põe a pedra na fila (devolve a nova fila e o novo `esq`; não altera os de entrada). A metade que encosta na
  * ponta é a de mesmo valor; sem `escolha`, o jogo orienta a pedra sozinho (pedido do humano, 03/12/2026).
  *
  * `escolha` (0 ou 1) é a metade que a CRIANÇA virou para encostar na ponta (o giro manual, 04/12/2026, nos três
- * níveis): se ela não valer o mesmo, a jogada é recusada. Mesa vazia: a pedra abre a fila, deitada, com a
- * metade escolhida à esquerda (sem `escolha`, h[0] à esquerda).
+ * níveis). Se ela não valer o mesmo, a jogada não vale: a criança precisa virar a pedra (14/12/2026: nada de virar
+ * sozinho nem de mostrar o lado certo). Mesa vazia: a pedra abre a fila, deitada, com a metade escolhida à
+ * esquerda (sem `escolha`, h[0] é esquerda).
  */
 export function colocar(cadeia, esq, s, lado, dir, escolha) {
   if (!cadeia.length) {
@@ -214,8 +225,8 @@ export function colocar(cadeia, esq, s, lado, dir, escolha) {
     return { cadeia: [{ s, L, R }], esq: 0, item: null };
   }
   const ponta = lado === 'D' ? pontaDir(cadeia) : pontaEsq(cadeia);
-  const i = escolha === undefined ? s.h.findIndex((h) => h.cls === ponta.cls) : escolha;
-  if (i < 0 || s.h[i].cls !== ponta.cls) throw new Error('a pedra não serve nessa ponta');
+  const i = indiceDaMetadeQueServe(s, ponta, escolha);
+  if (i < 0) throw new Error('a pedra não serve nessa ponta');
   const igual = s.h[i];
   const outro = s.h[1 - i];
   if (lado === 'D') {

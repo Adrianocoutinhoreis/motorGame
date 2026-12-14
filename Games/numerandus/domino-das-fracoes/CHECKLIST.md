@@ -53,12 +53,12 @@
 
 ## 4. Mecânica
 
-- [x] Regras implementadas conforme a especificação (regras puras: 20 verificações)
+- [x] Regras implementadas conforme a especificação (regras puras: 24 verificações)
 - [x] A mesa nunca quebra: 600 partidas ao acaso sem pedra sobreposta, fora do mundo, encostada numa metade de outro valor ou com espaços sobrepostos
 - [x] Quem começa: a maior carroça, só um com carroça, ninguém com carroça, Fácil (testado)
 - [x] Feedback imediato de acerto (a pedra pousa, som)
 - [x] Feedback imediato de erro, sem tom punitivo (a pedra volta tremendo, a ponta fica vermelha um instante, a etiqueta diz o valor da ponta)
-- [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); a metade de cima (da esquerda, na mão deitada) encaixa (testado por script no navegador no Fácil; Médio e Difícil verificados por script)
+- [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); só encaixa a metade que a criança virou; se não servir, a prévia fica vermelha e o jogo pede para virar, sem girar sozinho (14/12/2026; falta retestar no navegador)
 - [x] Trancamento: as pedras do computador se viram (180°, com animação), crescem de 26 × 54 para 64 × 132 px (legíveis a 844 × 390, captura `.capturas/domino/11-tranca-celular.png`) e ficam à mostra para a criança contar; a rodada seguinte esconde de novo (captura `.capturas/domino-trancou-revelado.png`; testado por script no navegador)
 - [ ] Dificuldade dos níveis testada **de verdade** — falta aluno
 - [x] `Watchdog` ligado na vez do computador; toda espera passa pelo `relogio` (`_depois`) ou por Tween
@@ -91,7 +91,7 @@
 ## 7. Validação
 
 - [x] `node tools/testes.mjs` passa (160)
-- [x] `node tools/teste-regras-domino-das-fracoes.mjs` passa (20)
+- [x] `node tools/teste-regras-domino-das-fracoes.mjs` passa (24)
 - [x] `node tools/verificar-independencia.mjs numerandus/domino-das-fracoes` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/domino-das-fracoes` **aprovado** (57 requisições, todas locais)
 - [x] Jogabilidade com **ponteiro simulado** pelo Input do motor (toque, arrasto, pinça, roda do mouse), partidas inteiras nos 3 níveis, no desktop e em janela de celular deitado, sem erro (04 e 14/12/2026). Não é um arquivo em `tools/`: os scripts ficaram no scratchpad da sessão; escrever um teste permanente continua aberto

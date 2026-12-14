@@ -36,7 +36,7 @@ arrastar o fundo; no celular, pinça e arrastar com um dedo. O botão ⤢ volta 
 
 | Nível | Valores | Encaixe | Ajuda / tempo |
 |---|---|---|---|
-| Fácil | 1/6 a 5/6, uma cor por valor | mesmo valor | depois de 2 erros, as que servem sobem |
+| Fácil | 1/6 a 5/6, uma cor por valor | mesmo valor | depois de 3 tentativas erradas, mostra uma pedra e o espaço dela |
 | Médio | os mesmos, em formas equivalentes (2/4, 3/6…) | equivalente | — |
 | Difícil | oitavos (1/8 a 7/8) e equivalentes | equivalente | 30 s por vez |
 

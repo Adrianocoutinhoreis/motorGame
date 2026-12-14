@@ -129,24 +129,34 @@ teste('colocar: a metade de mesmo valor encosta na ponta, dos dois lados; e a pe
   ok(lancou, 'colocar devia recusar a pedra que não serve');
 });
 
-teste('colocar com a metade escolhida (giro manual): a escolhida encosta; a errada é recusada', () => {
+teste('colocar com giro manual: só vale a metade escolhida; se ela não servir, recusa (a criança é quem vira) (lado D e lado E)', () => {
   const h = (cls, num, den, rep) => ({ cls, num, den, rep });
   const a = { id: 0, h: [h(0, 1, 6, 'num'), h(1, 1, 4, 'desenho')] };
   const b = { id: 1, h: [h(5, 3, 4, 'desenho'), h(1, 1, 4, 'num')] };
+  const c = { id: 2, h: [h(0, 1, 6, 'num'), h(3, 1, 2, 'desenho')] };
+  const d = { id: 3, h: [h(5, 3, 4, 'desenho'), h(6, 5, 6, 'num')] };
   // mesa vazia: a metade escolhida (1) fica à esquerda
   const vazia = colocar([], 0, a, 'D', undefined, 1);
   igual(vazia.cadeia[0].L, a.h[1]);
   igual(vazia.cadeia[0].R, a.h[0]);
   // abrindo com a metade 0, a ponta direita é 1/4
   let m = colocar([], 0, a, 'D', undefined, 0);
-  // b com a metade 0 (3/4) não serve na ponta 1/4
-  let lancou = false;
-  try { colocar(m.cadeia, m.esq, b, 'D', 'E', 0); } catch { lancou = true; }
-  ok(lancou, 'colocar devia recusar a metade escolhida errada');
-  // b com a metade 1 (1/4) encaixa, e a escolhida é a que encosta
+  // b tem 1/4 em h[1]; com a escolhida 0 (3/4) o jogo NÃO vira sozinho: recusa; com 1 aceita
+  let virou = false;
+  try { colocar(m.cadeia, m.esq, b, 'D', 'E', 0); } catch { virou = true; }
+  ok(virou, 'metade errada devia ser recusada, sem virar sozinha');
   m = colocar(m.cadeia, m.esq, b, 'D', 'E', 1);
   igual(pontaDir(m.cadeia).cls, 5, 'a ponta virou 3/4:');
-  igual(m.cadeia[m.cadeia.length - 1].L, b.h[1], 'a metade escolhida encosta:');
+  igual(m.cadeia[m.cadeia.length - 1].L, b.h[1], 'a metade que serve encosta no lado D:');
+  // no lado E, a ponta é 1/6; c tem 1/6 em h[0] e a criança escolheu h[0] (1/6, a que serve)
+  m = colocar([], 0, a, 'D', undefined, 0);
+  m = colocar(m.cadeia, m.esq, c, 'E', 'W', 0);
+  igual(pontaEsq(m.cadeia).cls, 3, 'a ponta esquerda virou 1/2:');
+  igual(m.cadeia[0].R, c.h[0], 'a metade que serve encosta no lado E:');
+  // se nenhuma metade serve, a jogada é recusada
+  let lancou = false;
+  try { colocar(m.cadeia, m.esq, d, 'E', 'W', 0); } catch { lancou = true; }
+  ok(lancou, 'colocar devia recusar a pedra sem o valor da ponta');
 });
 
 console.log('\nPartidas jogadas ao acaso (a mesa nunca quebra)');
