@@ -25,7 +25,7 @@
   - [x] RE-02 — vitória = pedras − erros, derrota = pedras, até a meta (`notaDaPartida`, testada)
   - [x] RE-03 — a linha da unidade fica escondida (`mostrarPlacarTexto: false`); `unidadePlacar` declarado
   - [x] RE-04 — a cena **não** passa `estrelas`; a regra da fileira está no `config.estrelas`
-  - [ ] RE-05 — a ajuda abre por cima da partida e o relógio do Difícil para junto: implementado como na Roleta, **não testado** por script
+  - [x] RE-05 — a ajuda abre por cima da partida e o relógio do Difícil para junto (testado com toque simulado: a partida e o relógio congelam, VOLTAR AO JOGO devolve)
 
 ## 2. Assets
 
@@ -45,10 +45,10 @@
 - [x] **Seleção de nível** — 3 níveis declarados; amostra auto-ajustada e capturada (`.capturas/domino-niveis-ajuste.png`)
 - [x] **Partida**: a mesa, a mão, a mão do computador, as estrelas, PASSAR, a câmera (capturas `01-inicio`, `03-meio`)
 - [x] **Quem começa** (Médio e Difícil): o quadro da comparação (captura `05-quadro`)
-- [ ] **Pausa** com continuar / recomeçar / sair — implementada como na Roleta; não testada por script
-- [ ] **Ajuda** na partida (RE-05) — idem
+- [x] **Pausa** com continuar / recomeçar — testada com toque simulado no Difícil (congela a partida e o relógio, ignora toque, CONTINUAR devolve, COMEÇAR DE NOVO abre partida nova); SAIR não testado
+- [x] **Ajuda** na partida (RE-05) — testada com toque simulado (ver acima)
 - [x] **Resultado** de derrota (captura `02-partida-auto`, partida inteira jogada por script)
-- [ ] **Resultado** de vitória — não capturado
+- [x] **Resultado** de vitória — capturado (partidas jogadas por ponteiro simulado: `.capturas/domino/14-med-cel-deitado.png`, 5 estrelas)
 
 ## 4. Mecânica
 
@@ -58,7 +58,7 @@
 - [x] Feedback imediato de acerto (a pedra pousa, som)
 - [x] Feedback imediato de erro, sem tom punitivo (a pedra volta tremendo, a ponta fica vermelha um instante, a etiqueta diz o valor da ponta)
 - [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); a metade de cima encaixa (testado por script no navegador no Fácil; Médio e Difícil verificados por script)
-- [x] Trancamento: as pedras do computador se viram (180°, com animação) e ficam à mostra para a criança contar; a rodada seguinte esconde de novo (captura `.capturas/domino-trancou-revelado.png`; testado por script no navegador)
+- [x] Trancamento: as pedras do computador se viram (180°, com animação), crescem de 26 × 54 para 64 × 132 px (legíveis a 844 × 390, captura `.capturas/domino/11-tranca-celular.png`) e ficam à mostra para a criança contar; a rodada seguinte esconde de novo (captura `.capturas/domino-trancou-revelado.png`; testado por script no navegador)
 - [ ] Dificuldade dos níveis testada **de verdade** — falta aluno
 - [x] `Watchdog` ligado na vez do computador; toda espera passa pelo `relogio` (`_depois`) ou por Tween
 - [x] Uma partida inteira chega ao fim sem travar (jogada por script no navegador, com esperas encurtadas, erros de propósito e passes)
@@ -93,7 +93,7 @@
 - [x] `node tools/teste-regras-domino-das-fracoes.mjs` passa (20)
 - [x] `node tools/verificar-independencia.mjs numerandus/domino-das-fracoes` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/domino-das-fracoes` **aprovado** (57 requisições, todas locais)
-- [ ] Teste de jogabilidade com ponteiro real (CDP), como o do Cubra Nove — não escrito
+- [x] Jogabilidade com **ponteiro simulado** pelo Input do motor (toque, arrasto, pinça, roda do mouse), partidas inteiras nos 3 níveis, no desktop e em janela de celular deitado, sem erro (04 e 14/12/2026). Não é um arquivo em `tools/`: os scripts ficaram no scratchpad da sessão; escrever um teste permanente continua aberto
 - [ ] Testado com **toque** real, celular deitado e tablet (pinça e arraste)
 
 ## 8. Entrega

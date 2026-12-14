@@ -23,6 +23,11 @@ const TOPO_MESA = 52;
 const MAO = { x: 20, y: 566, w: 1064, h: 142 };
 const PASSAR = { x: 1100, y: 593, w: 160, h: 88 };
 const MAO_PC = { cx: 640, y: 20, w: 26, h: 54, gap: 6 };
+/**
+ * As pedras do computador quando a rodada TRANCA e elas se viram: ~2,5 vezes maiores, para as frações se lerem no
+ * celular (26 × 54 não se liam). Descem um pouco sobre a mesa (o quadro do fim da rodada começa mais abaixo).
+ */
+const REVELADA = { w: 64, h: 132, gap: 8, y: 6 };
 const ESTRELAS = { x: 34, y: 48, r: 17, passo: 42 };
 /** O monte, à esquerda da mesa, só durante a distribuição. */
 const MONTE = { x: MESA.x + 40, w: 46 };
@@ -344,7 +349,10 @@ class MaoComputador extends Node {
     this.revelar = false;
     /** 0 → 1 durante a virada de 180° em torno do eixo vertical. */
     this.revelarAnim = 0;
+    /** 0 → 1 enquanto as pedras crescem e descem até o tamanho de leitura (REVELADA). */
+    this.ampliarAnim = 0;
     this._flip = null;
+    this._cresce = null;
   }
 
   /** O canto da pedra `i` de um total `n`. */
@@ -353,25 +361,41 @@ class MaoComputador extends Node {
     return { x: MAO_PC.cx - largura / 2 + i * (MAO_PC.w + MAO_PC.gap), y: MAO_PC.y };
   }
 
-  /** Vira as pedras para cima (fim de rodada trancada). */
+  /** O canto da pedra `i` de um total `n`, no tamanho de leitura (as pedras reveladas). */
+  static posicaoRevelada(i, n) {
+    const largura = n * REVELADA.w + (n - 1) * REVELADA.gap;
+    return { x: MAO_PC.cx - largura / 2 + i * (REVELADA.w + REVELADA.gap), y: REVELADA.y };
+  }
+
+  /**
+   * Vira as pedras para cima (fim de rodada trancada) e as AMPLIA: com 26 × 54 px as frações não se liam no celular
+   * (pedido do humano, 04/12/2026). Elas crescem para REVELADA (64 × 132 px, ~2,5 vezes) enquanto viram.
+   */
   revelarPedras(pedras, porValor) {
     this.pedras = pedras ?? [];
     this.porValor = !!porValor;
     this.revelar = true;
     this.revelarAnim = 0;
+    this.ampliarAnim = 0;
     this._flip?.parar();
+    this._cresce?.parar();
     this._flip = Tween.para(this, { revelarAnim: 1 }, 320, Easing.suaveSaida);
+    this._cresce = Tween.para(this, { ampliarAnim: 1 }, 420, Easing.suaveSaida);
   }
 
   /** Esconde de novo, na rodada seguinte. */
   esconder() {
     this._flip?.parar();
+    this._cresce?.parar();
     this._flip = null;
+    this._cresce = null;
     this.revelar = false;
     this.revelarAnim = 0;
+    this.ampliarAnim = 0;
   }
 
   desenhar(ctx) {
+    const k = Math.max(0, Math.min(1, this.ampliarAnim));
     for (let i = 0; i < this.n; i++) {
       const p = MaoComputador.posicao(i, this.n);
       const pedra = this.pedras?.[i];
@@ -379,15 +403,22 @@ class MaoComputador extends Node {
         desenharPedraVirada(ctx, p.x, p.y, MAO_PC.w, MAO_PC.h);
         continue;
       }
+      // Da posição pequena (na faixa) para a posição de leitura: x, y, largura e altura mudam JUNTOS e na mesma
+      // proporção de pedra (26 × 54 → 64 × 132), então a pedra cresce sem deformar.
+      const g = MaoComputador.posicaoRevelada(i, this.n);
+      const x = p.x + (g.x - p.x) * k;
+      const y = p.y + (g.y - p.y) * k;
+      const w = MAO_PC.w + (REVELADA.w - MAO_PC.w) * k;
+      const h = MAO_PC.h + (REVELADA.h - MAO_PC.h) * k;
       // A face de baixo aparece quando a pedra passa de lado (t = 0,5), como uma peça virando na mesa.
       const t = Math.max(0, Math.min(1, this.revelarAnim));
       const escala = Math.max(0.02, Math.abs(Math.cos(Math.PI * t)));
       const deCostas = t < 0.5;
       ctx.save();
-      ctx.translate(p.x + MAO_PC.w / 2, p.y + MAO_PC.h / 2);
+      ctx.translate(x + w / 2, y + h / 2);
       ctx.scale(escala, 1);
-      if (deCostas) desenharPedraVirada(ctx, -MAO_PC.w / 2, -MAO_PC.h / 2, MAO_PC.w, MAO_PC.h);
-      else desenharPedra(ctx, -MAO_PC.w / 2, -MAO_PC.h / 2, MAO_PC.w, MAO_PC.h, pedra.h[0], pedra.h[1], { porValor: this.porValor });
+      if (deCostas) desenharPedraVirada(ctx, -w / 2, -h / 2, w, h, { sombra: true });
+      else desenharPedra(ctx, -w / 2, -h / 2, w, h, pedra.h[0], pedra.h[1], { porValor: this.porValor, sombra: true });
       ctx.restore();
     }
   }
@@ -655,7 +686,8 @@ export class GameScene extends Scene {
     this.relogioNo = new Relogio();
     this.relogioNo.visible = false;
     this.relogioNo.total = this.tempoVez || 1;
-    this.adicionar(this.mesa, this.maoPc, this.placarNo, this.maoNo, this.relogioNo, this.etiqueta);
+    // (a mão do computador é adicionada depois do quadro, abaixo: ao crescer ela passa sobre a mesa e o véu do quadro)
+    this.adicionar(this.mesa, this.placarNo, this.maoNo, this.relogioNo, this.etiqueta);
 
     const clique = config.audio?.clique;
     this.botaoPassar = new Button({
@@ -684,6 +716,8 @@ export class GameScene extends Scene {
     this.adicionar(this.camadaAr);
     this.quadro = new Quadro(this);
     this.adicionar(this.quadro);
+    // Por cima do quadro (e do véu dele), mas abaixo do HUD, da pausa e da ajuda.
+    this.adicionar(this.maoPc);
 
     // ------------------------------------------------------------------- HUD
     this.adicionar(

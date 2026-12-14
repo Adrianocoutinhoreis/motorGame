@@ -42,7 +42,7 @@ pedra que tem uma metade com o valor da ponta.
   quando nenhuma pedra serve.
 - **Fim da rodada**: quando alguém **bate** (esvazia a mão) ou quando **tranca** (os dois passam seguidos). Vence a
   rodada quem tiver **menos pedras na mão** (quem bateu tem zero). Pedras iguais: a rodada é empate. Quando
-  **tranca**, as pedras que sobraram para o computador se viram e ficam à mostra no alto, para a criança contar
+  **tranca**, as pedras que sobraram para o computador se viram, **crescem** (de 26 × 54 para 64 × 132 px, ~2,5 vezes: as frações se leem no celular, pedido do humano em 04/12/2026) e ficam à mostra no alto, para a criança contar
   antes de escolher "Próxima rodada".
 - **Fim da partida**: vence quem levar mais rodadas. Empatado depois das 3, até 2 **rodadas extras**; empatado nelas,
   a partida empata e fica com a criança (como na Roleta, "empatado no teto, a criança leva").
@@ -101,7 +101,7 @@ acabou de acontecer; o giro manual da pedra — que voltou (360°) para todos os
 
 Joga uma pedra que serve, sem estratégia: segue reto quando dá; senão, vira para um lado que caiba. Não compra;
 sem pedra que sirva, passa. Nunca erra. A mão dele fica no alto, virada (só o número de pedras aparece); quando a
-rodada tranca, as pedras se viram e ficam à mostra para a contagem da criança. A pedra dele voa da mão até o espaço
+rodada tranca, as pedras se viram, crescem (64 × 132 px, do tamanho das da mão da criança) e ficam à mostra para a contagem da criança. A pedra dele voa da mão até o espaço
 e vira de face no meio do voo.
 
 ## 6. Os níveis

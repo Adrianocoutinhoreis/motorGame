@@ -14,7 +14,7 @@ O dominó de sempre, mas cada pedra tem uma fração em **número** numa metade 
 metade que vale o mesmo que a ponta. A criança joga contra o computador, em 3 rodadas: as pedras são distribuídas
 (7 para cada um), cada um põe uma pedra numa ponta, escolhendo o espaço (reto ou virando) e virando a peça para a
 metade certa, ou passa. A rodada acaba quando alguém bate ou quando tranca, e vence quem tiver menos pedras na mão;
-no trancamento, as pedras do computador se viram e ficam à mostra para a criança contar. No Médio e no Difícil, quem
+no trancamento, as pedras do computador se viram, crescem (para se lerem no celular) e ficam à mostra para a criança contar. No Médio e no Difícil, quem
 começa é quem tem a carroça de maior valor, e a tela mostra a comparação.
 
 ## Público: 5º e 6º ano
