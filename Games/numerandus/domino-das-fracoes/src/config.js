@@ -226,83 +226,155 @@ function desenharPassoEncaixe(ctx, l, a, t) {
   }
 }
 
-/** Passo 3 — a ponta com três espaços (→ ↑ ↓); o dedinho leva uma pedra até o de baixo, onde ela fica em pé (ciclo de 5 s). */
+/**
+ * A faixa da mão e o PASSAR, na MESMA disposição da partida: a mesa em cima, a mão numa faixa embaixo (pedras
+ * deitadas, numa fileira) e o PASSAR no canto de baixo à direita (a posição que a criança vai encontrar no jogo).
+ *   pedras       as pedras da mão, [[metade a, metade b], …]
+ *   escondida    o índice da pedra que está sendo arrastada (fica esmaecida na mão, como na partida)
+ *   sobe         o índice da pedra escolhida (sobe e ganha o contorno branco)
+ *   passar       'apagado' (há jogada) | 'aceso' | 'apertado'
+ * Devolve onde cada coisa ficou, para o passo desenhar o resto por cima.
+ */
+function faixaDaMao(ctx, l, a, pedras, { escondida = -1, sobe = -1, passar = 'apagado' } = {}) {
+  const fx = l * 0.05;
+  const fy = a * 0.7;
+  const fw = l * 0.68;
+  const fh = a * 0.27;
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(fx, fy, fw, fh, 12);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  const alt = fh * 0.7;
+  const larg = (alt / 1.07) * 2;
+  const vao = 10;
+  const total = pedras.length * larg + Math.max(0, pedras.length - 1) * vao;
+  const x0 = fx + fw / 2 - total / 2;
+  const y0 = fy + (fh - alt) / 2 + fh * 0.07;
+  const slots = pedras.map((_, i) => ({ x: x0 + i * (larg + vao), y: y0, w: larg, h: alt }));
+  pedras.forEach(([p, q], i) => {
+    const s = slots[i];
+    ctx.save();
+    if (i === escondida) ctx.globalAlpha *= 0.25;
+    const dy = i === sobe ? -fh * 0.1 : 0;
+    desenharPedra(ctx, s.x, s.y + dy, s.w, s.h, p, q, { porValor: true, sombra: i === sobe, destaque: i === sobe ? 'rgba(255, 255, 255, 0.95)' : null });
+    ctx.restore();
+  });
+  const bw = l * 0.15;
+  const bh = fh * 0.82;
+  const bx = l * 0.77;
+  const by = fy + (fh - bh) / 2;
+  ctx.save();
+  ctx.globalAlpha *= passar === 'apagado' ? 0.42 : 1;
+  ctx.fillStyle = CORES.ouro;
+  ctx.strokeStyle = '#B8860B';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.roundRect(bx, by + (passar === 'apertado' ? 3 : 0), bw, bh, bh * 0.3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha *= passar === 'apagado' ? 0.42 : 1;
+  escrever(ctx, 'PASSAR', bx + bw / 2, by + bh / 2 + (passar === 'apertado' ? 3 : 0), Math.round(bh * 0.36), CORES.ouroTexto);
+  ctx.restore();
+  return { slots, faixa: { x: fx, y: fy, w: fw, h: fh }, passar: { x: bx, y: by, w: bw, h: bh } };
+}
+
+/**
+ * Passo 3 — a ponta com três espaços (→ ↑ ↓). A pedra da MÃO (na faixa de baixo, como na partida) é escolhida (sobe e
+ * mostra o selo de girar) e o dedinho a leva até o espaço de baixo, onde ela pousa em pé (ciclo de 5 s).
+ */
 function desenharPassoEspaco(ctx, l, a, t) {
   const d = 5;
   const tc = ciclo(t, d);
   fundo(ctx, l, a, tc, d);
-  // Medido pela altura da área: o espaço de cima e o de baixo vão 2,5 meias pedras acima e abaixo do centro
-  // (u = 16% da altura deixa 10% de margem em cima e embaixo); antes eles saíam do quadro.
-  const u = Math.min(a * 0.16, 46);
-  const cx = l * 0.42;
-  const cy = a * 0.5;
-  // a fila: duas pedras deitadas terminando na ponta 1/4
+  // A mesa fica na parte de cima (até 66% da altura) e a mão na faixa de baixo; os espaços de cima e de baixo vão
+  // 2,5 meias pedras do centro (u = 12,5% da altura deixa margem dos dois lados).
+  const u = Math.min(a * 0.125, 36);
+  const cx = l * 0.45;
+  const cy = a * 0.355; // o espaço de cima (2,5 meias pedras acima) fica a ~12 px da borda do quadro
   desenharPedra(ctx, cx - u * 4, cy - u / 2, u * 2, u * 1.04, H(0, 1, 6, 'desenho'), H(3, 1, 2, 'num'), { porValor: true });
   desenharPedra(ctx, cx - u * 2, cy - u / 2, u * 2, u * 1.04, H(3, 1, 2, 'desenho'), H(1, 1, 4, 'num'), { porValor: true });
   const chegou = tc > 3.0;
+  const arrastando = tc >= 1.0 && !chegou;
   const mira = tc > 2.2 && !chegou;
+  const escolhendo = tc >= 0.4 && tc < 1.0;
   desenharEspaco(ctx, cx, cy - u / 2, u * 2, u, 'E', { reto: true });
   desenharEspaco(ctx, cx - u, cy - u * 2.5, u, u * 2, 'N', { reto: false });
   if (!chegou) desenharEspaco(ctx, cx - u, cy + u / 2, u, u * 2, 'S', { reto: false, mira });
-  // A pedra da mão, DEITADA como na partida (2:1), sai do lado direito e vai até o espaço de baixo, onde pousa em
-  // pé. Medida pelo centro: o centro da pedra deitada vai até o centro do espaço (1 × 2 meias pedras).
-  const k = suave(trecho(tc, 1.0, 2.8));
-  const sx = l * 0.74 + u; const sy = cy - u * 0.5;
-  const ex = cx - u + u / 2; const ey = cy + u / 2 + u;
+  const escolhida = [H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho')];
+  const mao = [
+    [H(0, 1, 6, 'num'), H(2, 1, 3, 'desenho')],
+    [H(3, 1, 2, 'desenho'), H(5, 3, 4, 'num')],
+    escolhida,
+    [H(4, 2, 3, 'desenho'), H(0, 1, 6, 'num')],
+    [H(5, 3, 4, 'desenho'), H(1, 1, 4, 'num')],
+  ];
+  const faixa = faixaDaMao(ctx, l, a, chegou ? mao.filter((p) => p !== escolhida) : mao, {
+    escondida: arrastando ? 2 : -1, sobe: escolhendo ? 2 : -1,
+  });
+  const s = faixa.slots[2];
   if (chegou) {
-    desenharPedra(ctx, cx - u, cy + u / 2, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true });
-  } else {
-    const px = sx + (ex - sx) * k;
-    const py = sy + (ey - sy) * k;
-    desenharPedra(ctx, px - u, py - u * 0.52, u * 2, u * 1.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
-    // o dedinho à direita da pedra, apontando para ela (a mão fica no espaço livre, dentro do quadro)
-    if (tc > 0.6) desenharDedo(ctx, px + u + 6, py, Math.min(a * 0.2, u * 1.4), suave(trecho(tc, 0.6, 0.9)), APONTA.esquerda);
-    // O selo de girar, o mesmo da peça escolhida na partida (canto de cima, à direita): ensina o toque que vira a pedra.
-    if (tc < 1.0) {
+    desenharPedra(ctx, cx - u, cy + u / 2, u, u * 2.04, escolhida[0], escolhida[1], { porValor: true });
+  } else if (!arrastando) {
+    // escolhida, na mão: o dedinho toca nela e aparece o selo de girar
+    if (tc > 0.2) desenharDedo(ctx, s.x + s.w + 6, s.y + s.h * 0.78, Math.min(a * 0.2, 54), suave(trecho(tc, 0.2, 0.5)), APONTA.esquerda);
+    if (escolhendo) {
       ctx.save();
-      ctx.globalAlpha *= suave(trecho(tc, 0.3, 0.6));
-      desenharGirar(ctx, px + u - 7, py - u * 0.52 + 7, Math.min(13, Math.max(9, u * 0.24)));
+      ctx.globalAlpha *= suave(trecho(tc, 0.4, 0.7));
+      desenharGirar(ctx, s.x + s.w - 7, s.y - faixa.faixa.h * 0.1 + 7, Math.min(13, Math.max(9, u * 0.36)));
       ctx.restore();
     }
+  } else {
+    // arrastando: a pedra sobe da mão até o centro do espaço de baixo, sempre deitada (como na mão)
+    const k = suave(trecho(tc, 1.0, 2.8));
+    const sx = s.x + s.w / 2;
+    const sy = s.y + s.h / 2;
+    const ex = cx - u / 2;
+    const ey = cy + u * 1.5;
+    const px = sx + (ex - sx) * k;
+    const py = sy + (ey - sy) * k;
+    desenharPedra(ctx, px - s.w / 2, py - s.h / 2, s.w, s.h, escolhida[0], escolhida[1], { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
+    desenharDedo(ctx, px + s.w / 2 + 6, py, Math.min(a * 0.2, 54), 1, APONTA.esquerda);
   }
   const legenda = chegou ? 'ENCAIXOU!' : tc < 1.0 ? 'VIRE A PEÇA SE PRECISAR' : 'ESCOLHA O ESPAÇO';
   escrever(ctx, legenda, l * 0.8, a * 0.16, Math.round(a * 0.075), chegou ? CORES.serve : CORES.tinta);
 }
 
-/** Passo 4 — nenhuma pedra serve na ponta 5/6: o dedinho toca PASSAR (ciclo de 4,4 s). */
+/**
+ * Passo 4 — nenhuma pedra da mão serve na ponta 5/6: o PASSAR acende, no canto de baixo à direita como na partida,
+ * e o dedinho o toca (ciclo de 4,4 s).
+ */
 function desenharPassoPassar(ctx, l, a, t) {
   const d = 4.4;
   const tc = ciclo(t, d);
   fundo(ctx, l, a, tc, d);
-  const u = Math.min(a * 0.2, 52);
-  const y = a * 0.3;
-  desenharPedra(ctx, l * 0.2, y, u * 2, u * 1.04, H(1, 1, 4, 'num'), H(6, 5, 6, 'desenho'), { porValor: true });
-  escrever(ctx, 'A PONTA É 5/6', l * 0.2 + u, y + u * 1.6, Math.round(a * 0.07), CORES.tinta);
-  // a mão sem 5/6
-  const mao = [[H(0, 1, 6, 'num'), H(2, 1, 3, 'desenho')], [H(3, 1, 2, 'desenho'), H(5, 3, 4, 'num')], [H(1, 1, 4, 'desenho'), H(4, 2, 3, 'num')]];
-  // a mão, deitada como na partida (2:1), numa fileira
-  mao.forEach(([p, q], i) => desenharPedra(ctx, l * 0.4 + i * u * 2.3, a * 0.22, u * 2, u * 1.04, p, q, { porValor: true }));
-  const bw = Math.min(l * 0.16, 170);
-  const bh = Math.min(a * 0.22, 60);
-  const bx = l * 0.78 - bw / 2;
-  const by = a * 0.55;
+  const u = Math.min(a * 0.125, 36);
+  const cx = l * 0.45;
+  const cy = a * 0.3;
+  // a ponta na mesa (em cima)
+  desenharPedra(ctx, cx - u, cy - u / 2, u * 2, u * 1.04, H(1, 1, 4, 'num'), H(6, 5, 6, 'desenho'), { porValor: true });
+  escrever(ctx, 'A PONTA É 5/6', cx, cy + u * 1.5, Math.round(a * 0.07), CORES.tinta);
+  // a mão (embaixo), sem nenhuma pedra com 5/6
+  const mao = [
+    [H(0, 1, 6, 'num'), H(2, 1, 3, 'desenho')],
+    [H(3, 1, 2, 'desenho'), H(5, 3, 4, 'num')],
+    [H(1, 1, 4, 'desenho'), H(4, 2, 3, 'num')],
+  ];
   const apertado = tc > 1.6 && tc < 1.9;
-  ctx.save();
-  ctx.fillStyle = apertado ? CORES.ouro : 'rgba(255,255,255,0.12)';
-  ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, bh / 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-  escrever(ctx, 'PASSAR', bx + bw / 2, by + bh / 2, Math.round(bh * 0.4), apertado ? CORES.ouroTexto : CORES.tinta);
+  const faixa = faixaDaMao(ctx, l, a, mao, { passar: apertado ? 'apertado' : 'aceso' });
+  const b = faixa.passar;
   const alfa = Math.min(trecho(tc, 0.6, 0.9), 1 - trecho(tc, 2.2, 2.5));
-  if (alfa > 0) desenharDedo(ctx, bx + bw + 8 - (apertado ? 6 : 0), by + bh / 2, a * 0.2, alfa, APONTA.esquerda);
+  if (alfa > 0) desenharDedo(ctx, b.x + b.w + 8 - (apertado ? 6 : 0), b.y + b.h / 2, Math.min(a * 0.2, 54), alfa, APONTA.esquerda);
   if (tc > 2.0) {
     ctx.save();
     ctx.globalAlpha *= suave(trecho(tc, 2.0, 2.4));
-    escrever(ctx, 'A VEZ VAI PARA O COMPUTADOR', l * 0.62, a * 0.86, Math.round(a * 0.07), CORES.tintaSuave);
+    escrever(ctx, 'A VEZ VAI PARA O COMPUTADOR', l * 0.72, a * 0.3, Math.round(a * 0.07), CORES.tintaSuave);
     ctx.restore();
   }
 }
