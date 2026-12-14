@@ -244,25 +244,24 @@ function desenharPassoEspaco(ctx, l, a, t) {
   desenharEspaco(ctx, cx, cy - u / 2, u * 2, u, 'E', { reto: true });
   desenharEspaco(ctx, cx - u, cy - u * 2.5, u, u * 2, 'N', { reto: false });
   if (!chegou) desenharEspaco(ctx, cx - u, cy + u / 2, u, u * 2, 'S', { reto: false, mira });
-  // a pedra da mão (em pé, embaixo à direita) indo até o espaço de baixo
+  // A pedra da mão, DEITADA como na partida (2:1), sai do lado direito e vai até o espaço de baixo, onde pousa em
+  // pé. Medida pelo centro: o centro da pedra deitada vai até o centro do espaço (1 × 2 meias pedras).
   const k = suave(trecho(tc, 1.0, 2.8));
-  const xIni = l * 0.74;
-  const yIni = cy - u;
-  const xFim = cx - u;
-  const yFim = cy + u / 2;
+  const sx = l * 0.74 + u; const sy = cy - u * 0.5;
+  const ex = cx - u + u / 2; const ey = cy + u / 2 + u;
   if (chegou) {
-    desenharPedra(ctx, xFim, yFim, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true });
+    desenharPedra(ctx, cx - u, cy + u / 2, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true });
   } else {
-    const x = xIni + (xFim - xIni) * k;
-    const y = yIni + (yFim - yIni) * k;
-    desenharPedra(ctx, x, y, u, u * 2.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
+    const px = sx + (ex - sx) * k;
+    const py = sy + (ey - sy) * k;
+    desenharPedra(ctx, px - u, py - u * 0.52, u * 2, u * 1.04, H(1, 1, 4, 'num'), H(4, 2, 3, 'desenho'), { porValor: true, sombra: true, destaque: mira ? CORES.serve : null });
     // o dedinho à direita da pedra, apontando para ela (a mão fica no espaço livre, dentro do quadro)
-    if (tc > 0.6) desenharDedo(ctx, x + u + 6, y + u, Math.min(a * 0.2, u * 1.4), suave(trecho(tc, 0.6, 0.9)), APONTA.esquerda);
-    // O selo de girar, o mesmo da peça escolhida na partida: ensina o toque que vira a pedra.
+    if (tc > 0.6) desenharDedo(ctx, px + u + 6, py, Math.min(a * 0.2, u * 1.4), suave(trecho(tc, 0.6, 0.9)), APONTA.esquerda);
+    // O selo de girar, o mesmo da peça escolhida na partida (canto de cima, à direita): ensina o toque que vira a pedra.
     if (tc < 1.0) {
       ctx.save();
       ctx.globalAlpha *= suave(trecho(tc, 0.3, 0.6));
-      desenharGirar(ctx, x + u - 7, y + 7, Math.min(13, Math.max(9, u * 0.24)));
+      desenharGirar(ctx, px + u - 7, py - u * 0.52 + 7, Math.min(13, Math.max(9, u * 0.24)));
       ctx.restore();
     }
   }
@@ -281,7 +280,8 @@ function desenharPassoPassar(ctx, l, a, t) {
   escrever(ctx, 'A PONTA É 5/6', l * 0.2 + u, y + u * 1.6, Math.round(a * 0.07), CORES.tinta);
   // a mão sem 5/6
   const mao = [[H(0, 1, 6, 'num'), H(2, 1, 3, 'desenho')], [H(3, 1, 2, 'desenho'), H(5, 3, 4, 'num')], [H(1, 1, 4, 'desenho'), H(4, 2, 3, 'num')]];
-  mao.forEach(([p, q], i) => desenharPedra(ctx, l * 0.46 + i * u * 1.25, a * 0.2, u, u * 2.04, p, q, { porValor: true }));
+  // a mão, deitada como na partida (2:1), numa fileira
+  mao.forEach(([p, q], i) => desenharPedra(ctx, l * 0.4 + i * u * 2.3, a * 0.22, u * 2, u * 1.04, p, q, { porValor: true }));
   const bw = Math.min(l * 0.16, 170);
   const bh = Math.min(a * 0.22, 60);
   const bx = l * 0.78 - bw / 2;
@@ -314,7 +314,7 @@ function desenharPassoRodadas(ctx, l, a, t) {
   fundo(ctx, l, a, tc, d);
   const u = Math.min(a * 0.18, 46);
   escrever(ctx, 'VOCÊ', l * 0.25, a * 0.2, Math.round(a * 0.075), CORES.tinta);
-  desenharPedra(ctx, l * 0.25 - u / 2, a * 0.3, u, u * 2.04, H(0, 1, 6, 'num'), H(3, 1, 2, 'desenho'), { porValor: true });
+  desenharPedra(ctx, l * 0.25 - u, a * 0.34, u * 2, u * 1.04, H(0, 1, 6, 'num'), H(3, 1, 2, 'desenho'), { porValor: true });
   escrever(ctx, 'COMPUTADOR', l * 0.5, a * 0.2, Math.round(a * 0.075), CORES.tinta);
   for (let i = 0; i < 3; i++) desenharPedraVirada(ctx, l * 0.5 - u * 1.8 + i * u * 1.25, a * 0.3, u, u * 2.04);
   const r = Math.min(a * 0.09, 24);

@@ -17,11 +17,19 @@ import {
 // alto uma faixa fina (estrelas e placar à esquerda, a mão do computador no meio, os botões do HUD à direita);
 // embaixo a mão da criança, numa fileira só, com o PASSAR ao lado. Medidas conferidas no protótipo.
 // ---------------------------------------------------------------------------
-const MESA = { x: 20, y: 98, w: 1240, h: 454 };
+/**
+ * A mão da criança: pedras DEITADAS (uma metade à esquerda e outra à direita, como na mesa) ou EM PÉ. Teste de
+ * 14/12/2026, a pedido do humano ("o formato vertical fica um pouco pequeno"): a faixa da mão tem 1064 px de largura
+ * e as pedras em pé só usavam o miolo dela, com 58 px de lado por metade; deitadas, 7 pedras ocupam a faixa toda e
+ * cada metade passa a ter ~70 px (cerca de 20% maior). Deitada, a faixa também fica mais baixa e a mesa ganha esses
+ * 30 px. Para voltar ao formato anterior, troque por `false`: tudo o que depende dele muda junto.
+ */
+const MAO_DEITADA = true;
+const MESA = { x: 20, y: 98, w: 1240, h: MAO_DEITADA ? 484 : 454 };
 /** O alto da mesa fica para a etiqueta de retorno (e a barra de tempo do Difícil): a fila não vai para baixo dela. */
 const TOPO_MESA = 52;
-const MAO = { x: 20, y: 566, w: 1064, h: 142 };
-const PASSAR = { x: 1100, y: 593, w: 160, h: 88 };
+const MAO = MAO_DEITADA ? { x: 20, y: 596, w: 1064, h: 112 } : { x: 20, y: 566, w: 1064, h: 142 };
+const PASSAR = { x: 1100, y: MAO.y + (MAO.h - 88) / 2, w: 160, h: 88 };
 const MAO_PC = { cx: 640, y: 20, w: 26, h: 54, gap: 6 };
 /**
  * As pedras do computador quando a rodada TRANCA e elas se viram: ~2,5 vezes maiores, para as frações se lerem no
@@ -216,7 +224,7 @@ class Mesa extends Node {
   }
 }
 
-/** Uma pedra da mão da criança: em pé, lado a lado. Toque = escolher; arrastar = levar até um espaço. */
+/** Uma pedra da mão da criança (deitada ou em pé, ver MAO_DEITADA), lado a lado. Toque = escolher; arrastar = levar até um espaço. */
 class PedraMao extends Node {
   constructor(s, x, y, w, h, porValor, { girado = false, opacidade = 1, girarManual = false } = {}) {
     super({ x: x + w / 2, y, largura: w, altura: h, interativo: true, regX: w / 2 });
@@ -258,13 +266,16 @@ class PedraMao extends Node {
     ctx.globalAlpha *= this.opacidade;
     ctx.save();
     // Giro de 360°: a peça tomba em torno do PRÓPRIO centro (cos 0 = 1, cos 90 = 0 de lado, cos 180 = -1
-    // de costas, cos 360 = 1). O centro é o da pedra já levantada, não a quina do nó.
-    const escalaY = Math.cos((this.giroAnim * Math.PI) / 180);
-    if (escalaY !== 1) {
+    // de costas, cos 360 = 1). O centro é o da pedra já levantada, não a quina do nó. Em pé, ela tomba para a
+    // frente (a metade de cima vai para baixo); deitada, ela gira em torno do eixo vertical (a da esquerda vai
+    // para a direita).
+    const esc = Math.cos((this.giroAnim * Math.PI) / 180);
+    if (esc !== 1) {
+      const deitada = this.w >= this.h;
       const cx = dx + this.w / 2;
       const cy = sobe + this.h / 2;
       ctx.translate(cx, cy);
-      ctx.scale(1, escalaY);
+      ctx.scale(deitada ? esc : 1, deitada ? 1 : esc);
       ctx.translate(-cx, -cy);
     }
     desenharPedra(ctx, dx, sobe, this.w, this.h, a, b, {
@@ -874,9 +885,21 @@ export class GameScene extends Scene {
 
   // ------------------------------------------------------------------ a mão
 
-  /** As posições das pedras da mão: em pé, numa fileira só, centradas; com mais pedras, cada uma estreita um pouco. */
+  /**
+   * As posições das pedras da mão, numa fileira só, centradas. Deitadas (MAO_DEITADA): 2:1, o tamanho é o de 7 pedras
+   * na faixa e não muda enquanto a mão esvazia. Em pé: cada uma cabe na altura da faixa.
+   */
   _posicoesMao(n) {
     const vao = 10;
+    if (MAO_DEITADA) {
+      const nRef = Math.max(n, this.regras.porMao);
+      const w = (MAO.w - 30 - vao * (nRef - 1)) / nRef;
+      const h = (w / 2) * 1.07; // cada metade é um quadrado de lado w/2, mais a espessura escura embaixo
+      const largura = n * w + (n - 1) * vao;
+      const x0 = MAO.x + MAO.w / 2 - largura / 2;
+      const y = MAO.y + (MAO.h - h) / 2 + 6; // um pouco abaixo do meio: a pedra escolhida sobe 14 px
+      return Array.from({ length: n }, (_, i) => ({ x: x0 + i * (w + vao), y, w, h }));
+    }
     const altoUtil = MAO.h - 22;
     const w = Math.min(altoUtil / 2.06, (MAO.w - 30 - vao * (n - 1)) / n);
     const h = w * 2.06;
@@ -1028,7 +1051,9 @@ export class GameScene extends Scene {
     const s = fila[i];
     const paraMim = i % 2 === 0;
     const hMonte = MONTE.w * 2.06;
-    const voa = new PedraVoando(MONTE.x + MONTE.w / 2, MESA.y + MESA.h / 2, hMonte);
+    // A pedra do monte está em pé; se vai para uma mão deitada, gira 90° no ar até pousar (o tamanho muda por igual).
+    const giraNoAr = paraMim && MAO_DEITADA;
+    const voa = new PedraVoando(MONTE.x + MONTE.w / 2, MESA.y + MESA.h / 2, hMonte, giraNoAr, giraNoAr ? 90 : 0);
     this.camadaAr.adicionar(voa);
     // as posições de destino seguem a ordem de chegada: a k-ésima pedra de cada um vai para o k-ésimo lugar
     const k = Math.floor(i / 2);
@@ -1038,7 +1063,7 @@ export class GameScene extends Scene {
       const p = MaoComputador.posicao(k, this.regras.porMao);
       destino = { x: p.x, y: p.y, w: MAO_PC.w, h: MAO_PC.h };
     }
-    Tween.de(voa).entao({ cx: destino.x + destino.w / 2, cy: destino.y + destino.h / 2, comp: destino.h }, this.regras.vooDistribuirMs, Easing.suaveSaida).chamar(() => {
+    Tween.de(voa).entao({ cx: destino.x + destino.w / 2, cy: destino.y + destino.h / 2, comp: giraNoAr ? destino.w : destino.h, rot: 0 }, this.regras.vooDistribuirMs, Easing.suaveSaida).chamar(() => {
       voa.removerDoPai();
       if (this._fimResolvido || this.r !== r) return;
       if (paraMim) {

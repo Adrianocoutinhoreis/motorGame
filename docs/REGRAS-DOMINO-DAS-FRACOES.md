@@ -79,6 +79,7 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
 
 ## 4. A jogada da criança
 
+- **A mão (teste de 14/12/2026)**: as pedras ficam **deitadas**, numa fileira só, como na mesa (a constante `MAO_DEITADA`, em `GameScene.js`, volta ao formato em pé trocando por `false`). Pedido do humano: em pé, cada metade tinha ~58 px e a faixa de 1064 px de largura ficava meio vazia; deitadas, 7 pedras ocupam a faixa e cada metade passa a ter ~70 px (cerca de 20% maior). O tamanho é o de 7 pedras e não muda enquanto a mão esvazia. A faixa fica mais baixa (112 px) e a mesa ganha 30 px de altura (484). Na distribuição, a pedra do monte gira 90° no ar até pousar deitada.
 - **Arrastar** a pedra da mão até um espaço. Durante o arraste, o espaço sob a pedra fica verde e a pedra aparece
   nele como vai ficar (contorno verde se serve, vermelho se não).
 - **Tocar** numa pedra a escolhe (ela sobe); tocar num espaço a põe ali. É a alternativa ao arrasto.
@@ -90,7 +91,7 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
   passar).
 - **Giro manual (todos os níveis, 04/12/2026)**: tocar numa pedra a escolhe (ela sobe e as outras ficam
   esmaecidas, sem poluir a mão); tocar nela de novo a vira com um giro de 360° (a metade desenhada troca no meio do
-  giro, quando a peça está de lado), e a metade de cima é a que encosta na ponta. O estado lógico vale desde o toque:
+  giro, quando a peça está de lado), e a metade de cima (da esquerda, na mão deitada) é a que encosta na ponta; o giro deitado é em torno do eixo vertical. O estado lógico vale desde o toque:
   dá para escolher o espaço durante o giro, e a metade nova é a que encaixa. Se ela não valer o mesmo, o erro é o
   mesmo de sempre.
 
@@ -101,7 +102,7 @@ acabou de acontecer; o giro manual da pedra — que voltou (360°) para todos os
 
 Joga uma pedra que serve, sem estratégia: segue reto quando dá; senão, vira para um lado que caiba. Não compra;
 sem pedra que sirva, passa. Nunca erra. A mão dele fica no alto, virada (só o número de pedras aparece); quando a
-rodada tranca, as pedras se viram, crescem (64 × 132 px, do tamanho das da mão da criança) e ficam à mostra para a contagem da criança. A pedra dele voa da mão até o espaço
+rodada tranca, as pedras se viram, crescem (64 × 132 px, de tamanho parecido ao das da mão da criança) e ficam à mostra para a contagem da criança. A pedra dele voa da mão até o espaço
 e vira de face no meio do voo.
 
 ## 6. Os níveis

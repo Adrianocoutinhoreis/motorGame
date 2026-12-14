@@ -58,7 +58,7 @@
 - [x] Quem começa: a maior carroça, só um com carroça, ninguém com carroça, Fácil (testado)
 - [x] Feedback imediato de acerto (a pedra pousa, som)
 - [x] Feedback imediato de erro, sem tom punitivo (a pedra volta tremendo, a ponta fica vermelha um instante, a etiqueta diz o valor da ponta)
-- [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); a metade de cima encaixa (testado por script no navegador no Fácil; Médio e Difícil verificados por script)
+- [x] Giro manual nos três níveis: toque escolhe, toque de novo gira 360° (a metade troca de lado no meio do giro); a metade de cima (da esquerda, na mão deitada) encaixa (testado por script no navegador no Fácil; Médio e Difícil verificados por script)
 - [x] Trancamento: as pedras do computador se viram (180°, com animação), crescem de 26 × 54 para 64 × 132 px (legíveis a 844 × 390, captura `.capturas/domino/11-tranca-celular.png`) e ficam à mostra para a criança contar; a rodada seguinte esconde de novo (captura `.capturas/domino-trancou-revelado.png`; testado por script no navegador)
 - [ ] Dificuldade dos níveis testada **de verdade** — falta aluno
 - [x] `Watchdog` ligado na vez do computador; toda espera passa pelo `relogio` (`_depois`) ou por Tween
