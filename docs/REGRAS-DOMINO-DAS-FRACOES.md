@@ -73,6 +73,7 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
   peça escolhida (sem botão de girar): ver a seção 4.
 - **Enquadramento automático**: as pedras começam grandes (meia pedra = 1/5 da altura da mesa) e só encolhem quando a
   fila cresce, numa transição suave. O topo da mesa fica reservado para a etiqueta de retorno.
+- **Pedras antigas esmaecem** (14/12/2026): na fila, só as 2 pedras mais próximas de cada ponta ficam nítidas; as de trás ficam a 40% de opacidade (a transição é suave), para o foco ficar nas pedras de agora. As pontas e os espaços não mudam.
 - **Câmera** (pedido do humano): no computador, a roda do mouse amplia no ponto do cursor, os botões − e + ampliam,
   e arrastar o fundo da mesa move; no celular, pinça com dois dedos e um dedo no fundo da mesa move. O botão ⤢ volta
   ao enquadramento automático. Os gestos vêm direto dos eventos do canvas (o Input do motor é de um dedo por vez); o

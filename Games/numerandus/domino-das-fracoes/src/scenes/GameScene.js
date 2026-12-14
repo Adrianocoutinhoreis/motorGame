@@ -8,7 +8,7 @@ import {
   pontaEsq, pontaDir, rotulo, sortear, indiceDaMetadeQueServe,
 } from '../regras.js';
 import {
-  CORES, FONTE, escrever, quebrarLinhas, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela,
+  CORES, PALETA_VALOR, FONTE, escrever, quebrarLinhas, desenharPedra, desenharPedraVirada, desenharEspaco, desenharEstrela,
   desenharGirar, desenharDedo, APONTA, desenharMetade,
 } from '../desenho.js';
 
@@ -80,10 +80,22 @@ class Mesa extends Node {
     this.tDica = 0;
     this.mostrarAlvos = false;
     this.monte = false;
+    /** A fila (para saber quais pedras são antigas) e a opacidade atual de cada pedra (esmaece devagar). */
+    this.cadeia = null;
+    this.alfas = new Map();
   }
 
-  definirLayout(layout, imediato = false) {
+  /** As pedras longe das duas pontas esmaecem: o foco fica nas pedras de agora (pedido do humano, 14/12/2026). */
+  _alvoDeOpacidade(it) {
+    const n = this.cadeia?.length ?? 0;
+    const i = this.cadeia ? this.cadeia.indexOf(it) : -1;
+    if (i < 0) return 1;
+    return Math.min(i, n - 1 - i) < PEDRAS_EM_FOCO ? 1 : OPACIDADE_ANTIGA;
+  }
+
+  definirLayout(layout, imediato = false, cadeia = null) {
     this.layout = layout;
+    this.cadeia = cadeia;
     this._enquadrar(imediato);
   }
 
@@ -125,6 +137,11 @@ class Mesa extends Node {
     this.ox += (this.alvo.ox - this.ox) * k;
     this.oy += (this.alvo.oy - this.oy) * k;
     this.tDica += dt;
+    for (const p of this.layout.pecas) {
+      const alvo = this._alvoDeOpacidade(p.it);
+      const atual = this.alfas.get(p.it) ?? alvo;
+      this.alfas.set(p.it, Math.abs(alvo - atual) < 0.01 ? alvo : atual + (alvo - atual) * Math.min(1, dt * 4));
+    }
     if (this.erroPonta) {
       this.erroPonta.t -= dt;
       if (this.erroPonta.t <= 0) this.erroPonta = null;
@@ -181,7 +198,11 @@ class Mesa extends Node {
     const folga = Math.max(1, this.u * this.cam.z * 0.035);
     for (const p of this.layout.pecas) {
       const r = this.rectTela(p.rect);
+      const alfa = this.alfas.get(p.it) ?? 1;
+      ctx.save();
+      ctx.globalAlpha *= alfa;
       desenharPedra(ctx, r.x + folga, r.y + folga, r.w - 2 * folga, r.h - 2 * folga, p.a, p.b, { porValor: this.porValor });
+      ctx.restore();
     }
     if (this.erroPonta && this.layout.fins) {
       const r = this.rectTela(this.layout.fins[this.erroPonta.lado].rect);
@@ -608,6 +629,100 @@ class Relogio extends Node {
  * O quadro sobre a mesa: quem começa a rodada (a comparação das carroças) ou o resultado da rodada. Cobre a tela
  * (absorve os toques, menos o HUD, que fica por cima) e tem um botão.
  */
+/** As pedras da fila a esta distância (ou menos) de cada ponta ficam nítidas; as de trás esmaecem. */
+const PEDRAS_EM_FOCO = 2;
+const OPACIDADE_ANTIGA = 0.4;
+
+/**
+ * A festa de quando a criança bate (14/12/2026): confete que sai de dois canhões embaixo e chove do alto.
+ * Só canvas (retângulos que giram), sem imagem nem áudio; não pega toque; some sozinho. A `forca` (1 = rodada,
+ * 2 = partida) muda a quantidade e a duração.
+ */
+class Confete extends Node {
+  constructor(largura, altura) {
+    super({ largura, altura });
+    this.L = largura;
+    this.A = altura;
+    this.grao = [];
+    this.chuva = 0;
+    this.tempo = 0;
+  }
+
+  get ativo() {
+    return this.grao.length > 0 || this.chuva > 0;
+  }
+
+  disparar(forca = 1) {
+    const cores = [...PALETA_VALOR, CORES.ouro, '#FFFFFF'];
+    const novo = (x, y, vx, vy, vida) => this.grao.push({
+      x, y, vx, vy, vida, t: 0,
+      cor: cores[Math.floor(Math.random() * cores.length)],
+      w: 12 + Math.random() * 11,
+      h: 7 + Math.random() * 7,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 9,
+      fase: Math.random() * Math.PI * 2,
+      vfase: 4 + Math.random() * 6,
+    });
+    const rajada = 70 * forca;
+    for (let i = 0; i < rajada; i++) {
+      // dois canhões nos cantos de baixo, apontando para o meio e para cima
+      const esq = i % 2 === 0;
+      const ang = (-90 + (esq ? 1 : -1) * (8 + Math.random() * 34)) * (Math.PI / 180);
+      const v = 620 + Math.random() * 520;
+      novo(esq ? 40 : this.L - 40, this.A - 20, Math.cos(ang) * v, Math.sin(ang) * v, 2.4 + Math.random() * 1.4);
+    }
+    this.chuva = 1.4 + 0.8 * (forca - 1);
+    this.chuvaPorSeg = 80 * forca;
+    this._resto = 0;
+    this._novo = novo;
+  }
+
+  parar() {
+    this.grao.length = 0;
+    this.chuva = 0;
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    if (this.chuva > 0) {
+      this.chuva -= dt;
+      this._resto += dt * this.chuvaPorSeg;
+      while (this._resto >= 1) {
+        this._resto -= 1;
+        this._novo(Math.random() * this.L, -20, (Math.random() - 0.5) * 120, 60 + Math.random() * 120, 2.6 + Math.random() * 1.2);
+      }
+    }
+    for (const g of this.grao) {
+      g.t += dt;
+      g.vy += 520 * dt; // gravidade
+      g.vx *= Math.max(0, 1 - 1.4 * dt); // o ar freia o lado
+      g.vy = Math.min(g.vy, 260 + (g.t < 0.6 ? 900 : 0)); // cai devagar, como papel
+      g.x += (g.vx + Math.sin(g.t * 3 + g.fase) * 40) * dt;
+      g.y += g.vy * dt;
+      g.rot += g.vrot * dt;
+    }
+    this.grao = this.grao.filter((g) => g.t < g.vida && g.y < this.A + 30);
+  }
+
+  desenhar(ctx) {
+    if (!this.grao.length) return;
+    ctx.save();
+    for (const g of this.grao) {
+      const resto = g.vida - g.t;
+      ctx.globalAlpha = Math.min(1, resto / 0.6);
+      ctx.save();
+      ctx.translate(g.x, g.y);
+      ctx.rotate(g.rot);
+      ctx.scale(1, Math.cos(g.t * g.vfase + g.fase)); // o papel vira no ar
+      ctx.fillStyle = g.cor;
+      ctx.fillRect(-g.w / 2, -g.h / 2, g.w, g.h);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+}
+
 class Quadro extends Node {
   constructor(cena) {
     super({ largura: 1280, altura: 720, interativo: true });
@@ -809,6 +924,9 @@ export class GameScene extends Scene {
     this.adicionar(this.camadaAr);
     this.quadro = new Quadro(this);
     this.adicionar(this.quadro);
+    /** A festa de quando a criança bate: por cima do quadro e do véu dele. */
+    this.confete = new Confete(L, this.altura);
+    this.adicionar(this.confete);
     // Por cima do quadro (e do véu dele), mas abaixo do HUD, da pausa e da ajuda.
     this.adicionar(this.maoPc);
 
@@ -1116,7 +1234,7 @@ export class GameScene extends Scene {
 
   _atualizarMesa(imediato = false) {
     const r = this.r;
-    this.mesa.definirLayout(layoutMesa(r.cadeia, r.esq), imediato);
+    this.mesa.definirLayout(layoutMesa(r.cadeia, r.esq), imediato, r.cadeia);
     this.mesa.pontas = r.cadeia.length ? { E: pontaEsq(r.cadeia), D: pontaDir(r.cadeia) } : null;
   }
 
@@ -1133,6 +1251,7 @@ export class GameScene extends Scene {
 
   /** Uma rodada nova: a mesa vazia, as pedras embaralhadas e distribuídas uma a uma. */
   _proximaRodada() {
+    this.confete?.parar();
     if (this._fimResolvido) return;
     this.rodada += 1;
     this.mesa.enquadrar();
@@ -1528,7 +1647,11 @@ export class GameScene extends Scene {
     const quem = v === 'c' ? `${nome[0].toUpperCase()}${nome.slice(1)} é sua!` : v === 'p' ? `${nome[0].toUpperCase()}${nome.slice(1)} é do computador.` : `Empate: ${nome} não é de ninguém.`;
     const d = depoisDaRodada(this.resultados, { rodadas: this.regras.rodadas, maxExtras: this.regras.maxExtras });
     const p = placarDeRodadas(this.resultados);
-    if (v === 'c') { this._efeito('acerto'); this._falar('muitoBem', 'Muito bem!'); }
+    if (v === 'c') {
+      this._efeito('acerto');
+      this._falar('muitoBem', 'Muito bem!');
+      this.confete.disparar(d.fim === 'c' ? 2 : 1);
+    }
     if (d.fim) {
       const titulo = d.fim === 'c' ? 'Você venceu a partida!' : d.fim === 'p' ? 'O computador venceu a partida' : 'A partida empatou';
       this.quadro.mostrar({
@@ -1554,6 +1677,7 @@ export class GameScene extends Scene {
    * Roleta, "empatado no teto, a criança leva").
    */
   _terminar(vencedor) {
+    this.confete?.parar();
     if (this._fimResolvido) return;
     this._fimResolvido = true;
     this.fase = 'fim';
