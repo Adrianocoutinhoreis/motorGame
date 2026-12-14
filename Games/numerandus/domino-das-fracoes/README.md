@@ -52,14 +52,21 @@ arrastar o fundo; no celular, pinça e arrastar com um dedo. O botão ⤢ volta 
 | `audio/falas/muitoBem.wav` | `muitoBem` | coleção — **não ouvido** |
 | `audio/falas/suaVez.wav` | `suaVez` | coleção — **não ouvido** |
 | `audio/falas/vezDoComputador.wav` | `vezDoComputador` | coleção — **não ouvido** |
+| `audio/tutorial/01.wav` | `tutorialTela1` | gravação do humano, 14/12/2026 — transcrita pelo Whisper, **não ouvida**; origem/licença a confirmar |
+| `audio/tutorial/02.wav` | `tutorialTela2` | idem |
+| `audio/tutorial/03.wav` | `tutorialTela3` | idem (a gravação é do texto novo do passo 3, com o giro manual) |
+| `audio/tutorial/04.wav` | `tutorialTela4` | idem |
+| `audio/tutorial/05.wav` | `tutorialTela5` | idem |
 
-As fichas de transcrição de cada um estão em `assets/audio-transcricao/` (copiadas da Roleta). A arte é toda
+As fichas de transcrição de cada um estão em `assets/audio-transcricao/` (as 8 primeiras copiadas da Roleta; as 5 do
+tutorial, novas). Os arquivos `01` a `05` seguem a ordem dos passos. A arte é toda
 desenhada no canvas (`src/desenho.js`).
 
 ## Pendências conhecidas
 
-- **Narração que falta** (a cena e o tutorial já pedem os ids; sem o arquivo, ficam mudos):
-  - o tutorial: `tutorialTela1` a `tutorialTela5`.
+- **Narração que falta** (a cena já pede os ids; sem o arquivo, ficam mudos): as falas de rodada e de retorno. O
+  tutorial já fala (os 5 passos, gravados em 14/12/2026, ainda não ouvidos). Se o texto de um passo mudar, a ficha e o
+  teste (`tools/teste-regras-domino-das-fracoes.mjs`) acusam: a narração precisa ser regravada.
 - **Áudios reaproveitados não ouvidos** e **origem/licença** do `soltar_peca.mp3` — a pendência de toda a coleção.
 - **Sem teste com toque real.** Conferido por captura em navegador headless (menu, tutorial, partida, quadro de quem
   começa) e por partidas inteiras jogadas por script; a pinça e o arraste com o dedo não foram testados num celular.

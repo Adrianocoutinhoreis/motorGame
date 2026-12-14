@@ -30,13 +30,14 @@
 ## 2. Assets
 
 - [x] Arte desenhada no canvas (pedras com número e desenho, espaços, estrelas, pedra virada), coerente com a série e com a foto das pedras
-- [ ] Áudio de narração para **todo** conteúdo falado — **não**: o tutorial e as falas de rodada faltam (README)
+- [ ] Áudio de narração para **todo** conteúdo falado — o tutorial está gravado (14/12/2026); as falas de rodada e de retorno faltam (README)
 - [x] Efeitos de acerto, erro e pouso presentes (reaproveitados da coleção)
 - [x] Todo asset está dentro de `assets/`, com caminho relativo (`verificar-independencia.mjs`)
 - [x] Nenhuma fonte, imagem ou som vindo da internet (`verificar-independencia.mjs`)
 - [x] Origem/licença de cada asset registrada no `README.md` (com as pendências da coleção)
-- [x] Ficha de transcrição para cada um dos 8 áudios declarados (copiadas da Roleta)
-- [ ] Transcrições **confirmadas ouvindo** — nenhuma foi ouvida (herdadas)
+- [x] Ficha de transcrição para cada um dos 13 áudios declarados (8 copiadas da Roleta, 5 do tutorial gravados em 14/12/2026)
+- [ ] Transcrições **confirmadas ouvindo** — nenhuma foi ouvida (8 herdadas; 5 do tutorial só pelo Whisper)
+- [x] Narração do tutorial **completa** — os 5 passos gravados, ligados pela ordem, texto conferido com a ficha (teste)
 
 ## 3. Telas
 

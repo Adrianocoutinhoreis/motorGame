@@ -78,8 +78,8 @@ export default {
   // --------------------------------------------------------------- tutorial
   /**
    * 5 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida (regra RE-05). O motor fala
-   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..5` (ainda não gravados: sem o arquivo, o passo
-   * fica em silêncio e o console avisa).
+   * `titulo + '. ' + texto` de cada passo pelo id `tutorialTela1..5`. Gravados os 5 (14/12/2026, ver `assets`
+   * abaixo). Se um texto mudar, a narração precisa ser regravada: o passo 3 mudou em 04/12 e a gravação é a nova.
    */
   tutorial: [
     {
@@ -129,6 +129,12 @@ export default {
     { id: 'muitoBem', src: './assets/audio/falas/muitoBem.wav' },
     { id: 'suaVez', src: './assets/audio/falas/suaVez.wav' },
     { id: 'vezDoComputador', src: './assets/audio/falas/vezDoComputador.wav' },
+    // A narração do tutorial (gravada em 14/12/2026): os arquivos 01 a 05 seguem a ordem dos passos.
+    { id: 'tutorialTela1', src: './assets/audio/tutorial/01.wav' },
+    { id: 'tutorialTela2', src: './assets/audio/tutorial/02.wav' },
+    { id: 'tutorialTela3', src: './assets/audio/tutorial/03.wav' },
+    { id: 'tutorialTela4', src: './assets/audio/tutorial/04.wav' },
+    { id: 'tutorialTela5', src: './assets/audio/tutorial/05.wav' },
   ],
 
   /** Sem mascote: as pedras são os personagens. */

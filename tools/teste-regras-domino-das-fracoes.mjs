@@ -13,6 +13,10 @@ import {
   serveNaPonta, colocar, direcaoDoComputador, pedraDeAbertura, metadeQueConta, quemComeca, vencedorDaRodada,
   depoisDaRodada, notaDaPartida, pontaEsq, pontaDir,
 } from '../Games/numerandus/domino-das-fracoes/src/regras.js';
+import config from '../Games/numerandus/domino-das-fracoes/src/config.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 
 let passaram = 0;
 let falharam = 0;
@@ -245,6 +249,44 @@ teste('nota (RE-02): vitória desconta os erros, derrota não; teto na meta', ()
 });
 teste('valor: 2/4 e 1/2 valem o mesmo', () => {
   ok(valor({ num: 2, den: 4 }) === valor({ num: 1, den: 2 }), '2/4 ≠ 1/2');
+});
+
+console.log('\nA narração do tutorial');
+const JOGO = fileURLToPath(new URL('../Games/numerandus/domino-das-fracoes/', import.meta.url));
+/** As falas do tutorial que ainda não foram gravadas. Ao gravar uma, declare-a em config.assets e tire-a daqui. */
+const FALAS_NAO_GRAVADAS = [];
+teste('todo áudio declarado em config.assets existe no disco', () => {
+  for (const a of config.assets) ok(existsSync(JOGO + a.src.replace('./', '')), `${a.id}: ${a.src} não existe`);
+});
+teste('cada passo do tutorial tem a fala declarada, exceto as que ainda não foram gravadas (e só elas)', () => {
+  const declarados = new Set(config.assets.map((a) => a.id));
+  config.tutorial.forEach((p, i) => {
+    const naoGravada = FALAS_NAO_GRAVADAS.includes(p.fala);
+    ok(declarados.has(p.fala) !== naoGravada, `passo ${i + 1} (${p.fala}): ${naoGravada ? 'está na lista de não gravadas mas foi declarada' : 'não foi declarada nem está na lista de não gravadas'}`);
+  });
+  igual(config.tutorial.map((p) => p.fala), ['tutorialTela1', 'tutorialTela2', 'tutorialTela3', 'tutorialTela4', 'tutorialTela5'], 'ids das falas, na ordem dos passos:');
+});
+teste('cada fala do tutorial aponta para o arquivo da própria ficha de transcrição (mesmo caminho e mesmo SHA-256)', () => {
+  const usados = new Set();
+  for (const p of config.tutorial) {
+    const a = config.assets.find((x) => x.id === p.fala);
+    if (!a) continue;
+    ok(!usados.has(a.src), `${a.src} usado por mais de um passo`);
+    usados.add(a.src);
+    const ficha = readFileSync(`${JOGO}assets/audio-transcricao/${p.fala}/transcricao.md`, 'utf8');
+    const arquivo = ficha.match(/\| Arquivo \| `([^`]+)`/)?.[1];
+    const hash = ficha.match(/\| SHA-256 \(16 primeiros\) \| `([0-9a-f]+)`/)?.[1];
+    ok(arquivo && a.src.endsWith(arquivo.replace('assets/', '')), `${p.fala}: a ficha diz "${arquivo}", o config diz "${a.src}"`);
+    const real = createHash('sha256').update(readFileSync(JOGO + a.src.replace('./', ''))).digest('hex').slice(0, 16);
+    igual(real, hash, `${p.fala}: SHA-256 do arquivo x o da ficha:`);
+  }
+});
+teste('a ficha de cada fala traz o texto que o tutorial pede (título + texto do passo)', () => {
+  for (const p of config.tutorial) {
+    const ficha = readFileSync(`${JOGO}assets/audio-transcricao/${p.fala}/transcricao.md`, 'utf8');
+    const esperado = ficha.match(/> «([^»]+)»/)?.[1];
+    igual(esperado, `${p.titulo}. ${p.texto}`, `${p.fala}: o texto esperado da ficha x o do config:`);
+  }
 });
 
 console.log('\n--------------------------------------------------------');

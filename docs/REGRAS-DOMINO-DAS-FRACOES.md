@@ -126,8 +126,8 @@ rodada combinada (21). Nota (RE-02): vitória = pedras − erros; derrota = pedr
 
 ## 8. Em aberto
 
-- **Narração**: existem só "sua vez", "vez do computador" e "muito bem" (da coleção). Faltam o tutorial
-  (`tutorialTela1` a `5`) e as falas de rodada e de retorno.
+- **Narração**: existem "sua vez", "vez do computador" e "muito bem" (da coleção) e o **tutorial inteiro**
+  (`tutorialTela1` a `5`, gravado em 14/12/2026, ainda não ouvido). Faltam as falas de rodada e de retorno.
 - **Empates de rodada**: na simulação do protótipo, 27% das rodadas empataram em pedras. Uma saída seria desempatar
   pela soma das frações que sobraram (mais difícil); por enquanto, empate.
 - **Pedras de inteiro** da foto ("1/1", "2/2"): fora dos níveis.
