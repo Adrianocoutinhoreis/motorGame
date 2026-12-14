@@ -266,6 +266,8 @@ class PedraMao extends Node {
     this.tremor = 0;
     /** Relógio da animação da dica (a pedra pulsa e um dedo aponta para ela). */
     this.tDica = 0;
+    /** A escala da pedra: a escolhida cresce (mais evidente no celular) e volta ao normal ao ser solta. */
+    this.escala = 1;
     /** Giro manual: a metade de CIMA é a que a criança virou para encostar na ponta. */
     this.girado = girado;
     this.opacidade = opacidade;
@@ -285,6 +287,9 @@ class PedraMao extends Node {
     super.atualizar(dt);
     if (this.tremor > 0) this.tremor = Math.max(0, this.tremor - dt);
     if (this.dica) this.tDica += dt;
+    const alvo = this.selecionada ? ESCALA_ESCOLHIDA : 1;
+    this.escala += (alvo - this.escala) * Math.min(1, dt * 14);
+    if (Math.abs(alvo - this.escala) < 0.002) this.escala = alvo;
   }
 
   desenhar(ctx) {
@@ -296,6 +301,14 @@ class PedraMao extends Node {
     const b = this.girado ? this.s.h[0] : this.s.h[1];
     ctx.save();
     if (this.levantada) ctx.globalAlpha *= 0.25;
+    if (this.escala !== 1) {
+      // cresce a partir da base, no meio: sobe para fora da faixa em vez de invadir as vizinhas
+      const px = dx + this.w / 2;
+      const py = this.h;
+      ctx.translate(px, py);
+      ctx.scale(this.escala, this.escala);
+      ctx.translate(-px, -py);
+    }
     ctx.globalAlpha *= this.opacidade;
     ctx.save();
     // Giro no sentido horário (pedido do humano, 14/12/2026): a pedra RODA no plano, 180° em volta do próprio centro,
@@ -355,6 +368,9 @@ class PedraMao extends Node {
     ctx.restore();
   }
 }
+
+/** Quanto a pedra escolhida cresce na mão (pedido do humano, 14/12/2026: mais evidente no celular). */
+const ESCALA_ESCOLHIDA = 1.3;
 
 /** A pedra que a criança está arrastando (acima do dedo, para o dedo não a esconder). */
 class PedraNoAr extends Node {
@@ -997,6 +1013,7 @@ export class GameScene extends Scene {
       no.on('apertar', (p) => this._pegar(no, p));
       this.maoNo.adicionar(no);
     });
+    this.maoNo.filhos.sort((a, b) => (a.selecionada ? 1 : 0) - (b.selecionada ? 1 : 0));
   }
 
   /** O giro manual da pedra `s` (0 = h[0] à esquerda, 1 = h[1] à esquerda). Fora do modo manual, é sempre 0. */
@@ -1012,6 +1029,8 @@ export class GameScene extends Scene {
       // A peça que está girando troca a metade desenhada no meio do giro (quando está de lado), não agora.
       if (!n.girando) n.girado = this._girado(n.s);
     });
+    // a escolhida é desenhada por último: ao crescer, fica por cima das vizinhas
+    this.maoNo.filhos.sort((a, b) => (a.selecionada ? 1 : 0) - (b.selecionada ? 1 : 0));
   }
 
   /** Vira a pedra escolhida 360° (a metade de cima passa a ser a de baixo). */
