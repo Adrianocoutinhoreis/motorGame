@@ -23,23 +23,28 @@ até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
   exatamente um lugar certo, então dá pra chegar lá por eliminação.
 - **A bandeja é uma grade deslizante:** as peças ocupam células fixas de uma
   grade cujo número de colunas é calculado pela largura interna e pelo tamanho
-  da peça (hoje 5 colunas no Fácil e 7 no Médio/Difícil; 10 peças no Fácil e
-  20 no Médio/Difícil) e começam com **duas casas vazias**: a porta, fixa no
-  canto inferior esquerdo, e uma casa livre sorteada. A grade **não se
-  recompacta**: cada peça que sai abre mais uma casa vazia.
+  da peça e é sempre um **retângulo cheio, sem sobra**: começa com a porta,
+  fixa no canto inferior esquerdo, e **pelo menos uma casa livre** sorteada; o
+  que faltar pra fechar o retângulo vira casa livre também. O jogo escolhe as
+  colunas que precisam de menos casas (hoje **4 × 3** no Fácil, com a porta + 1
+  livre, e **6 × 4** no Médio/Difícil, com a porta + 3 livres; 10 e 20
+  peças). A grade **não se recompacta**: cada peça que sai abre mais uma casa
+  vazia.
 - **Mover na grade:** a peça anda para uma casa vizinha vazia (cima, baixo,
   esquerda ou direita). Toque na peça e depois na casa, ou arraste na direção
   dela: o arrasto pode passar por várias casas vazias seguidas e a peça para
   na casa vazia mais perto de onde foi solta (um arrasto curto anda uma casa);
   durante o arrasto, só essa casa de destino fica acesa.
-  O toque sempre marca as casas vazias vizinhas, mesmo que seja uma só, e o
-  segundo toque escolhe; tocar de novo na peça desfaz a escolha. Sem casa
+  O toque marca todas as casas vazias em linha reta a partir da peça (nas 4
+  direções, até a primeira ocupada, nunca em "L"), mesmo que seja uma só, e o
+  segundo toque escolhe qualquer uma delas — com a frente livre, a peça chega
+  à porta em 2 toques; tocar de novo na peça desfaz a escolha. Sem casa
   vazia vizinha, a peça só balança.
 - **A porta e o corredor:** a casa dourada do canto inferior esquerdo é a
   única saída. Ao entrar nela, a peça vai para o corredor e espera. Enquanto
   há peça no corredor, a bandeja fica travada. A peça do corredor pode ser
   arrastada para a esquerda/direita ou a trilha pode ser tocada: as trilhas
-  livres ficam marcadas como alvo e a coluna do cartão correspondente acende.
+  livres ficam marcadas como alvo e a coluna do cartão correspondente acende (menos no Difícil, `dicaCartao: false`).
   A peça desce e ocupa o espaço mais baixo vazio da trilha; trilha cheia faz
   a peça de cima balançar, e a peça do corredor continua no corredor.
 - **Tirar uma peça** (passo 4 do tutorial): tocar na peça do **TOPO** de uma
@@ -83,13 +88,13 @@ até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
   dele (ordem pedida pelo humano com uma imagem de referência, 2026-10-08).
 - Números **1 a 5** embaixo das colunas do cartão e das trilhas (como os
   escritos à mão na prancha física). Enquanto uma peça é arrastada pelo
-  corredor sobre uma trilha livre, a coluna do cartão correspondente acende.
+  corredor sobre uma trilha livre, a coluna do cartão correspondente acende — no Fácil e no Médio; o Difícil não tem essa dica.
 - A prancha imita o brinquedo: MDF claro, moldura e ripas brancas.
 
 ### Tutorial
 
 5 passos, com as figuras desenhadas no mesmo visual da partida (bandeja em
-grade no exemplo 5×3 do Fácil, prancha de MDF com moldura e ripas brancas,
+grade 4 × 3 do Fácil, prancha de MDF com moldura e ripas brancas,
 porta dourada, corredor, trilhas numeradas, cartão com colunas numeradas,
 dedinho branco): **1** olhe o
 cartão (cada coluna acende no cartão e na trilha de mesmo número); **2** mova
@@ -666,6 +671,13 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
       cenários: arrasto por 6 casas, saída pela porta, encaixe, subir pro
       corredor, trocar de trilha, voltar pela porta por toque e por arrasto),
       com a grade coerente depois de cada passo.
+    - **Bandeja sem sobra (2026-12-16):** a última fileira incompleta deixava
+      um espaço morto (no Médio/Difícil, a porta ficava sozinha numa 4ª
+      fileira). A grade agora é sempre um retângulo cheio, com a porta + pelo
+      menos uma casa livre (pedido do humano: sempre ter casa pra mover as
+      peças); as casas que faltariam viram casas livres. Fácil 4 × 3 (porta +
+      1), Médio/Difícil 6 × 4 (porta + 3). O desenho do tutorial passou pra
+      4 × 3 também.
 
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,
@@ -765,7 +777,7 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
   amarelo, azul); vermelho/verde e vermelho/laranja se confundem pra parte das
   crianças. A forma ajuda, mas a cor também decide. Não calibrado com
   crianças jogando.
-- **Tamanho dos alvos da grade no celular** — com até 22 células no
+- **Tamanho dos alvos da grade no celular** — com 24 células no
   Médio/Difícil, a peça fica menor que o alvo de 64 px em telas estreitas. A
   casa vizinha aceita toque com tolerância de 0,8t ao redor do centro, mas a
   peça da grade e a do corredor ainda dependem de acertar a peça. Medir em

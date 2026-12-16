@@ -88,11 +88,13 @@
 - [x] Regras implementadas conforme o README ("O que é"): bandeja em grade com as peças
       exatas do cartão (sem distratoras), porta fixa, corredor guiado, CONFIRMAR compara tudo
 - [x] **Bandeja em grade**: colunas calculadas pela largura interna e tamanho da peça
-      (5 no Fácil e 7 no Médio/Difícil), 10 peças no Fácil e 20 no Médio/Difícil, começa
-      com 2 casas vazias (porta no canto inferior esquerdo + uma sorteada) e não se
+      e sempre um retângulo cheio sem sobra (4 × 3 no Fácil, 6 × 4 no Médio/Difícil), 10 peças
+      no Fácil e 20 no Médio/Difícil, começa com a porta (canto inferior esquerdo) + pelo menos
+      uma casa livre sorteada (1 no Fácil, 3 no Médio/Difícil) e não se
       recompacta. Toque na peça e depois na casa vizinha vazia, ou arrasto direcional que
       desliza por casas vazias seguidas e para na mais perto de onde foi solta; o toque
-      marca as vizinhas vazias mesmo quando é uma só; peça sem vizinha vazia só balança; casas vazias
+      marca todas as casas vazias em linha reta (até a primeira ocupada, sem "L"), mesmo
+      quando é uma só, e o 2º toque escolhe qualquer uma; peça sem vizinha vazia só balança; casas vazias
       vizinhas e a peça escolhida ficam marcadas; tocar de novo desfaz a escolha
 - [x] **Porta e corredor**: entrar na porta leva a peça ao corredor e trava a bandeja; a
       peça do corredor é guiada por arrasto horizontal ou toque na trilha livre (alvos
@@ -145,7 +147,7 @@ Mapeamento semântico **deste** jogo:
 ## 6. Acessibilidade
 
 - [ ] Todo alvo tocável tem no mínimo 64×64 px lógicos — **revisar após a grade**: no
-      celular a bandeja comporta até 22 células e o tamanho da peça encolhe; a casa vizinha
+      celular a bandeja tem 24 células no Médio/Difícil e o tamanho da peça encolhe; a casa vizinha
       tem tolerância de 0,8t no toque, mas a peça da grade e a do corredor ainda dependem
       de acertar a peça; medir e ajustar antes de concluir
 - [x] Espaço suficiente entre alvos (células da grade com folga de 6px; trilhas

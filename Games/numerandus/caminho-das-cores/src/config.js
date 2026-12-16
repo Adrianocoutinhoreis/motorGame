@@ -64,6 +64,9 @@ export default {
    *     olhar cor e forma ao mesmo tempo (os outros cartões do vídeo).
    * `profundidade` é quantas peças cada trilha recebe (2 = 10 peças na
    * bandeja, 4 = as 20 do brinquedo). `meta` é quantos cartões o nível pede.
+   * `dicaCartao: false` não acende a coluna do cartão enquanto a peça do
+   * corredor passa sobre a trilha de mesmo número (o Difícil fica sem essa
+   * dica; a trilha continua acendendo, é o retorno de onde a peça vai cair).
    */
   niveis: [
     {
@@ -76,7 +79,7 @@ export default {
     },
     {
       id: 3, nome: 'Difícil', descricao: 'Misturadas', amostra: '4 peças', cor: '#DC2626',
-      meta: 3, trilhas: 5, profundidade: 4, cartela: 'misturada',
+      meta: 3, trilhas: 5, profundidade: 4, cartela: 'misturada', dicaCartao: false,
     },
   ],
 
@@ -97,7 +100,7 @@ export default {
     },
     {
       titulo: 'Mova a peça até a porta',
-      texto: 'Arraste a peça para uma casa vizinha vazia, ou toque nela e depois na casa. A casa dourada é a porta: é por ela que a peça sai.',
+      texto: 'Arraste a peça pelas casas vazias, ou toque nela e depois na casa acesa. A casa dourada é a porta: é por ela que a peça sai.',
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 2, t }),
     },
     {
@@ -309,7 +312,7 @@ const CARTAO_TUTORIAL = [
 
 /**
  * Medidas do desenho explicativo: a mesma prancha do jogo em miniatura, com
- * grade de 3 linhas (5 + 5 + 2 casas), porta em baixo à esquerda, corredor e
+ * grade 4 × 3 (como no Fácil, sem sobra), porta em baixo à esquerda, corredor e
  * 5 trilhas numeradas. Tudo em coordenadas locais (0,0 = canto da prancha).
  */
 function geoTutorial(bw, maxBh) {
@@ -327,7 +330,7 @@ function geoTutorial(bw, maxBh) {
   const gapSlot = Math.max(2, t * 0.1);
   const padTrilha = Math.max(3, t * 0.1);
   const numeroH = Math.max(12, t * 0.45);
-  const gradeW = 5 * t + 4 * gGrid;
+  const gradeW = 4 * t + 3 * gGrid;
   const gradeH = 3 * t + 2 * gGrid;
   const gradeX0 = (bw - gradeW) / 2;
   const gradeY0 = mold + gradeTopPad;
@@ -340,8 +343,7 @@ function geoTutorial(bw, maxBh) {
   const internoL = bw - mold * 2;
   const celulas = [];
   for (let linha = 0; linha < 3; linha++) {
-    const quantas = linha < 2 ? 5 : 2;
-    for (let coluna = 0; coluna < quantas; coluna++) celulas.push({ linha, coluna });
+    for (let coluna = 0; coluna < 4; coluna++) celulas.push({ linha, coluna });
   }
   return {
     bw, bh, mold, internoL, colunaL, gapTrilha, t, gGrid, gapSlot, padTrilha, numeroH,
@@ -589,14 +591,19 @@ function desenharPranchaTutorial(ctx, g, opcoes = {}) {
   ctx.restore();
 }
 
+/**
+ * As 10 peças do cartão na grade 4 × 3 do Fácil: linhas 0 e 1 com as
+ * colunas 1-4 do cartão; a 5ª coluna do cartão nas casas (2,1) e (2,2). A
+ * porta (2,0) e a casa (2,3) ficam livres. `pular` usa "linha,coluna" da GRADE.
+ */
 function desenharGradeTutorial(ctx, g, pular = []) {
   const saltar = new Set(pular);
-  for (let l = 0; l < 2; l++) {
-    for (let c = 0; c < 5; c++) {
-      if (saltar.has(`${l},${c}`)) continue;
-      const cel = CARTAO_TUTORIAL[c][l];
-      peca(ctx, cel.forma, cel.cor, g.t, g.gradeCellCx(c), g.gradeCellCy(l));
-    }
+  const lugares = [];
+  for (let l = 0; l < 2; l++) for (let c = 0; c < 4; c++) lugares.push([l, c, CARTAO_TUTORIAL[c][l]]);
+  lugares.push([2, 1, CARTAO_TUTORIAL[4][0]], [2, 2, CARTAO_TUTORIAL[4][1]]);
+  for (const [l, c, cel] of lugares) {
+    if (saltar.has(`${l},${c}`)) continue;
+    peca(ctx, cel.forma, cel.cor, g.t, g.gradeCellCx(c), g.gradeCellCy(l));
   }
 }
 

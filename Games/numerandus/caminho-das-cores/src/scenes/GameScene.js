@@ -17,11 +17,12 @@ import {
  * ETAPA 1 — a BANDEJA é uma GRADE DESLIZANTE (tipo "jogo dos 15"): a peça só
  * anda para uma casa VIZINHA vazia (cima, baixo, esquerda ou direita). A casa
  * de baixo, na coluna 0, é a PORTA fixa: entrar nela é sair da bandeja. A
- * grade começa com DOIS vazios (a porta + um espaço livre) e ganha mais um
+ * grade é um retângulo cheio, sem sobra, que começa com a porta + PELO MENOS
+ * uma casa livre (as que faltam pra fechar o retângulo) e ganha mais um
  * vazio a cada peça que sai; ela NUNCA se recompacta, então o aluno vê a
  * bandeja esvaziando de verdade. Arrastar é o gesto principal; tocar também
- * funciona (o toque na peça acende os vizinhos vazios, mesmo que seja um só,
- * e o próximo toque escolhe a casa).
+ * funciona (o toque na peça acende as casas vazias em linha reta, até a
+ * primeira ocupada, e o próximo toque escolhe qualquer uma delas).
  *
  * ETAPA 2 — ao sair pela porta, a peça para no CORREDOR e o aluno a guia na
  * horizontal (arrastando ou tocando na trilha) até a coluna que quiser. Largar
@@ -772,11 +773,23 @@ export class GameScene extends Scene {
     // A peça precisa de folga dentro da trilha, senão encosta nas ripas.
     g.cabe = g.colunaL >= t * 1.12;
 
-    // Bandeja: grade deslizante com uma casa a mais que peças (a porta) e
-    // mais UM vazio livre. As colunas dependem só da largura interna; as
-    // linhas, do total de peças + 2. A grade NÃO muda de tamanho na partida.
-    g.monteColunas = Math.max(1, Math.floor((g.internoL + GRID_GAP) / (t + GRID_GAP)));
-    g.monteLinhas = Math.max(1, Math.ceil((totalPecas + 2) / g.monteColunas));
+    // Bandeja: grade deslizante SEM sobra — um retângulo cheio, toda casa
+    // desenhada é de verdade. Sempre a porta + PELO MENOS uma casa livre (pra
+    // ter como mover as peças); o que faltar pra fechar o retângulo vira casa
+    // livre também, nunca buraco. Entre as colunas que cabem na largura, fica
+    // a que precisa de menos casas (empate: a mais larga) — Fácil: 4 × 3 com a
+    // porta + 1 livre; Médio/Difícil: 6 × 4 com a porta + 3 livres. A grade
+    // NÃO muda de tamanho na partida.
+    const maxColunas = Math.max(1, Math.floor((g.internoL + GRID_GAP) / (t + GRID_GAP)));
+    const minimo = totalPecas + 2;
+    let melhor = null;
+    for (let colunas = maxColunas; colunas >= Math.min(3, maxColunas); colunas--) {
+      const casas = Math.ceil(minimo / colunas) * colunas;
+      if (!melhor || casas < melhor.casas) melhor = { colunas, casas };
+    }
+    g.monteColunas = melhor.colunas;
+    g.casasVazias = melhor.casas - totalPecas;
+    g.monteLinhas = melhor.casas / melhor.colunas;
     g.gradeW = g.monteColunas * t + (g.monteColunas - 1) * GRID_GAP;
     g.gradeOffsetX = Math.max(0, (g.internoL - g.gradeW) / 2);
     g.cabe = g.cabe && g.gradeW <= g.internoL + 0.01;
@@ -964,13 +977,14 @@ export class GameScene extends Scene {
 
     const g = this._geo;
     this._porta = { linha: g.monteLinhas - 1, coluna: 0 };
-    this._celulas = this._celulasGrade(g.monteLinhas, g.monteColunas, dados.length + 2);
+    this._celulas = this._celulasGrade(g.monteLinhas, g.monteColunas, dados.length + g.casasVazias);
     this._grade = Array.from({ length: g.monteLinhas }, () => new Array(g.monteColunas).fill('VOID'));
     for (const cel of this._celulas) this._grade[cel.linha][cel.coluna] = null;
 
-    const livres = this._celulas.filter((cel) => !this._mesmaCelula(cel, this._porta));
-    const vazia = rand.item(livres);
-    const ocupadas = livres.filter((cel) => cel !== vazia);
+    // A porta começa vazia, e mais `casasVazias - 1` casas sorteadas (sempre
+    // pelo menos uma, pra dar pra mover as peças).
+    const livres = rand.embaralhar(this._celulas.filter((cel) => !this._mesmaCelula(cel, this._porta)));
+    const ocupadas = livres.slice(g.casasVazias - 1);
     rand.embaralhar(dados).forEach((dado, k) => {
       const peca = new Peca(dado.forma, dado.cor, g.t);
       const cel = ocupadas[k];
@@ -1026,6 +1040,23 @@ export class GameScene extends Scene {
       if (this._celulaVazia(cel)) vazias.push(cel);
     }
     return vazias;
+  }
+
+  /**
+   * Todas as casas vazias que a peça alcança em LINHA RETA (cima, baixo,
+   * esquerda, direita), até a primeira ocupada — é o que o toque acende e
+   * aceita, igual ao que o arrasto já deixa deslizar. Nunca dobra em "L".
+   */
+  _alcancaveis(peca) {
+    const casas = [];
+    for (const [dl, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      let cel = { linha: peca.linha + dl, coluna: peca.coluna + dc };
+      while (this._celulaVazia(cel)) {
+        casas.push(cel);
+        cel = { linha: cel.linha + dl, coluna: cel.coluna + dc };
+      }
+    }
+    return casas;
   }
 
   _vaziasGrade({ excetoPorta = false } = {}) {
@@ -1216,7 +1247,7 @@ export class GameScene extends Scene {
     if (gesto.tipo === 'vazio') {
       if (gesto.moveu || !this._selecionada) return;
       const celula = this._celulaSobPonto(local);
-      if (celula && this._celulaVazia(celula) && this._adjacente(this._selecionada, celula)) {
+      if (celula && this._passosLivres(this._selecionada, celula) > 0) {
         const peca = this._selecionada;
         this._desselecionar();
         this._moverNaGrade(peca, celula);
@@ -1251,7 +1282,7 @@ export class GameScene extends Scene {
     peca.paraFrente();
     Tween.removerDe(peca);
     Tween.para(peca, { scaleX: 1.15, scaleY: 1.15 }, 160, Easing.costasSaida);
-    this._gradeBandeja.vazias = this._vizinhasVazias(peca);
+    this._gradeBandeja.vazias = this._alcancaveis(peca);
   }
 
   _desselecionar() {
@@ -1265,7 +1296,9 @@ export class GameScene extends Scene {
 
   _realcarTrilha(trilha) {
     for (const tr of this._trilhas) tr.destaque = tr === trilha && !tr.completa();
-    this.cartao.destaqueColuna = trilha && !trilha.completa() ? trilha.indice : -1;
+    // `dicaCartao: false` (Difícil): a coluna do cartão não acende junto.
+    const dica = this.nivel.dicaCartao !== false;
+    this.cartao.destaqueColuna = dica && trilha && !trilha.completa() ? trilha.indice : -1;
   }
 
   _limparAlvosTrilhas() {
