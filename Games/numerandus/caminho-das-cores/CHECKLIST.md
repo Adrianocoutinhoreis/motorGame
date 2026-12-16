@@ -3,7 +3,7 @@
 > Passos para este jogo ser considerado **concluído**. Marque conforme avança.
 > Um item que não se aplica deve ser **riscado com a justificativa**, nunca marcado por engano.
 >
-> Slug: `caminho-das-cores` · Criado em: 2026-10-01 · Motor: v1.3.6
+> Slug: `caminho-das-cores` · Criado em: 2026-10-01 · Motor: v1.4.3
 
 ---
 
@@ -14,7 +14,7 @@
 - [x] Faixa etária confirmada e coerente com o design (4 a 7 anos — alvos grandes,
       sem leitura obrigatória, dois jeitos de mover a peça: arrastar ou tocar-e-tocar)
 - [x] Mecânica descrita em até 3 frases (ver README, seção "O que é" — versão atual
-      desde 2026-10-08, correção 29)
+      desde 2026-12-16, correção 30: bandeja em grade, porta, corredor guiado)
 - [x] Níveis definidos: 3, seguindo os cartões do brinquedo — Fácil (uma cor por trilha,
       2 peças), Médio (uma cor por trilha, 4 peças), Difícil (cores misturadas, 4 peças);
       `trilhas` é sempre 5
@@ -38,9 +38,10 @@
 
 - [x] Arte produzida — nenhuma imagem: círculo/quadrado/triângulo/pentágono desenhados
       por `Path2D`/arcos direto no canvas (mesmo padrão do Encaixe Certo/Quantidade Certa)
-- [ ] Áudio de narração presente para **todo** conteúdo falado do jogo — **parcial**: os 4
-      passos do tutorial têm `fala:` e áudio gravado (`assets/audio/tutorial/`); falta a frase
-      curta de cada cartão novo
+- [ ] Áudio de narração presente para **todo** conteúdo falado do jogo — **parcial**: dos 5
+      passos, 1, 4 e 5 usam gravações antigas (`Tela001`/`tela03`/`tela04`), mas os passos
+      2 e 3 (grade/porta e corredor) estão sem gravação e `tela02.wav` não é usado; falta
+      regravar para o texto atual e criar a frase curta de cada cartão novo
 - [x] Efeitos de acerto e erro presentes (`soltarPeca`/`somErro`, reaproveitados da coleção)
 - [ ] ~~Efeito de clique~~ — decisão deliberada, sem som de clique genérico (mesmo padrão
       do Encaixe Certo/Jogo da Ordenação/Quantidade Certa): `config.audio.clique: null`
@@ -49,10 +50,12 @@
 - [x] Origem/licença de cada asset registrada no `README.md`
 - [x] Ficha de transcrição criada para os 8 áudios existentes (as 4 da narração como "não
       verificada")
-- [ ] Transcrições **confirmadas ouvindo** — **as 4 narrações do tutorial** (`Tela001`,
-      `tela02`, `tela03`, `tela04`) ainda não foram ouvidas; e só 2 dos 3 áudios de efeito são "confirmado por
-      natureza" (sem fala); `error.MP3` ainda precisa ser ouvido (mesma pendência
-      compartilhada com Geométrico/Memória/Chave Mágica/Quantidade Certa, mesma cópia)
+- [ ] Transcrições **confirmadas ouvindo** — **as 4 narrações antigas do tutorial**
+      (`Tela001`, `tela02`, `tela03`, `tela04`) ainda não foram ouvidas e são da versão de
+      4 passos; `Tela001`/`tela03`/`tela04` podem não dizer o texto novo, e `tela02` está
+      sem uso. Só 2 dos 3 áudios de efeito são "confirmado por natureza" (sem fala);
+      `error.MP3` ainda precisa ser ouvido (mesma pendência compartilhada com
+      Geométrico/Memória/Chave Mágica/Quantidade Certa, mesma cópia)
 - [x] Pendências de áudio ainda não gravado/ouvido listadas explicitamente no `README.md`
 
 ## 3. Telas
@@ -61,18 +64,20 @@
 - [x] **Tema visual próprio** ('trilhas') nas telas de vitrine — peças subindo pelas margens
       e beirada da prancha no rodapé; desligado na partida (ver README, "Tema das telas
       de vitrine"). Conferido em captura nos formatos computador e celular
-- [x] **Tutorial** com 4 passos ilustrados e puláveis (incluindo "toque na peça posta pra
-      removê-la"), desenhados no visual atual da partida — narração ainda pendente (ver seção 2)
+- [x] **Tutorial** com 5 passos ilustrados e puláveis (grade/porta, corredor/trilha,
+      retirar a peça do topo e confirmar), desenhados no visual atual da partida e
+      conferidos em captura nos formatos computador e celular — narração defasada ainda
+      pendente (ver seção 2)
 - [x] **Seleção de nível** (3 níveis)
 - [x] **Partida** com HUD legível (pausa, ajuda, som, CONFIRMAR, estrelas de progresso por
       cartão, cronômetro CRESCENTE só informativo)
 - [x] **Pausa** com continuar / recomeçar / sair
 - [x] **Ajuda** na partida (regra RE-05): `HelpScreen` abre por cima, `Tween.pausarTodos()`
       + `this.pausada = true` param o jogo atrás, `_cancelarGesto()` devolve qualquer peça
-      em arrasto pro lugar dela no monte antes de abrir
+      em arrasto para a célula da grade ou para o corredor antes de abrir
   - [x] O tempo NÃO corre enquanto a ajuda está aberta (`atualizar(dt)` retorna cedo
         quando `pausada`, só atualiza pausa/ajuda)
-  - [x] Os mesmos 3 passos do `config.tutorial` servem tanto ao "como jogar" do menu
+  - [x] Os mesmos 5 passos do `config.tutorial` servem tanto ao "como jogar" do menu
         quanto à ajuda dentro da partida (nenhum conteúdo duplicado)
 - [ ] ~~Resultado para derrota~~ — este jogo nunca tem derrota (`registrarDerrota: false`);
       só existe a tela de vitória
@@ -80,22 +85,24 @@
 
 ## 4. Mecânica
 
-- [x] Regras implementadas conforme o README ("O que é"): monte solto com as peças exatas
-      do cartão (sem distratoras), caminho animado pela abertura, CONFIRMAR compara tudo
-- [x] **Tocar-e-tocar** (o jeito ensinado no tutorial): tocar na peça a escolhe (brilho +
-      pulinho contínuo; as trilhas livres piscam com um dedinho branco apontando pra elas); tocar numa trilha a manda;
-      tocar na mesma peça ou fora desfaz a escolha
-- [x] **Arrastar só no Fácil** (`arrastar: true`): soltar em qualquer ponto da trilha (do
-      corredor pra baixo) manda a peça; fora de uma trilha, ela volta ao monte. No Médio e
-      no Difícil um arrasto só escolhe a peça (testado: no Médio a peça não segue o dedo e
-      fica escolhida; no Fácil segue e vai pra trilha)
-- [x] **Caminho**: a peça vai até a abertura, desce, corre o corredor e cai na posição mais
-      baixa vazia (`_percorrer`, velocidade constante). A vaga é reservada no instante da
-      decisão, então várias peças podem estar voando ao mesmo tempo sem colidir
-- [x] **Retirar**: só a peça do TOPO sai (volta ao monte pelo mesmo caminho, num lugar
-      livre); uma de baixo só balança
-- [x] **CONFIRMAR** só acende com as 5 trilhas cheias e nenhuma peça voando — toque
-      acidental antes disso não conta erro
+- [x] Regras implementadas conforme o README ("O que é"): bandeja em grade com as peças
+      exatas do cartão (sem distratoras), porta fixa, corredor guiado, CONFIRMAR compara tudo
+- [x] **Bandeja em grade**: colunas calculadas pela largura interna e tamanho da peça
+      (5 no Fácil e 7 no Médio/Difícil), 10 peças no Fácil e 20 no Médio/Difícil, começa
+      com 2 casas vazias (porta no canto inferior esquerdo + uma sorteada) e não se
+      recompacta. Toque na peça e depois na casa vizinha vazia, ou arrasto direcional que
+      desliza por casas vazias seguidas e para na mais perto de onde foi solta; o toque
+      marca as vizinhas vazias mesmo quando é uma só; peça sem vizinha vazia só balança; casas vazias
+      vizinhas e a peça escolhida ficam marcadas; tocar de novo desfaz a escolha
+- [x] **Porta e corredor**: entrar na porta leva a peça ao corredor e trava a bandeja; a
+      peça do corredor é guiada por arrasto horizontal ou toque na trilha livre (alvos
+      marcados e coluna do cartão acesa) e cai no espaço mais baixo vazio; trilha cheia faz
+      a peça de cima balançar e mantém a peça no corredor
+- [x] **Retirar**: só a peça do TOPO sai e sobe para o corredor; dali vai para outra trilha
+      ou volta para a bandeja (toque na porta ou arrasto pra cima), na casa vazia mais perto
+      da porta — nunca na porta; uma de baixo só balança
+- [x] **CONFIRMAR** só acende com as 5 trilhas cheias, nenhuma peça no corredor e nenhuma
+      peça voando — toque acidental antes disso não conta erro
 - [x] Feedback **imediato** de encaixe (a peça assenta com um "squash" e `soltarPeca`)
 - [x] **Ajuda em degraus** ao CONFIRMAR errado, sem tom punitivo (RE-02): 1º erro marca as
       peças fora do lugar (anel tracejado + balanço) e faz as certas brilharem verde; 2º
@@ -137,9 +144,11 @@ Mapeamento semântico **deste** jogo:
 
 ## 6. Acessibilidade
 
-- [x] Todo alvo tocável tem no mínimo 64×64 px lógicos — peças de 66 a 100px conforme
-      nível e formato; a trilha inteira (bem mais larga que a peça) é o alvo de soltar
-- [x] Espaço suficiente entre alvos (monte numa grade invisível com folga; trilhas
+- [ ] Todo alvo tocável tem no mínimo 64×64 px lógicos — **revisar após a grade**: no
+      celular a bandeja comporta até 22 células e o tamanho da peça encolhe; a casa vizinha
+      tem tolerância de 0,8t no toque, mas a peça da grade e a do corredor ainda dependem
+      de acertar a peça; medir e ajustar antes de concluir
+- [x] Espaço suficiente entre alvos (células da grade com folga de 6px; trilhas
       separadas por ripas)
 - [x] Contraste de texto e de elementos essenciais em nível AA (texto do motor já
       segue o design system; peças têm contorno escuro próprio)
@@ -154,23 +163,28 @@ Mapeamento semântico **deste** jogo:
 
 ## 7. Validação (no navegador — não dá para automatizar)
 
-- [x] `node tools/testes.mjs` passa (154/0, suíte do motor — não específica deste jogo)
+- [x] `node tools/testes.mjs` passa (160/0, suíte do motor — não específica deste jogo)
 - [x] `node tools/verificar-independencia.mjs numerandus/caminho-das-cores` **aprovado**
 - [x] `node tools/teste-entrega-avulsa.mjs numerandus/caminho-das-cores` **aprovado**
-      (11/11 — jogo serve de fora do projeto, 3 áudios carregam, sem postMessage fora de iframe)
+      (11/11 — jogo serve de fora do projeto, 8 áudios carregam, sem postMessage fora de iframe)
 - [x] Jogo abre por `node tools/serve.mjs` sem nenhuma requisição externa (confirmado
-      pela `teste-entrega-avulsa.mjs`: 50 requisições, todas locais à pasta)
+      pela `teste-entrega-avulsa.mjs`: 55 requisições, todas locais à pasta)
 - [x] Fluxo de partida percorrido via `captura-cena.mjs` nos 3 níveis (computador) e no
-      Médio/Fácil em formato celular (`--janela=390,844`)
-- [x] **Gestos e regras**, testados em navegador headless chamando os tratadores de gesto
-      da cena (`_aoApertar`/`_aoArrastar`/`_aoSoltar`) com coordenadas reais: CONFIRMAR
-      apagado com tabuleiro vazio e durante o voo, aceso só depois; toque nele vazio não
-      conta erro; metade das peças por arrasto e metade por tocar-e-tocar chegam todas na
-      trilha certa; retirar o topo devolve ao monte e apaga o CONFIRMAR; peça de baixo
-      não sai
-- [x] **Confirmar errado**: 1º erro marca 4 peças (trilha 2 invertida), 2º acende a coluna
-      2 do cartão; 3º roda a demonstração e devolve as peças da criança
-- [x] **Vitória:** 3 cartões seguidos levam à tela de resultado ("3 CARTÕES")
+      Fácil/Médio em formato celular (`--janela=390,844`); tutorial conferido em captura
+      nos 5 passos, computador e celular
+- [x] **Gestos novos da grade/corredor**, testados em navegador headless com
+      `PointerEvent` real via CDP (18/18): grade 5×3 do Fácil, deslize por toque e por
+      arrasto, saída pela porta, estado de corredor, alvos/realce das trilhas, bandeja
+      travada, guiar por arrasto até a trilha 2, retorno do topo para casa vazia fora da
+      porta e CONFIRMAR desabilitado
+- [ ] **Gestos e regras — fluxo completo**, **refazer** com a grade: antigo teste chamava
+      os tratadores com monte solto; falta percorrer por toque/arrasto da bandeja até
+      encher as 5 trilhas, conferir CONFIRMAR aceso, retirar topo apagando o botão e peça
+      de baixo sem sair
+- [ ] **Confirmar errado — refazer com a grade**: o código de ajuda em degraus não mudou,
+      mas o teste antigo montou o tabuleiro pela mecânica anterior
+- [ ] **Vitória — refazer com a grade**: 3 cartões seguidos até a tela de resultado
+      ("3 CARTÕES"), com o fluxo novo de bandeja/corredor
 - [ ] ~~Derrota~~ — não existe (ver seção 1/5)
 - [ ] **Replay / sem duplicata / validador do `ava-teste.html`** — **refazer** com a
       mecânica nova (o contrato não mudou: `_terminar` é o mesmo, mas não foi re-testado)
@@ -187,7 +201,7 @@ Mapeamento semântico **deste** jogo:
 - [x] Este checklist com todos os itens fechados ou justificados
 - [x] `node tools/build.mjs numerandus/caminho-das-cores` rodado por último (motor
       atualizado na cópia)
-- [x] Versão do motor conferida em `engine/version.json` dentro da pasta do jogo (v1.3.6,
+- [x] Versão do motor conferida em `engine/version.json` dentro da pasta do jogo (v1.4.3,
       igual à raiz)
 - [x] Pasta copiada para fora do projeto, servida de uma subpasta qualquer e testada
       (`node tools/teste-entrega-avulsa.mjs numerandus/caminho-das-cores`)

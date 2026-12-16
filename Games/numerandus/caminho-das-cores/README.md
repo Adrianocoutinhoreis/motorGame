@@ -5,36 +5,54 @@ Esta pasta é **autossuficiente**: pode ser enviada sozinha para o AVA.
 
 - **Slug (campo `jogo` do AVA):** `caminho-das-cores`
 - **Faixa etária:** 4 a 7 anos
-- **Criado em:** 2026-10-01 · **Mecânica atual desde:** 2026-10-08
+- **Criado em:** 2026-10-01 · **Mecânica atual desde:** 2026-12-16
 
 ## O que é
 
 Um jogo de **copiar um padrão**, fiel ao brinquedo físico do vídeo de
 referência. Um **cartão** mostra, numa coluna por trilha, que peça vai em cada
-posição (cor **e** forma, de baixo pra cima). A criança leva as peças do
-**monte** até as **5 trilhas** e confere tocando em **CONFIRMAR**.
+posição (cor **e** forma, de baixo pra cima). A criança move as peças pela
+**bandeja em grade**, faz cada uma sair pela **porta**, guia pelo **corredor**
+até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
 
 ### Regras (versão atual)
 
 - **As peças são as do brinquedo:** 5 cores (vermelho, laranja, verde,
   amarelo, azul) × 4 formas (quadrado, triângulo, círculo, pentágono), cada
-  combinação uma vez só, **sem peça sobrando**. Cada peça do monte tem
+  combinação uma vez só, **sem peça sobrando**. Cada peça da bandeja tem
   exatamente um lugar certo, então dá pra chegar lá por eliminação.
-- **O caminho:** a ripa entre o monte e as trilhas tem UMA abertura, à
-  esquerda (borda dourada + seta). Toda peça sai por ali, corre o corredor e
-  desce a trilha até o fundo, **animada sozinha**. A criança não precisa
-  guiar a peça com precisão.
-- **Tocar na peça e depois na trilha** — o jeito que o tutorial ensina. A
-  peça escolhida brilha e fica pulando de leve; as trilhas livres piscam e
-  ganham um dedinho branco apontando pra baixo.
-- **Arrastar só no Fácil** (`arrastar: true` no nível): lá dá também pra
-  arrastar e soltar em qualquer ponto da trilha. No Médio e no Difícil um
-  arrasto não move a peça — só a escolhe, como um toque, pra quem tenta
-  arrastar por instinto nunca ficar sem resposta.
-- **Tirar uma peça** (explicado no passo 3 do tutorial): tocar na peça do TOPO da trilha. Ela volta ao monte
-  pelo mesmo caminho. Uma peça de baixo só balança.
-- **CONFIRMAR** só acende com as 5 trilhas cheias (um toque acidental antes
-  disso não conta como erro).
+- **A bandeja é uma grade deslizante:** as peças ocupam células fixas de uma
+  grade cujo número de colunas é calculado pela largura interna e pelo tamanho
+  da peça (hoje 5 colunas no Fácil e 7 no Médio/Difícil; 10 peças no Fácil e
+  20 no Médio/Difícil) e começam com **duas casas vazias**: a porta, fixa no
+  canto inferior esquerdo, e uma casa livre sorteada. A grade **não se
+  recompacta**: cada peça que sai abre mais uma casa vazia.
+- **Mover na grade:** a peça anda para uma casa vizinha vazia (cima, baixo,
+  esquerda ou direita). Toque na peça e depois na casa, ou arraste na direção
+  dela: o arrasto pode passar por várias casas vazias seguidas e a peça para
+  na casa vazia mais perto de onde foi solta (um arrasto curto anda uma casa);
+  durante o arrasto, só essa casa de destino fica acesa.
+  O toque sempre marca as casas vazias vizinhas, mesmo que seja uma só, e o
+  segundo toque escolhe; tocar de novo na peça desfaz a escolha. Sem casa
+  vazia vizinha, a peça só balança.
+- **A porta e o corredor:** a casa dourada do canto inferior esquerdo é a
+  única saída. Ao entrar nela, a peça vai para o corredor e espera. Enquanto
+  há peça no corredor, a bandeja fica travada. A peça do corredor pode ser
+  arrastada para a esquerda/direita ou a trilha pode ser tocada: as trilhas
+  livres ficam marcadas como alvo e a coluna do cartão correspondente acende.
+  A peça desce e ocupa o espaço mais baixo vazio da trilha; trilha cheia faz
+  a peça de cima balançar, e a peça do corredor continua no corredor.
+- **Tirar uma peça** (passo 4 do tutorial): tocar na peça do **TOPO** de uma
+  trilha faz ela subir para o **corredor**, em cima da própria trilha. Dali a
+  criança escolhe: **outra trilha** (ou a mesma), como qualquer peça do
+  corredor, ou **de volta para a bandeja** — tocando na porta, que pulsa com
+  uma seta pra cima enquanto há peça no corredor, ou arrastando a peça pra
+  cima (a porta acende cheia enquanto o dedo está acima da ripa). A peça
+  devolvida para na casa vazia **mais perto da porta**, nunca na própria porta.
+  Uma peça de baixo só balança. A peça que acabou de sair pela porta também
+  pode voltar assim.
+- **CONFIRMAR** só acende com as 5 trilhas cheias, nenhuma peça no corredor e
+  nenhuma peça em voo (um toque acidental antes disso não conta como erro).
 - **Ajuda em degraus**, contada só no cartão atual, nunca descontando nada
   (RE-02):
   1. 1º erro: as peças fora do lugar ganham um anel tracejado e balançam; as
@@ -49,7 +67,7 @@ posição (cor **e** forma, de baixo pra cima). A criança leva as peças do
 
 ### Níveis — seguem os cartões do brinquedo
 
-| Nível | Cartão | Peças por trilha | No monte |
+| Nível | Cartão | Peças por trilha | Na bandeja |
 |---|---|---|---|
 | Fácil | uma cor por trilha (`monocor`) | 2 | 10 |
 | Médio | uma cor por trilha (`monocor`), como no vídeo | 4 | 20 |
@@ -64,20 +82,30 @@ posição (cor **e** forma, de baixo pra cima). A criança leva as peças do
   baixo: botões, estrelas + relógio, o cartão e o CONFIRMAR logo embaixo
   dele (ordem pedida pelo humano com uma imagem de referência, 2026-10-08).
 - Números **1 a 5** embaixo das colunas do cartão e das trilhas (como os
-  escritos à mão na prancha física). Enquanto uma peça é arrastada sobre uma
-  trilha, a coluna do cartão correspondente acende.
+  escritos à mão na prancha física). Enquanto uma peça é arrastada pelo
+  corredor sobre uma trilha livre, a coluna do cartão correspondente acende.
 - A prancha imita o brinquedo: MDF claro, moldura e ripas brancas.
 
 ### Tutorial
 
-4 passos, com as figuras desenhadas no mesmo visual da partida (prancha de MDF
-com moldura e ripas brancas, abertura dourada, cartão com colunas numeradas,
-dedinho branco, números 1-3): **1** olhe o cartão (uma coluna de cada vez acende
-no cartão e na trilha de mesmo número); **2** toque na peça e na trilha (a peça
-faz o caminho); **3** quer trocar? toque na peça já posta e ela volta ao monte
-(só a de cima sai); **4** toque em CONFIRMAR (anel verde nas peças certas,
-tracejado na fora do lugar). O mesmo tutorial serve de AJUDA na partida (RE-05).
-O arrasto do Fácil não é ensinado — só o toque.
+5 passos, com as figuras desenhadas no mesmo visual da partida (bandeja em
+grade no exemplo 5×3 do Fácil, prancha de MDF com moldura e ripas brancas,
+porta dourada, corredor, trilhas numeradas, cartão com colunas numeradas,
+dedinho branco): **1** olhe o
+cartão (cada coluna acende no cartão e na trilha de mesmo número); **2** mova
+uma peça pela grade até a porta e ela sai para o corredor; **3** com a peça no
+corredor, arraste ou toque na trilha 2 e ela cai no espaço mais baixo; **4**
+quer trocar? toque na peça de cima: ela sobe para o corredor e a animação
+mostra, em dois tempos, ela indo para a trilha 3 e voltando para a bandeja
+pela porta (só a de cima sai); **5** toque em CONFIRMAR (anel
+verde nas peças certas, tracejado na fora do lugar). O mesmo tutorial serve de
+AJUDA na partida (RE-05). O arrasto na grade e no corredor é ensinado junto com
+o toque.
+
+**Narração:** os passos 1, 4 e 5 usam `Tela001`, `tela03` e `tela04`; os passos
+2 e 3 (novos) ainda não têm gravação própria e ficam em silêncio. O
+`tela02.wav` antigo não é usado. As gravações são da versão de 4 passos e
+precisam ser ouvidas e regravadas para o texto atual.
 
 ### Tema das telas de vitrine
 
@@ -609,6 +637,36 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
     trilhas e números 1-5. Saíram a grade, as setas, as distratoras e toda a
     colisão das correções 22-26.
 
+30. **Bandeja em grade deslizante + corredor guiado pela criança
+    (2026-12-16)** — a pedido do humano, a mecânica atual mudou de novo: em
+    vez de monte solto com caminho automático, a bandeja virou uma **grade de
+    células fixas** que começa com 2 casas vazias (a porta fixa no canto
+    inferior esquerdo + uma casa sorteada) e não se recompacta. A criança
+    move as peças para casas vizinhas vazias por toque (peça → casa) ou
+    arrasto direcional (desliza por casas vazias seguidas). Quem entra na
+    porta sai para o corredor e espera; a bandeja trava e a criança **guia a
+    peça pelo corredor** por arrasto horizontal ou toque na trilha livre, e
+    ela cai no espaço mais baixo vazio. Tirar do topo devolve a peça para uma
+    casa vazia sorteada da grade, nunca para a porta. Saíram o `arrastar` só
+    do Fácil, o monte solto e o corredor automático. A grade existe agora no
+    jogo, mas não como a da correção 27: o vazio não precisa ser único e a
+    saída é uma casa fixa da grade, não um "espaço" que se move com as peças.
+
+31. **Arrasto longo na grade e retirada pelo corredor (2026-12-16)** — dois
+    pedidos do humano:
+    - **Bug:** arrastar uma peça por 2 ou mais casas vazias seguidas deixava a
+      peça desenhada no destino enquanto a grade continuava com ela na casa
+      antiga (`_moverNaGrade` só aceitava a casa vizinha e ignorava o resto
+      em silêncio). Agora `_passosLivres` confere a linha reta inteira e o
+      movimento vale; se não valer, a peça volta pra casa dela.
+    - **Retirar:** tirar a peça do topo não manda mais direto pra uma casa
+      sorteada da bandeja. Ela sobe pro corredor e a criança decide: outra
+      trilha ou de volta pra bandeja pela porta (toque na porta ou arrasto pra
+      cima), na casa vazia mais perto da porta. Testado no navegador (7
+      cenários: arrasto por 6 casas, saída pela porta, encaixe, subir pro
+      corredor, trocar de trilha, voltar pela porta por toque e por arrasto),
+      com a grade coerente depois de cada passo.
+
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,
 > correções 6-8) veio de uma edição direta no arquivo `GameScene.js`, fora
@@ -661,7 +719,7 @@ caminho-das-cores/
 ├── src/
 │   ├── config.js   identidade, 3 níveis, tutorial (com desenho auxiliar), contrato
 │   ├── main.js     ponto de entrada
-│   └── scenes/     GameScene.js — cartão, prancha, monte, caminho, confirmar, ajuda
+│   └── scenes/     GameScene.js — cartão, bandeja em grade, porta, corredor, trilhas, confirmar, ajuda
 ├── assets/         só áudio (as peças são desenhadas por código, sem imagem)
 │                   — o vídeo de referência NÃO deve ir no pacote (ver Pendências)
 ├── CHECKLIST.md    passos para concluir o jogo
@@ -677,7 +735,7 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
 | Arquivo | Tipo | Origem / licença |
 |---|---|---|
 | `acertoSOS.wav` | Áudio, vitória do nível (tela final) | Mesmo arquivo já usado pelo Encaixe Certo/Quantidade Certa/coleção Numerandus |
-| `Tela001.wav`, `tela02.wav`, `tela03.wav`, `tela04.wav` | Áudio, narração dos 4 passos do tutorial (`assets/audio/tutorial/`, 7-9 s cada, WAV 24 kHz mono) | Gravados pelo humano para este jogo (2026-10-13) |
+| `Tela001.wav`, `tela02.wav`, `tela03.wav`, `tela04.wav` | Áudio, narração da versão antiga de 4 passos do tutorial (`assets/audio/tutorial/`, 7-9 s cada, WAV 24 kHz mono); hoje `Tela001`, `tela03` e `tela04` são usados nos passos 1, 4 e 5 e `tela02.wav` não é usado | Gravados pelo humano para este jogo (2026-10-13) |
 | `progresso.mp3` | Áudio, estrela acendendo a cada cartão certo | Cópia do `progresso.mp3` do Material Dourado (mesmo SHA-256), que é cópia de `carta-correta.mp3` do Jogo da Memória — sem fala |
 | `soltar_peca.mp3` | Áudio, peça chegando ao fundo da trilha e cada peça da demonstração se montando | Mesmo arquivo já usado pelo Encaixe Certo/Material Dourado/Quantidade Certa/Chave Mágica — origem/licença a confirmar, pendência compartilhada com os outros jogos que usam este arquivo |
 | `error.MP3` | Áudio, CONFIRMAR errado | Mesmo arquivo do Colmeia dos Números/Jogo da Memória/Chave Mágica/Quantidade Certa — ainda não ouvido, ver `assets/audio-transcricao/somErro/transcricao.md` |
@@ -686,12 +744,15 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
 
 - **`error.MP3` não foi ouvido aqui** — ficha "não verificada", mesma
   pendência já registrada nos outros jogos que usam este arquivo.
-- **Narração do tutorial gravada, mas NÃO conferida** — os 4 passos tocam
-  `Tela001`/`tela02`/`tela03`/`tela04` (`assets/audio/tutorial/`, pelo `fala` de
-  cada passo). Ninguém ouviu os arquivos aqui: as fichas em
+- **Narração do tutorial defasada e NÃO conferida** — o tutorial tem 5 passos,
+  mas só os passos 1, 4 e 5 tocam `Tela001`/`tela03`/`tela04`
+  (`assets/audio/tutorial/`); os passos 2 e 3 (grade/porta e corredor) ficam em
+  silêncio e `tela02.wav` não é usado. As gravações são da versão antiga de 4
+  passos (monte solto e caminho automático), então podem não dizer o texto
+  atual. Ninguém ouviu os arquivos aqui: as fichas em
   `assets/audio-transcricao/` estão como "não verificada" e só têm o texto da
-  TELA, não a transcrição. Falta ouvir e conferir se a voz diz o mesmo que o
-  texto do passo. Falta também uma frase curta a cada cartão novo.
+  TELA, não a transcrição. Falta ouvir, conferir e regravar para o texto novo.
+  Falta também uma frase curta a cada cartão novo.
 - **O vídeo de referência (28 MB) está dentro de `assets/`** — fora do git,
   mas DENTRO da pasta que vai pro AVA. Mover pra `fontes/` antes de publicar.
 - **Sem áudio de clique genérico** (`config.audio.clique` continua `null`) —
@@ -704,9 +765,20 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
   amarelo, azul); vermelho/verde e vermelho/laranja se confundem pra parte das
   crianças. A forma ajuda, mas a cor também decide. Não calibrado com
   crianças jogando.
-- **Testado em navegador headless** (arrastar, tocar-e-tocar, retirar,
-  CONFIRMAR certo/errado, os 3 degraus de ajuda, fim do nível) chamando os
-  tratadores de gesto da cena — ainda não com toque real num tablet.
+- **Tamanho dos alvos da grade no celular** — com até 22 células no
+  Médio/Difícil, a peça fica menor que o alvo de 64 px em telas estreitas. A
+  casa vizinha aceita toque com tolerância de 0,8t ao redor do centro, mas a
+  peça da grade e a do corredor ainda dependem de acertar a peça. Medir em
+  aparelho real e ajustar antes de publicar.
+- **Testado em navegador headless** — a mecânica nova (grade 5×3 do Fácil,
+  deslize por toque e arrasto, saída pela porta, corredor, alvo/realce das
+  trilhas, bandeja travada, guiar até a trilha 2, retorno do topo para casa
+  vazia fora da porta e CONFIRMAR desabilitado) passou em 18/18 cenários com
+  `PointerEvent` real via CDP. Capturas de partida nos 3 níveis (computador) e
+  no Fácil/Médio (celular) e do tutorial nos 5 passos (computador e celular)
+  foram conferidas. Os testes específicos deste jogo (CONFIRMAR certo/errado,
+  ajuda em degraus, fim do nível) ainda precisam ser adaptados à grade; ainda
+  não há teste com toque real num tablet.
 
 ## Atualizar o motor neste jogo
 

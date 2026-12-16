@@ -6,21 +6,32 @@ import {
 /**
  * Caminho das Cores — copiar o CARTÃO nas 5 trilhas, como no brinquedo do
  * vídeo de referência (`assets/`, fora do pacote): uma prancha de MDF com as
- * peças soltas num monte em cima, uma ripa com UMA abertura à esquerda, um
- * corredor e 5 trilhas embaixo. A peça sai do monte pela abertura, corre o
+ * peças numa BANDEJA-GRADE em cima, uma ripa com UMA abertura à esquerda, um
+ * corredor e 5 trilhas embaixo. A peça sai da grade pela abertura, corre o
  * corredor e desce a trilha até o fundo — esse é o "caminho" do nome.
  *
  * As peças são as do brinquedo: 5 cores × 4 formas, cada combinação uma vez
  * só, SEM peça sobrando. Cada peça do monte tem exatamente um lugar certo no
  * tabuleiro — a criança pode chegar lá por eliminação.
  *
- * Gesto (pensado pra 4-7 anos, sem exigir precisão): TOCAR na peça (ela
- * fica escolhida) e depois TOCAR na trilha — é o que o tutorial ensina. Só
- * nos níveis com `arrastar: true` (o Fácil) também dá pra ARRASTAR a peça e
- * soltar em qualquer ponto de uma trilha; nos outros, um arrasto não move a
- * peça, só a escolhe, como um toque (quem tenta arrastar nunca fica sem
- * resposta). Nos dois casos a peça percorre o caminho sozinha, animada. Tocar na peça
- * do TOPO de uma trilha devolve ela ao monte pelo mesmo caminho.
+ * ETAPA 1 — a BANDEJA é uma GRADE DESLIZANTE (tipo "jogo dos 15"): a peça só
+ * anda para uma casa VIZINHA vazia (cima, baixo, esquerda ou direita). A casa
+ * de baixo, na coluna 0, é a PORTA fixa: entrar nela é sair da bandeja. A
+ * grade começa com DOIS vazios (a porta + um espaço livre) e ganha mais um
+ * vazio a cada peça que sai; ela NUNCA se recompacta, então o aluno vê a
+ * bandeja esvaziando de verdade. Arrastar é o gesto principal; tocar também
+ * funciona (o toque na peça acende os vizinhos vazios, mesmo que seja um só,
+ * e o próximo toque escolhe a casa).
+ *
+ * ETAPA 2 — ao sair pela porta, a peça para no CORREDOR e o aluno a guia na
+ * horizontal (arrastando ou tocando na trilha) até a coluna que quiser. Largar
+ * sobre uma trilha livre encaixa a peça na posição vazia mais baixa. Enquanto
+ * houver peça no corredor, a bandeja fica travada: uma coisa de cada vez.
+ *
+ * TIRAR — tocar na peça do TOPO de uma trilha faz ela subir pro corredor.
+ * Dali vale o mesmo de qualquer peça do corredor (outra trilha, ou a mesma),
+ * e mais uma saída: tocar na PORTA (que pulsa com seta pra cima) ou arrastar
+ * a peça pra cima devolve ela à bandeja, na casa vazia mais perto da porta.
  *
  * Nada é validado no encaixe. CONFIRMAR só acende com as 5 trilhas cheias e
  * compara o tabuleiro inteiro com o cartão. Errar nunca desconta (RE-02) e a
@@ -55,6 +66,8 @@ const ESPERA_AVANCO = 1300;
 const VELOCIDADE_CAMINHO = 1100;
 /** Quanto o dedo precisa andar pra um toque virar arrasto. */
 const LIMIAR_ARRASTO = 12;
+/** Folga entre as células da grade da bandeja. */
+const GRID_GAP = 6;
 
 const COR_MDF = '#C8A27A';
 const COR_MDF_ESCURO = '#B48C63';
@@ -126,10 +139,11 @@ function desenharFormaCheia(ctx, forma, cor, tam) {
 // ------------------------------------------------------------------- peças
 
 /**
- * Uma peça. Vive no monte (`slot` ≥ 0), em voo pelo caminho (`emVoo`) ou
- * numa trilha (`trilha` + `indiceTrilha`). `realce` é o retorno visual do
- * CONFIRMAR: `'revisar'` (anel tracejado pulsando até ela sair da trilha)
- * ou `'ok'` (brilho verde que some sozinho).
+ * Uma peça. Vive na grade da bandeja (`linha`/`coluna` ≥ 0), no corredor
+ * (`linha`/`coluna` = -1, `GameScene._pecaCorredor` aponta pra ela), em voo
+ * (`emVoo`) ou numa trilha (`trilha` + `indiceTrilha`). `realce` é o retorno
+ * visual do CONFIRMAR: `'revisar'` (anel tracejado pulsando até ela sair da
+ * trilha) ou `'ok'` (brilho verde que some sozinho).
  */
 class Peca extends Node {
   constructor(forma, cor, tam) {
@@ -137,7 +151,8 @@ class Peca extends Node {
     this.forma = forma;
     this.cor = cor;
     this.tam = tam;
-    this.slot = -1;
+    this.linha = -1;
+    this.coluna = -1;
     this.trilha = null;
     this.indiceTrilha = -1;
     this.emVoo = false;
@@ -200,9 +215,9 @@ class Peca extends Node {
 
 /**
  * Uma trilha — só geometria e realce; as peças são nós próprios (filhos da
- * mesma mesa). `pecas[0]` é o fundo. `destaque` acende enquanto uma peça
- * arrastada está por cima; `alvo` marca as trilhas livres enquanto há uma
- * peça escolhida por toque.
+ * mesma mesa). `pecas[0]` é o fundo. `destaque` acende enquanto a peça do
+ * corredor está por cima; `alvo` marca as trilhas livres enquanto há uma peça
+ * no corredor esperando a escolha da coluna.
  */
 class Trilha extends Node {
   constructor({ indice, x, y, largura, altura }) {
@@ -251,63 +266,28 @@ class Trilha extends Node {
       ctx.roundRect(2, 2, this.largura - 4, this.altura - 4, 8);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Dedinho branco no alto da trilha, apontando pra baixo: "toque aqui".
-      const h = Math.min(50, this.largura * 0.55);
-      desenharDedo(ctx, this.largura / 2, 8 + h + pulso * 6, h);
+      // Setinha dourada no alto da trilha, apontando pra baixo: "solte aqui".
+      const cx = this.largura / 2;
+      const y = 10 + pulso * 5;
+      const s = Math.min(10, this.largura * 0.16);
+      ctx.fillStyle = `rgba(224, 171, 27, ${0.6 + pulso * 0.4})`;
+      ctx.beginPath();
+      ctx.moveTo(cx - s, y);
+      ctx.lineTo(cx + s, y);
+      ctx.lineTo(cx, y + s * 1.3);
+      ctx.closePath();
+      ctx.fill();
     }
     ctx.restore();
   }
 }
 
 /**
- * Mão branca com o indicador apontando pra BAIXO; a ponta do dedo fica em
- * (`cx`, `yPonta`) e a mão inteira tem altura `h`. Contorno escuro limpo:
- * primeiro todas as partes com traço grosso, depois todas preenchidas por
- * cima (assim não sobra linha interna entre dedo, palma e punho).
- */
-function desenharDedo(ctx, cx, yPonta, h) {
-  const u = h;
-  const partes = [
-    // [x, y, largura, altura, raio] em unidades de `h`, origem na ponta do dedo
-    [-0.12, -0.6, 0.24, 0.6, 0.12], // indicador
-    [-0.16, -0.94, 0.62, 0.42, 0.13], // palma (dedos dobrados)
-    [-0.3, -0.86, 0.22, 0.3, 0.1], // polegar
-    [-0.06, -1.12, 0.46, 0.2, 0.05], // punho
-  ];
-  const tracar = () => {
-    ctx.beginPath();
-    for (const [x, y, l, a, r] of partes) ctx.roundRect(cx + x * u, yPonta + y * u, l * u, a * u, r * u);
-  };
-  ctx.save();
-  ctx.lineJoin = 'round';
-  ctx.shadowColor = 'rgba(0,0,0,0.35)';
-  ctx.shadowBlur = 6;
-  ctx.shadowOffsetY = 3;
-  tracar();
-  ctx.lineWidth = Math.max(4, u * 0.1);
-  ctx.strokeStyle = 'rgba(31, 41, 55, 0.9)';
-  ctx.stroke();
-  ctx.shadowColor = 'transparent';
-  tracar();
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fill();
-  // Dobras dos dedos fechados, na base da palma.
-  ctx.strokeStyle = 'rgba(31, 41, 55, 0.45)';
-  ctx.lineWidth = Math.max(1.5, u * 0.035);
-  ctx.beginPath();
-  for (const fx of [0.16, 0.31]) {
-    ctx.moveTo(cx + fx * u, yPonta - 0.7 * u);
-    ctx.lineTo(cx + fx * u, yPonta - 0.55 * u);
-  }
-  ctx.stroke();
-  ctx.restore();
-}
-
-/**
  * A prancha, como no vídeo: MDF claro, moldura e ripas brancas. Uma ripa
- * horizontal separa o monte do corredor e tem UMA abertura, à esquerda,
- * sobre a trilha 1 (marcada com borda dourada e seta — é por ali que toda
- * peça passa). Embaixo, 5 trilhas separadas por ripas, numeradas de 1 a 5.
+ * horizontal separa a bandeja do corredor e tem UMA abertura, na coluna da
+ * PORTA (embaixo, à esquerda da grade), marcada com borda dourada e seta — é
+ * por ali que toda peça passa. Embaixo, o corredor e 5 trilhas separadas por
+ * ripas, numeradas de 1 a 5.
  */
 class Prancha extends Node {
   constructor(geo) {
@@ -338,8 +318,20 @@ class Prancha extends Node {
     ctx.fillStyle = grad;
     ctx.fillRect(interno.x, interno.y, interno.l, interno.a);
 
-    // Ripa horizontal, da borda direita da abertura até a moldura direita.
+    // Corredor: canaleta mais escura, do tamanho interno da prancha.
+    ctx.save();
+    ctx.fillStyle = 'rgba(70, 45, 20, 0.16)';
+    ctx.beginPath();
+    ctx.roundRect(g.moldura, g.corredorY, g.internoL, g.corredorH, 8);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70, 45, 20, 0.18)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+
+    // Ripa horizontal, em dois trechos: antes e depois da abertura da porta.
     const ripa = (x, y, l, a) => {
+      if (l <= 0) return;
       ctx.save();
       ctx.shadowColor = 'rgba(0,0,0,0.25)';
       ctx.shadowBlur = 4;
@@ -349,6 +341,7 @@ class Prancha extends Node {
       ctx.restore();
     };
     const xFimAbertura = g.aberturaX + g.aberturaL;
+    ripa(g.moldura, g.ripaY, g.aberturaX - g.moldura, g.ripaH);
     ripa(xFimAbertura, g.ripaY, L - g.moldura - xFimAbertura, g.ripaH);
 
     // A abertura: borda dourada tracejada + seta pra baixo.
@@ -393,10 +386,96 @@ class Prancha extends Node {
 }
 
 /**
+ * A grade da bandeja: uma raia fina por célula REAL (as sobras da última
+ * linha não existem pro quebra-cabeça) e o destaque dourado da PORTA, fixa
+ * embaixo na coluna 0. `vazias` acende as casas livres que a peça escolhida
+ * pode ocupar agora — sem isso a regra "só anda pra vizinha vazia" ficaria
+ * sem pista visual.
+ */
+class GradeBandeja extends Node {
+  constructor({ x, y, largura, altura, t, gap, celulas, porta, vazias }) {
+    super({ x, y, largura, altura });
+    this.t = t;
+    this.gap = gap;
+    this.celulas = celulas ?? [];
+    this.porta = porta ?? { linha: 0, coluna: 0 };
+    this.vazias = vazias ?? [];
+    // Com peça no corredor, a porta vira alvo ("volte pra bandeja"): pulsa
+    // com uma seta pra cima; `portaDestaque` acende cheia enquanto o dedo
+    // arrasta a peça do corredor pra cima.
+    this.portaAlvo = false;
+    this.portaDestaque = false;
+    this._t = 0;
+  }
+
+  atualizar(dt) {
+    super.atualizar(dt);
+    this._t += dt;
+  }
+
+  desenhar(ctx) {
+    const pitch = this.t + this.gap;
+    const pulso = 0.5 + 0.5 * Math.sin(this._t * 4);
+    ctx.save();
+    for (const { linha, coluna } of this.celulas) {
+      const x = coluna * pitch;
+      const y = linha * pitch;
+      const porta = linha === this.porta.linha && coluna === this.porta.coluna;
+      ctx.beginPath();
+      ctx.roundRect(x, y, this.t, this.t, 8);
+      if (porta) {
+        if (this.portaDestaque) ctx.fillStyle = 'rgba(253, 224, 71, 0.6)';
+        else if (this.portaAlvo) ctx.fillStyle = `rgba(253, 224, 71, ${0.2 + pulso * 0.25})`;
+        else ctx.fillStyle = 'rgba(224, 171, 27, 0.2)';
+        ctx.fill();
+        ctx.setLineDash([5, 4]);
+        ctx.lineDashOffset = this.portaAlvo ? -this._t * 16 : 0;
+        ctx.strokeStyle = 'rgba(224, 171, 27, 0.95)';
+        ctx.lineWidth = this.portaAlvo || this.portaDestaque ? 3.5 : 2.5;
+        ctx.stroke();
+        ctx.setLineDash([]);
+        if (this.portaAlvo || this.portaDestaque) {
+          // Seta pra cima: a peça do corredor pode voltar por aqui.
+          const cx = x + this.t / 2;
+          const s = this.t * 0.2;
+          const cy = y + this.t / 2 - pulso * this.t * 0.06;
+          ctx.fillStyle = COR_DOURADO;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - s * 1.1);
+          ctx.lineTo(cx + s, cy + s * 0.5);
+          ctx.lineTo(cx - s, cy + s * 0.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.06)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+    }
+    for (const { linha, coluna } of this.vazias) {
+      ctx.beginPath();
+      ctx.roundRect(coluna * pitch + 2, linha * pitch + 2, this.t - 4, this.t - 4, 7);
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.16 + pulso * 0.18})`;
+      ctx.fill();
+      ctx.setLineDash([6, 5]);
+      ctx.lineDashOffset = -this._t * 16;
+      ctx.strokeStyle = `rgba(224, 171, 27, ${0.7 + pulso * 0.3})`;
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+}
+
+/**
  * O cartão de referência: uma coluna por trilha, com o MESMO centro x de
  * cada trilha (e, no computador, o mesmo centro y de cada posição). Cada
  * coluna é uma faixa emoldurada, como no cartão de papel do vídeo.
- * `destaqueColuna` acende a coluna da trilha sob a peça arrastada;
+ * `destaqueColuna` acende a coluna da trilha sob a peça no corredor;
  * `colunasRevisar` pisca as colunas das trilhas com erro (2º erro).
  */
 class Cartao extends Node {
@@ -547,7 +626,11 @@ export class GameScene extends Scene {
     this._emVoo = 0;
     this._gesto = null;
     this._selecionada = null;
+    this._pecaCorredor = null;
     this._pecas = [];
+    this._grade = [];
+    this._celulas = [];
+    this._porta = { linha: 0, coluna: 0 };
 
     this.adicionar(new Background({
       largura: L,
@@ -566,6 +649,19 @@ export class GameScene extends Scene {
     this.mesa = new Node({ x: this._mesaX, y: this._mesaY });
     this.adicionar(this.mesa);
     this.mesa.adicionar(new Prancha(geo));
+
+    this._gradeBandeja = new GradeBandeja({
+      x: geo.gradeX0,
+      y: geo.gradeY0,
+      largura: geo.gradeW,
+      altura: geo.monteLinhas * geo.t + (geo.monteLinhas - 1) * GRID_GAP,
+      t: geo.t,
+      gap: GRID_GAP,
+      celulas: [],
+      porta: this._porta,
+      vazias: [],
+    });
+    this.mesa.adicionar(this._gradeBandeja);
 
     this._trilhas = Array.from({ length: this.nivel.trilhas }, (_, i) => {
       const trilha = new Trilha({
@@ -676,31 +772,42 @@ export class GameScene extends Scene {
     // A peça precisa de folga dentro da trilha, senão encosta nas ripas.
     g.cabe = g.colunaL >= t * 1.12;
 
-    // Monte: posições numa grade invisível com folga, sorteadas com um
-    // tremido e uma rotação leves — parece um monte solto, sem sobrepor.
-    g.monteColunas = Math.max(1, Math.floor(g.internoL / (t * 1.14)));
-    g.monteLinhas = Math.ceil(totalPecas / g.monteColunas);
-    g.montePassoX = g.internoL / g.monteColunas;
-    g.montePassoY = t * 1.12;
-    g.monteY = g.moldura + 6;
-    g.monteH = g.monteLinhas * g.montePassoY + 6;
+    // Bandeja: grade deslizante com uma casa a mais que peças (a porta) e
+    // mais UM vazio livre. As colunas dependem só da largura interna; as
+    // linhas, do total de peças + 2. A grade NÃO muda de tamanho na partida.
+    g.monteColunas = Math.max(1, Math.floor((g.internoL + GRID_GAP) / (t + GRID_GAP)));
+    g.monteLinhas = Math.max(1, Math.ceil((totalPecas + 2) / g.monteColunas));
+    g.gradeW = g.monteColunas * t + (g.monteColunas - 1) * GRID_GAP;
+    g.gradeOffsetX = Math.max(0, (g.internoL - g.gradeW) / 2);
+    g.cabe = g.cabe && g.gradeW <= g.internoL + 0.01;
 
-    g.ripaY = g.monteY + g.monteH;
+    g.gradeX0 = g.moldura + g.gradeOffsetX;
+    g.gradeY0 = g.moldura + 6;
+    g.monteH = g.monteLinhas * t + (g.monteLinhas - 1) * GRID_GAP + 6;
+
+    g.ripaY = g.gradeY0 + g.monteH;
     g.corredorY = g.ripaY + g.ripaH;
-    g.corredorH = Math.round(t * 0.85);
+    g.corredorH = Math.round(t * 1.08);
     g.trilhasY = g.corredorY + g.corredorH;
     g.trilhasH = nivel.profundidade * t + (nivel.profundidade - 1) * g.gapSlot + g.padTrilhaY * 2;
     g.numeroY = g.trilhasY + g.trilhasH;
     g.boardH = g.numeroY + g.numeroH + g.moldura;
 
-    g.aberturaX = g.moldura;
-    g.aberturaL = g.colunaL;
+    g.aberturaX = g.gradeX0;
+    g.aberturaL = t;
+    g.aberturaCx = g.aberturaX + g.aberturaL / 2;
     g.trilhaX = (i) => g.moldura + i * (g.colunaL + g.gapTrilha);
     g.trilhaCx = (i) => g.trilhaX(i) + g.colunaL / 2;
     // Centro da posição `i` (0 = fundo) da trilha.
     g.slotCy = (i) => g.trilhasY + g.trilhasH - g.padTrilhaY - t / 2 - i * (t + g.gapSlot);
     g.corredorCy = g.corredorY + g.corredorH / 2;
-    g.aberturaCx = g.aberturaX + g.aberturaL / 2;
+    g.corredorMinX = g.moldura + t / 2;
+    g.corredorMaxX = g.moldura + g.internoL - t / 2;
+
+    g.gradeCellX = (coluna) => g.gradeX0 + coluna * (t + GRID_GAP);
+    g.gradeCellY = (linha) => g.gradeY0 + linha * (t + GRID_GAP);
+    g.gradeCellCx = (coluna) => g.gradeCellX(coluna) + t / 2;
+    g.gradeCellCy = (linha) => g.gradeCellY(linha) + t / 2;
     return g;
   }
 
@@ -816,14 +923,35 @@ export class GameScene extends Scene {
 
   // ------------------------------------------------------------- rodadas
 
-  /** Sorteia um cartão novo e põe as peças dele no monte. */
+  /**
+   * Lista, em ordem de leitura, as células REAIS de uma grade `linhas` ×
+   * `colunas` com `total` casas ocupáveis. Só a última linha pode ficar
+   * incompleta; as sobras viram `'VOID'` em `this._grade`.
+   */
+  _celulasGrade(linhas, colunas, total) {
+    const celulas = [];
+    let restantes = total;
+    for (let l = 0; l < linhas; l++) {
+      const nesta = Math.min(colunas, restantes);
+      for (let c = 0; c < nesta; c++) celulas.push({ linha: l, coluna: c });
+      restantes -= nesta;
+    }
+    return celulas;
+  }
+
+  /** Sorteia um cartão novo e põe as peças dele na grade da bandeja. */
   _novaCartela(animar = true) {
     for (const peca of this._pecas) peca.removerDoPai();
     this._pecas = [];
     this._selecionada = null;
     this._gesto = null;
+    this._pecaCorredor = null;
+    this._emVoo = 0;
+    this._limparAlvosTrilhas();
+    if (this._gradeBandeja) this._gradeBandeja.vazias = [];
 
     const colunas = gerarCartela(this.nivel);
+    const dados = colunas.flat();
     this.cartao.colunas = colunas;
     this.cartao.colunasRevisar.clear();
     this.cartao.destaqueColuna = -1;
@@ -834,62 +962,77 @@ export class GameScene extends Scene {
       trilha.destaque = false;
     }
 
-    const geo = this._geo;
-    this._slotsMonte = this._sortearSlotsMonte(colunas.flat().length);
-    this._ocupacaoMonte = new Array(this._slotsMonte.length).fill(null);
-    rand.embaralhar(colunas.flat()).forEach((dado, k) => {
-      const peca = new Peca(dado.forma, dado.cor, geo.t);
+    const g = this._geo;
+    this._porta = { linha: g.monteLinhas - 1, coluna: 0 };
+    this._celulas = this._celulasGrade(g.monteLinhas, g.monteColunas, dados.length + 2);
+    this._grade = Array.from({ length: g.monteLinhas }, () => new Array(g.monteColunas).fill('VOID'));
+    for (const cel of this._celulas) this._grade[cel.linha][cel.coluna] = null;
+
+    const livres = this._celulas.filter((cel) => !this._mesmaCelula(cel, this._porta));
+    const vazia = rand.item(livres);
+    const ocupadas = livres.filter((cel) => cel !== vazia);
+    rand.embaralhar(dados).forEach((dado, k) => {
+      const peca = new Peca(dado.forma, dado.cor, g.t);
+      const cel = ocupadas[k];
+      peca.linha = cel.linha;
+      peca.coluna = cel.coluna;
+      this._grade[cel.linha][cel.coluna] = peca;
+      peca.x = g.gradeCellCx(cel.coluna);
+      peca.y = g.gradeCellCy(cel.linha);
       this._pecas.push(peca);
       this.mesa.adicionar(peca);
-      this._colocarNoMonte(peca, k, false);
       if (animar) {
         peca.scaleX = 0; peca.scaleY = 0;
         Tween.de(peca).esperar(k * 25).entao({ scaleX: 1, scaleY: 1 }, 280, Easing.costasSaida);
       }
     });
 
+    this._gradeBandeja.celulas = this._celulas;
+    this._gradeBandeja.porta = this._porta;
+    this._gradeBandeja.vazias = [];
+
     this._errosRodada = 0;
     this._atualizarConfirmar();
-  }
-
-  /** Uma posição por peça na grade invisível do monte, com tremido e giro. */
-  _sortearSlotsMonte(quantidade) {
-    const g = this._geo;
-    const folgaX = Math.max(0, (g.montePassoX - g.t) / 2) * 0.7;
-    const folgaY = Math.max(0, (g.montePassoY - g.t) / 2) * 0.7;
-    const slots = [];
-    for (let k = 0; k < quantidade; k++) {
-      const coluna = k % g.monteColunas;
-      const linha = Math.floor(k / g.monteColunas);
-      slots.push({
-        x: g.moldura + g.montePassoX * (coluna + 0.5) + rand.entre(-folgaX, folgaX),
-        y: g.monteY + g.montePassoY * (linha + 0.5) + rand.entre(-folgaY, folgaY),
-        rotacao: rand.entre(-14, 14),
-      });
-    }
-    return slots;
-  }
-
-  _colocarNoMonte(peca, slot, animar) {
-    const s = this._slotsMonte[slot];
-    this._ocupacaoMonte[slot] = peca;
-    peca.slot = slot;
-    if (!animar) {
-      peca.x = s.x; peca.y = s.y; peca.rotation = s.rotacao;
-    }
-    return s;
-  }
-
-  _slotLivreMonte() {
-    const livres = [];
-    this._ocupacaoMonte.forEach((p, i) => { if (!p) livres.push(i); });
-    return livres.length ? rand.item(livres) : -1;
   }
 
   // --------------------------------------------------------------- gestos
 
   _podeMexer() {
     return !this.pausada && !this.placar.encerrado && !this._aguardandoAvanco;
+  }
+
+  _mesmaCelula(a, b) {
+    return a.linha === b.linha && a.coluna === b.coluna;
+  }
+
+  _celulaExiste({ linha, coluna }) {
+    if (linha < 0 || linha >= this._grade.length) return false;
+    if (coluna < 0 || coluna >= this._grade[linha].length) return false;
+    return this._grade[linha][coluna] !== 'VOID';
+  }
+
+  _celulaVazia(celula) {
+    return this._celulaExiste(celula) && this._grade[celula.linha][celula.coluna] === null;
+  }
+
+  _adjacente(peca, celula) {
+    return Math.abs(peca.linha - celula.linha) + Math.abs(peca.coluna - celula.coluna) === 1;
+  }
+
+  _vizinhasVazias(peca) {
+    const vazias = [];
+    for (const [dl, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+      const cel = { linha: peca.linha + dl, coluna: peca.coluna + dc };
+      if (this._celulaVazia(cel)) vazias.push(cel);
+    }
+    return vazias;
+  }
+
+  _vaziasGrade({ excetoPorta = false } = {}) {
+    return this._celulas.filter((cel) => (
+      (!excetoPorta || !this._mesmaCelula(cel, this._porta))
+      && this._grade[cel.linha][cel.coluna] === null
+    ));
   }
 
   /** Peça sob o ponto (só as que não estão voando), a de cima primeiro. */
@@ -911,39 +1054,107 @@ export class GameScene extends Scene {
     )) ?? null;
   }
 
+  /** Célula real mais próxima do ponto (com tolerância pra dedo de criança). */
+  _celulaSobPonto(local) {
+    const g = this._geo;
+    let melhor = null;
+    let menor = Infinity;
+    for (const cel of this._celulas) {
+      const d = Math.hypot(local.x - g.gradeCellCx(cel.coluna), local.y - g.gradeCellCy(cel.linha));
+      if (d < menor) { menor = d; melhor = cel; }
+    }
+    return melhor && menor <= g.t * 0.8 ? melhor : null;
+  }
+
   _aoApertar(ponto) {
-    if (!this._podeMexer() || this._gesto) return;
+    if (!this._podeMexer() || this._gesto || this._emVoo > 0) return;
     const local = this.mesa.globalParaLocal(ponto.x, ponto.y);
     const peca = this._pecaSobPonto(local);
+
+    if (this._pecaCorredor) {
+      if (peca === this._pecaCorredor && !peca.emVoo) {
+        this._gesto = {
+          tipo: 'corredor', peca, inicio: local, moveu: false, xInicio: peca.x,
+        };
+        return;
+      }
+      const celula = local.y < this._geo.ripaY ? this._celulaSobPonto(local) : null;
+      if (celula && this._mesmaCelula(celula, this._porta)) {
+        this._gesto = { tipo: 'corredorPorta', inicio: local, moveu: false };
+        return;
+      }
+      const trilha = local.y >= this._geo.trilhasY ? this._trilhaSobPonto(local) : null;
+      if (trilha) {
+        this._gesto = {
+          tipo: 'corredorAlvo', trilha, inicio: local, moveu: false,
+        };
+        return;
+      }
+      this._gesto = { tipo: 'bloqueado', inicio: local, moveu: false };
+      return;
+    }
+
+    if (!peca) {
+      this._gesto = { tipo: 'vazio', inicio: local, moveu: false };
+      return;
+    }
+    if (peca.trilha) {
+      this._gesto = {
+        tipo: 'trilha', peca, inicio: local, moveu: false,
+      };
+      return;
+    }
     this._gesto = {
-      peca,
-      tipo: !peca ? 'vazio' : (peca.trilha ? 'trilha' : 'monte'),
-      inicio: local,
-      moveu: false,
+      tipo: 'grade', peca, inicio: local, moveu: false,
     };
   }
 
   _aoArrastar(ponto) {
     const gesto = this._gesto;
-    if (!gesto || gesto.tipo !== 'monte' || this.pausada) return;
-    // Sem arrasto neste nível: `moveu` fica falso e o soltar vira um toque.
-    if (!this.nivel.arrastar) return;
+    if (!gesto || this.pausada) return;
     const local = this.mesa.globalParaLocal(ponto.x, ponto.y);
-    const peca = gesto.peca;
-    if (!gesto.moveu) {
-      if (Math.hypot(local.x - gesto.inicio.x, local.y - gesto.inicio.y) < LIMIAR_ARRASTO) return;
-      gesto.moveu = true;
-      gesto.deslocX = peca.x - gesto.inicio.x;
-      gesto.deslocY = peca.y - gesto.inicio.y;
-      this._desselecionar();
-      peca.arrastando = true;
-      peca.paraFrente();
-      Tween.removerDe(peca);
-      Tween.para(peca, { scaleX: 1.12, scaleY: 1.12, rotation: 0 }, 120, Easing.suaveSaida);
+
+    if (gesto.tipo === 'grade') {
+      const peca = gesto.peca;
+      if (!gesto.moveu) {
+        if (Math.hypot(local.x - gesto.inicio.x, local.y - gesto.inicio.y) < LIMIAR_ARRASTO) return;
+        gesto.moveu = true;
+        gesto.deslocX = peca.x - gesto.inicio.x;
+        gesto.deslocY = peca.y - gesto.inicio.y;
+        this._desselecionar();
+        peca.arrastando = true;
+        peca.paraFrente();
+        Tween.removerDe(peca);
+        Tween.para(peca, { scaleX: 1.12, scaleY: 1.12, rotation: 0 }, 120, Easing.suaveSaida);
+        this._gradeBandeja.vazias = this._vizinhasVazias(peca);
+      }
+      peca.x = local.x + gesto.deslocX;
+      peca.y = local.y + gesto.deslocY;
+      // Acende só a casa onde a peça vai parar se for solta agora; sem
+      // destino (dedo ainda perto do começo), mostra as vizinhas vazias.
+      const destino = this._destinoArrasto(peca, local, gesto.inicio);
+      this._gradeBandeja.vazias = destino ? [destino] : this._vizinhasVazias(peca);
+      return;
     }
-    peca.x = local.x + gesto.deslocX;
-    peca.y = local.y + gesto.deslocY;
-    this._realcarTrilha(this._trilhaSobPonto({ x: peca.x, y: peca.y }));
+
+    if (gesto.tipo === 'corredor') {
+      const peca = gesto.peca;
+      if (!gesto.moveu) {
+        if (Math.hypot(local.x - gesto.inicio.x, local.y - gesto.inicio.y) < LIMIAR_ARRASTO) return;
+        gesto.moveu = true;
+        peca.arrastando = true;
+        peca.paraFrente();
+        Tween.removerDe(peca);
+        Tween.para(peca, { scaleX: 1.12, scaleY: 1.12 }, 120, Easing.suaveSaida);
+      }
+      peca.x = Math.max(this._geo.corredorMinX, Math.min(this._geo.corredorMaxX, local.x));
+      peca.y = this._geo.corredorCy;
+      // Dedo acima da ripa: soltar devolve a peça pra bandeja (a porta acende).
+      const subindo = local.y < this._geo.ripaY;
+      this._gradeBandeja.portaDestaque = subindo;
+      const trilha = subindo ? null : this._trilhaSobPonto({ x: peca.x, y: peca.y });
+      this._realcarTrilha(trilha && !trilha.completa() ? trilha : null);
+    }
   }
 
   _aoSoltar(ponto) {
@@ -952,47 +1163,84 @@ export class GameScene extends Scene {
     if (!gesto || this.pausada) return;
     const local = this.mesa.globalParaLocal(ponto.x, ponto.y);
     this._realcarTrilha(null);
+    if (this._gradeBandeja) {
+      this._gradeBandeja.vazias = [];
+      this._gradeBandeja.portaDestaque = false;
+    }
 
-    if (gesto.tipo === 'monte' && gesto.moveu) {
+    if (gesto.tipo === 'grade') {
+      const peca = gesto.peca;
+      if (gesto.moveu) {
+        peca.arrastando = false;
+        const destino = this._destinoArrasto(peca, local, gesto.inicio);
+        if (!destino || !this._moverNaGrade(peca, destino)) this._voltarParaCelula(peca);
+        return;
+      }
+      const vazias = this._vizinhasVazias(peca);
+      if (vazias.length === 0) { this._sacudir(peca); return; }
+      // Sempre mostra as opções, mesmo com uma só: o próximo toque escolhe a casa.
+      if (this._selecionada === peca) { this._desselecionar(); return; }
+      this._selecionar(peca);
+      return;
+    }
+
+    if (gesto.tipo === 'corredor') {
       const peca = gesto.peca;
       peca.arrastando = false;
-      const trilha = this._trilhaSobPonto({ x: peca.x, y: peca.y });
-      if (trilha && !trilha.completa()) this._enviarParaTrilha(peca, trilha);
-      else this._voltarAoSlot(peca);
+      if (!gesto.moveu) this._voltarCorredor(peca, gesto.xInicio);
+      else if (local.y < this._geo.ripaY) this._devolverParaBandeja(peca);
+      else this._soltarCorredor(peca);
       return;
     }
-    if (gesto.moveu) return;
 
-    // Toques.
-    if (gesto.tipo === 'monte') {
-      if (this._selecionada === gesto.peca) this._desselecionar();
-      else this._selecionar(gesto.peca);
+    if (gesto.tipo === 'corredorPorta') {
+      if (!gesto.moveu && this._pecaCorredor) this._devolverParaBandeja(this._pecaCorredor);
       return;
     }
-    const trilhaTocada = gesto.tipo === 'trilha' ? gesto.peca.trilha : this._trilhaSobPonto(local);
-    if (this._selecionada && trilhaTocada) {
-      if (trilhaTocada.completa()) { this._sacudir(trilhaTocada.pecas[trilhaTocada.indiceTopo()]); return; }
-      const peca = this._selecionada;
-      this._desselecionar();
-      this._enviarParaTrilha(peca, trilhaTocada);
+
+    if (gesto.tipo === 'corredorAlvo') {
+      if (gesto.moveu) return;
+      if (this._pecaCorredor && !gesto.trilha.completa()) this._enviarParaTrilha(this._pecaCorredor, gesto.trilha);
+      else if (this._pecaCorredor) this._sacudir(gesto.trilha.pecas[gesto.trilha.indiceTopo()]);
       return;
     }
+
     if (gesto.tipo === 'trilha') {
+      if (gesto.moveu) return;
       const peca = gesto.peca;
-      if (peca.trilha.indiceTopo() === peca.indiceTrilha) this._retirarDaTrilha(peca);
+      if (peca.trilha.indiceTopo() === peca.indiceTrilha) this._levantarParaCorredor(peca);
       else this._sacudir(peca);
       return;
     }
-    this._desselecionar();
+
+    if (gesto.tipo === 'vazio') {
+      if (gesto.moveu || !this._selecionada) return;
+      const celula = this._celulaSobPonto(local);
+      if (celula && this._celulaVazia(celula) && this._adjacente(this._selecionada, celula)) {
+        const peca = this._selecionada;
+        this._desselecionar();
+        this._moverNaGrade(peca, celula);
+        return;
+      }
+      this._desselecionar();
+    }
   }
 
   _cancelarGesto() {
     const gesto = this._gesto;
     this._gesto = null;
     this._realcarTrilha(null);
-    if (gesto?.tipo === 'monte' && gesto.moveu) {
+    if (this._gradeBandeja) {
+      this._gradeBandeja.vazias = [];
+      this._gradeBandeja.portaDestaque = false;
+    }
+    if (!gesto) return;
+    if (gesto.tipo === 'grade' && gesto.moveu) {
       gesto.peca.arrastando = false;
-      this._voltarAoSlot(gesto.peca);
+      this._voltarParaCelula(gesto.peca);
+    } else if (gesto.tipo === 'corredor' && gesto.moveu) {
+      gesto.peca.arrastando = false;
+      this._voltarCorredor(gesto.peca, gesto.xInicio);
     }
   }
 
@@ -1003,13 +1251,13 @@ export class GameScene extends Scene {
     peca.paraFrente();
     Tween.removerDe(peca);
     Tween.para(peca, { scaleX: 1.15, scaleY: 1.15 }, 160, Easing.costasSaida);
-    for (const trilha of this._trilhas) trilha.alvo = !trilha.completa();
+    this._gradeBandeja.vazias = this._vizinhasVazias(peca);
   }
 
   _desselecionar() {
     const peca = this._selecionada;
     this._selecionada = null;
-    for (const trilha of this._trilhas) trilha.alvo = false;
+    if (this._gradeBandeja) this._gradeBandeja.vazias = [];
     if (!peca) return;
     peca.selecionada = false;
     if (!peca.emVoo) Tween.para(peca, { scaleX: 1, scaleY: 1 }, 140, Easing.suaveSaida);
@@ -1020,17 +1268,136 @@ export class GameScene extends Scene {
     this.cartao.destaqueColuna = trilha && !trilha.completa() ? trilha.indice : -1;
   }
 
-  _voltarAoSlot(peca) {
-    const s = this._slotsMonte[peca.slot];
-    Tween.removerDe(peca);
-    Tween.para(peca, {
-      x: s.x, y: s.y, rotation: s.rotacao, scaleX: 1, scaleY: 1,
-    }, 220, Easing.suaveSaida);
+  _limparAlvosTrilhas() {
+    for (const tr of this._trilhas) tr.alvo = false;
+    if (this._gradeBandeja) {
+      this._gradeBandeja.portaAlvo = false;
+      this._gradeBandeja.portaDestaque = false;
+    }
+  }
+
+  /** Peça chegou ao corredor: as trilhas livres e a porta viram alvo. */
+  _marcarAlvosCorredor() {
+    for (const tr of this._trilhas) tr.alvo = !tr.completa();
+    this._gradeBandeja.portaAlvo = true;
   }
 
   // --------------------------------------------------------------- caminho
 
-  /** Anima `peca` por uma lista de pontos com velocidade constante. */
+  _voltarParaCelula(peca) {
+    const g = this._geo;
+    Tween.removerDe(peca);
+    Tween.para(peca, {
+      x: g.gradeCellCx(peca.coluna),
+      y: g.gradeCellCy(peca.linha),
+      scaleX: 1,
+      scaleY: 1,
+      rotation: 0,
+    }, 220, Easing.suaveSaida);
+  }
+
+  /**
+   * Direção do arrasto (dominante) e, entre as casas vazias seguidas nela, a
+   * MAIS PERTO de onde a peça foi solta — a peça para onde a criança largou,
+   * não na ponta da fileira. Deslizar por várias casas vazias é uma sequência
+   * de movimentos legais, então o gesto continua valendo; se a vizinha já
+   * está ocupada, não há movimento.
+   */
+  _destinoArrasto(peca, local, inicio) {
+    const dx = local.x - inicio.x;
+    const dy = local.y - inicio.y;
+    if (Math.hypot(dx, dy) < LIMIAR_ARRASTO) return null;
+    let dl = 0;
+    let dc = 0;
+    if (Math.abs(dx) > Math.abs(dy)) dc = Math.sign(dx);
+    else dl = Math.sign(dy);
+    const livres = [];
+    let linha = peca.linha;
+    let coluna = peca.coluna;
+    for (;;) {
+      const cel = { linha: linha + dl, coluna: coluna + dc };
+      if (!this._celulaVazia(cel)) break;
+      livres.push(cel);
+      linha = cel.linha;
+      coluna = cel.coluna;
+    }
+    if (livres.length === 0) return null;
+    const g = this._geo;
+    const distancia = (cel) => Math.hypot(peca.x - g.gradeCellCx(cel.coluna), peca.y - g.gradeCellCy(cel.linha));
+    return livres.reduce((melhor, cel) => (distancia(cel) < distancia(melhor) ? cel : melhor));
+  }
+
+  /**
+   * Casas da peça até `destino` em linha reta, todas vazias? O arrasto pode
+   * deslizar por várias de uma vez (cada passo é um movimento legal); o toque
+   * só manda pra vizinha. Devolve quantas casas a peça anda (0 = não pode).
+   */
+  _passosLivres(peca, destino) {
+    const dl = destino.linha - peca.linha;
+    const dc = destino.coluna - peca.coluna;
+    if ((dl !== 0 && dc !== 0) || (dl === 0 && dc === 0)) return 0;
+    const passos = Math.abs(dl) + Math.abs(dc);
+    for (let k = 1; k <= passos; k++) {
+      const cel = { linha: peca.linha + Math.sign(dl) * k, coluna: peca.coluna + Math.sign(dc) * k };
+      if (!this._celulaVazia(cel)) return 0;
+    }
+    return passos;
+  }
+
+  /**
+   * Move uma peça pela grade até `destino` (vizinha, ou várias casas vazias
+   * seguidas em linha reta); se o destino é a porta, a peça sai. Devolve
+   * `false` sem mexer em nada quando o movimento não vale.
+   */
+  _moverNaGrade(peca, destino) {
+    const passos = this._passosLivres(peca, destino);
+    if (passos === 0) return false;
+    const g = this._geo;
+    this._grade[peca.linha][peca.coluna] = null;
+    this._desselecionar();
+    if (this._gradeBandeja) this._gradeBandeja.vazias = [];
+
+    if (this._mesmaCelula(destino, this._porta)) {
+      peca.linha = -1;
+      peca.coluna = -1;
+      this._pecaCorredor = peca;
+      this._limparAlvosTrilhas();
+      this._percorrer(peca, [
+        {
+          x: g.aberturaCx, y: g.gradeCellCy(this._porta.linha), ms: 130 + (passos - 1) * 60, easing: Easing.suaveSaida,
+        },
+        {
+          x: g.aberturaCx, y: g.ripaY + g.ripaH / 2, ms: 90, easing: Easing.linear,
+        },
+        {
+          x: g.aberturaCx, y: g.corredorCy, ms: 130, easing: Easing.suaveEntrada,
+        },
+      ], () => this._marcarAlvosCorredor());
+      this._atualizarConfirmar();
+      return true;
+    }
+
+    this._grade[destino.linha][destino.coluna] = peca;
+    peca.linha = destino.linha;
+    peca.coluna = destino.coluna;
+    const pos = { x: g.gradeCellCx(destino.coluna), y: g.gradeCellCy(destino.linha) };
+    Tween.removerDe(peca);
+    peca.emVoo = true;
+    this._emVoo += 1;
+    this._atualizarConfirmar();
+    Tween.de(peca)
+      .entao({
+        x: pos.x, y: pos.y, scaleX: 1, scaleY: 1, rotation: 0,
+      }, 140 + (passos - 1) * 60, Easing.suaveSaida)
+      .chamar(() => {
+        peca.emVoo = false;
+        this._emVoo -= 1;
+        this._atualizarConfirmar();
+      });
+    return true;
+  }
+
+  /** Anima `peca` por uma lista de pontos com velocidade constante (ou `ms` fixo). */
   _percorrer(peca, pontos, aoChegar) {
     peca.emVoo = true;
     this._emVoo += 1;
@@ -1040,7 +1407,7 @@ export class GameScene extends Scene {
     const tween = Tween.de(peca);
     let anterior = { x: peca.x, y: peca.y };
     pontos.forEach((p, i) => {
-      const ms = Math.max(60, (Math.hypot(p.x - anterior.x, p.y - anterior.y) / VELOCIDADE_CAMINHO) * 1000);
+      const ms = p.ms ?? Math.max(60, (Math.hypot(p.x - anterior.x, p.y - anterior.y) / VELOCIDADE_CAMINHO) * 1000);
       const props = { x: p.x, y: p.y };
       if (p.rotacao !== undefined) props.rotation = p.rotacao;
       if (i === 0) { props.scaleX = 1; props.scaleY = 1; }
@@ -1056,63 +1423,120 @@ export class GameScene extends Scene {
   }
 
   /**
-   * A peça sai do monte pela abertura, corre o corredor e desce a trilha até
-   * a posição vazia mais baixa. Se já foi arrastada pra baixo da ripa, só
-   * se alinha à trilha e cai.
+   * A peça está no corredor: encaixa na posição vazia mais baixa da trilha
+   * escolhida. Se a trilha encheu nesse meio-tempo, volta pro corredor.
    */
   _enviarParaTrilha(peca, trilha) {
     const g = this._geo;
     const indice = trilha.indiceVazio();
-    if (indice < 0) { this._voltarAoSlot(peca); return; }
+    if (indice < 0) { this._voltarCorredor(peca, peca.x); return; }
     trilha.pecas[indice] = peca;
-    this._ocupacaoMonte[peca.slot] = null;
-    peca.slot = -1;
     peca.trilha = trilha;
     peca.indiceTrilha = indice;
     peca.realce = null;
+    this._pecaCorredor = null;
+    this._limparAlvosTrilhas();
+    this._realcarTrilha(null);
 
     const cx = g.trilhaCx(trilha.indice);
-    const destino = { x: cx, y: g.slotCy(indice), easing: Easing.suaveEntrada };
-    let pontos;
-    if (peca.y < g.ripaY) {
-      pontos = [
-        { x: g.aberturaCx, y: g.ripaY - g.t * 0.1, rotacao: 0, easing: Easing.suaveSaida },
-        { x: g.aberturaCx, y: g.corredorCy },
-        { x: cx, y: g.corredorCy },
-        destino,
-      ];
-    } else {
-      pontos = [{ x: cx, y: Math.min(peca.y, destino.y), rotacao: 0, easing: Easing.suaveSaida }, destino];
-    }
-    this._percorrer(peca, pontos, () => {
+    this._percorrer(peca, [
+      { x: cx, y: g.corredorCy, ms: 200, easing: Easing.suaveSaida },
+      { x: cx, y: g.slotCy(indice), ms: 240, easing: Easing.suaveEntrada },
+    ], () => {
       if (this.config.audio?.acerto) this.audio.efeito(this.config.audio.acerto);
       Tween.de(peca)
         .entao({ scaleX: 1.12, scaleY: 0.88 }, 70, Easing.suaveSaida)
         .entao({ scaleX: 1, scaleY: 1 }, 140, Easing.costasSaida);
     });
+    this._atualizarConfirmar();
   }
 
-  /** O caminho de volta: sobe a trilha, corre o corredor, sobe pela abertura e cai num lugar livre do monte. */
-  _retirarDaTrilha(peca) {
+  /** Solta a peça do corredor na trilha mais próxima (ou volta pro lugar). */
+  _soltarCorredor(peca) {
+    const g = this._geo;
+    let trilha = this._trilhaSobPonto({ x: peca.x, y: g.corredorCy });
+    if (!trilha) {
+      let menor = Infinity;
+      for (const tr of this._trilhas) {
+        const d = Math.abs(peca.x - g.trilhaCx(tr.indice));
+        if (d < menor) { menor = d; trilha = tr; }
+      }
+    }
+    if (trilha && !trilha.completa()) {
+      this._enviarParaTrilha(peca, trilha);
+      return;
+    }
+    if (trilha) {
+      this._sacudir(trilha.pecas[trilha.indiceTopo()]);
+      this._voltarCorredor(peca, g.trilhaCx(trilha.indice));
+      return;
+    }
+    this._voltarCorredor(peca, peca.x);
+  }
+
+  /** A peça do corredor volta pro lugar onde estava (ou pra coluna pedida). */
+  _voltarCorredor(peca, xAlvo) {
+    const g = this._geo;
+    Tween.removerDe(peca);
+    Tween.para(peca, {
+      x: xAlvo, y: g.corredorCy, scaleX: 1, scaleY: 1,
+    }, 180, Easing.suaveSaida);
+  }
+
+  /**
+   * Tirar uma peça da trilha: só a do TOPO sai, e ela sobe até o corredor,
+   * em cima da própria trilha. Dali a criança decide: outra trilha (ou a
+   * mesma), como qualquer peça do corredor, ou de volta pra bandeja pela porta.
+   */
+  _levantarParaCorredor(peca) {
     const g = this._geo;
     const trilha = peca.trilha;
     trilha.pecas[peca.indiceTrilha] = null;
     peca.trilha = null;
     peca.indiceTrilha = -1;
     peca.realce = null;
+    peca.linha = -1;
+    peca.coluna = -1;
+    this._pecaCorredor = peca;
     this._atualizarRevisaoCartao();
-
-    const slot = this._slotLivreMonte();
-    const s = this._colocarNoMonte(peca, slot, true);
-    const cx = g.trilhaCx(trilha.indice);
     this._percorrer(peca, [
-      { x: cx, y: g.corredorCy, easing: Easing.suaveSaida },
-      { x: g.aberturaCx, y: g.corredorCy },
-      { x: g.aberturaCx, y: g.ripaY - g.t * 0.1 },
+      { x: g.trilhaCx(trilha.indice), y: g.corredorCy, ms: 260, easing: Easing.suaveSaida },
+    ], () => this._marcarAlvosCorredor());
+  }
+
+  /**
+   * A peça do corredor volta pra bandeja: corre até a abertura, sobe pela
+   * porta e para na casa vazia MAIS PERTO da porta (nunca na própria porta),
+   * pra criança não perder a peça de vista.
+   */
+  _devolverParaBandeja(peca) {
+    const vazias = this._vaziasGrade({ excetoPorta: true });
+    if (vazias.length === 0) { this._voltarCorredor(peca, peca.x); return; }
+    const g = this._geo;
+    const p = this._porta;
+    const distancia = (cel) => Math.abs(cel.linha - p.linha) + Math.abs(cel.coluna - p.coluna);
+    const celula = vazias.reduce((melhor, cel) => (distancia(cel) < distancia(melhor) ? cel : melhor));
+
+    this._pecaCorredor = null;
+    this._limparAlvosTrilhas();
+    this._realcarTrilha(null);
+    this._grade[celula.linha][celula.coluna] = peca;
+    peca.linha = celula.linha;
+    peca.coluna = celula.coluna;
+    const msCorredor = Math.max(80, (Math.abs(peca.x - g.aberturaCx) / VELOCIDADE_CAMINHO) * 1000);
+    this._percorrer(peca, [
+      { x: g.aberturaCx, y: g.corredorCy, ms: msCorredor, easing: Easing.suaveSaida },
       {
-        x: s.x, y: s.y, rotacao: s.rotacao, easing: Easing.suaveSaida,
+        x: g.aberturaCx, y: g.ripaY + g.ripaH / 2, ms: 110, easing: Easing.linear,
+      },
+      {
+        x: g.aberturaCx, y: g.gradeCellCy(this._porta.linha), ms: 120, easing: Easing.suaveSaida,
+      },
+      {
+        x: g.gradeCellCx(celula.coluna), y: g.gradeCellCy(celula.linha), ms: 220, easing: Easing.suaveSaida,
       },
     ]);
+    this._atualizarConfirmar();
   }
 
   _sacudir(peca) {
@@ -1134,7 +1558,8 @@ export class GameScene extends Scene {
 
   _atualizarConfirmar() {
     if (!this.botaoConfirmar) return;
-    const pronto = this._tabuleiroCheio() && this._emVoo === 0 && !this._aguardandoAvanco && !this.placar.encerrado;
+    const pronto = this._tabuleiroCheio() && this._emVoo === 0 && !this._pecaCorredor
+      && !this._aguardandoAvanco && !this.placar.encerrado;
     if (this.botaoConfirmar.habilitado !== pronto) this.botaoConfirmar.definirHabilitado(pronto);
     this.botaoConfirmar.pulse = pronto;
   }
@@ -1145,7 +1570,7 @@ export class GameScene extends Scene {
    * degraus (ver doc da classe), sem nunca descontar.
    */
   _confirmar() {
-    if (!this._podeMexer() || this._emVoo > 0 || !this._tabuleiroCheio()) return;
+    if (!this._podeMexer() || this._emVoo > 0 || this._pecaCorredor || !this._tabuleiroCheio()) return;
     this._desselecionar();
 
     const erradas = [];

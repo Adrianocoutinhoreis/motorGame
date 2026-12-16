@@ -2,16 +2,18 @@
  * config.js — o "formulário" do jogo Caminho das Cores.
  *
  * Baseado no vídeo do brinquedo físico (`assets/`, material de referência,
- * fora do pacote): uma prancha com as peças soltas num monte em cima, uma
- * ripa com uma abertura à esquerda, um corredor e 5 trilhas; um cartão de
- * papel mostra o que vai em cada trilha, de baixo pra cima. As peças são
- * 5 cores × 4 formas, cada combinação uma vez só, sem peça sobrando.
+ * fora do pacote): uma prancha com uma bandeja-grade em cima, uma ripa com
+ * uma abertura à esquerda, um corredor e 5 trilhas; um cartão de papel mostra
+ * o que vai em cada trilha, de baixo pra cima. As peças são 5 cores × 4
+ * formas, cada combinação uma vez só, sem peça sobrando.
  *
- * A criança toca na peça e depois na trilha (no Fácil, também pode
- * arrastar) e a peça percorre o caminho sozinha: sai pela abertura, corre o
- * corredor e desce até o fundo. Nada é validado no encaixe; CONFIRMAR acende
- * com as 5 trilhas cheias e compara tudo com o cartão. Ver a doc da classe
- * em `scenes/GameScene.js` pra ajuda em degraus depois de um erro.
+ * A bandeja é uma grade deslizante: a criança arrasta (ou toca) uma peça
+ * para uma casa vizinha vazia até a porta dourada, e a peça sai para o
+ * corredor. Ali ela guia a peça até a trilha que quiser (arrastando ou
+ * tocando), e a peça cai no espaço mais baixo. Nada é validado no encaixe;
+ * CONFIRMAR acende com as 5 trilhas cheias e compara tudo com o cartão. Ver
+ * a doc da classe em `scenes/GameScene.js` pra ajuda em degraus depois de um
+ * erro.
  *
  * Sem mascote (decisão do humano para este jogo).
  *
@@ -60,15 +62,13 @@ export default {
    *     formas (o cartão usado no vídeo);
    *   - `cartela: 'misturada'` — cores espalhadas pelas colunas; é preciso
    *     olhar cor e forma ao mesmo tempo (os outros cartões do vídeo).
-   * `profundidade` é quantas peças cada trilha recebe (2 = 10 peças no
-   * monte, 4 = as 20 do brinquedo). `meta` é quantos cartões o nível pede.
- * `arrastar: true` libera, além do toque, arrastar a peça até a trilha — só
- * no Fácil; nos outros níveis um arrasto só escolhe a peça.
+   * `profundidade` é quantas peças cada trilha recebe (2 = 10 peças na
+   * bandeja, 4 = as 20 do brinquedo). `meta` é quantos cartões o nível pede.
    */
   niveis: [
     {
       id: 1, nome: 'Fácil', descricao: 'Uma cor', amostra: '2 peças', cor: '#16A34A',
-      meta: 3, trilhas: 5, profundidade: 2, cartela: 'monocor', arrastar: true,
+      meta: 3, trilhas: 5, profundidade: 2, cartela: 'monocor',
     },
     {
       id: 2, nome: 'Médio', descricao: 'Uma cor', amostra: '4 peças', cor: '#F59E0B',
@@ -82,8 +82,11 @@ export default {
 
   // --------------------------------------------------------------- tutorial
   /**
-   * 4 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida
-   * (regra RE-05). Cada passo tem a própria narração (`fala` aponta pro `id` do asset).
+   * 5 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida
+   * (regra RE-05). `fala` aponta pro `id` do asset; os passos 2 e 3 ainda não
+   * têm gravação própria e ficam em silêncio (o AudioBus avisa a lacuna).
+   * As falas dos passos 1, 4 e 5 são gravações antigas da versão de 4 passos,
+   * ainda não ouvidas nem regravadas para o texto atual.
    */
   tutorial: [
     {
@@ -93,22 +96,26 @@ export default {
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 1, t }),
     },
     {
-      titulo: 'Toque na peça e na trilha',
-      fala: 'tutorialTela2',
-      texto: 'Toque na peça que você quer e depois na trilha. A peça passa pela abertura e desce sozinha.',
+      titulo: 'Mova a peça até a porta',
+      texto: 'Arraste a peça para uma casa vizinha vazia, ou toque nela e depois na casa. A casa dourada é a porta: é por ela que a peça sai.',
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 2, t }),
+    },
+    {
+      titulo: 'Escolha a trilha no corredor',
+      texto: 'Com a peça no corredor, arraste para a esquerda ou para a direita, ou toque na trilha. Ela cai no espaço mais baixo.',
+      desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 3, t }),
     },
     {
       titulo: 'Quer trocar? Toque na peça',
       fala: 'tutorialTela3',
-      texto: 'Escolheu a peça errada? Toque nela, na trilha, e ela volta para o monte. Só a peça de cima pode sair.',
-      desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 3, t }),
+      texto: 'Toque na peça de cima de uma trilha: ela sobe para o corredor. Leve para outra trilha ou toque na porta para voltar à bandeja.',
+      desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 4, t }),
     },
     {
       titulo: 'Toque em CONFIRMAR',
       fala: 'tutorialTela4',
       texto: 'Com as trilhas cheias, toque em CONFIRMAR. Se uma peça estiver fora do lugar, ela pisca para você trocar.',
-      desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 4, t }),
+      desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 5, t }),
     },
   ],
 
@@ -291,138 +298,306 @@ function ondaToque(ctx, x, y, raio, d) {
   ctx.restore();
 }
 
+// O cartão do exemplo: 5 colunas (as 5 trilhas), 2 peças cada, de baixo pra cima.
+const CARTAO_TUTORIAL = [
+  [{ forma: 'quadrado', cor: VERM }, { forma: 'circulo', cor: VERM }],
+  [{ forma: 'triangulo', cor: LARA }, { forma: 'pentagono', cor: LARA }],
+  [{ forma: 'circulo', cor: VERD }, { forma: 'quadrado', cor: VERD }],
+  [{ forma: 'pentagono', cor: AMAR }, { forma: 'triangulo', cor: AMAR }],
+  [{ forma: 'quadrado', cor: AZUL }, { forma: 'circulo', cor: AZUL }],
+];
+
 /**
- * A prancha: moldura branca, MDF, ripa horizontal com a abertura dourada à
- * esquerda, corredor e 3 trilhas numeradas. Devolve as medidas pra cena
- * posicionar as peças (tudo em coordenadas do canvas).
+ * Medidas do desenho explicativo: a mesma prancha do jogo em miniatura, com
+ * grade de 3 linhas (5 + 5 + 2 casas), porta em baixo à esquerda, corredor e
+ * 5 trilhas numeradas. Tudo em coordenadas locais (0,0 = canto da prancha).
  */
-function prancha(ctx, bx, by, bw, bh, destaqueTrilha = -1) {
-  const mold = bh * 0.035;
-  const x0 = bx + mold;
-  const w0 = bw - mold * 2;
-  const y0 = by + mold;
-  const gap = bw * 0.035;
-  const laneW = (w0 - gap * 2) / 3;
-  const ripaH = bh * 0.035;
-  const ripaY = by + bh * 0.4;
+function geoTutorial(bw, maxBh) {
+  const mold = Math.max(4, Math.min(10, bw * 0.035));
+  const gapTrilha = Math.max(2.5, bw * 0.016);
+  const colunaL = (bw - mold * 2 - 4 * gapTrilha) / 5;
+  const tWidth = colunaL * 0.7;
+  const tHeight = (maxBh - mold * 2 - 4) / 7.27;
+  const t = Math.max(8, Math.min(tWidth, tHeight));
+  const gGrid = Math.max(2, t * 0.09);
+  const gradeTopPad = Math.max(2, t * 0.08);
+  const gapAposGrade = Math.max(2, t * 0.08);
+  const ripaH = Math.max(4, t * 0.16);
+  const corredorH = Math.max(12, t * 1.02);
+  const gapSlot = Math.max(2, t * 0.1);
+  const padTrilha = Math.max(3, t * 0.1);
+  const numeroH = Math.max(12, t * 0.45);
+  const gradeW = 5 * t + 4 * gGrid;
+  const gradeH = 3 * t + 2 * gGrid;
+  const gradeX0 = (bw - gradeW) / 2;
+  const gradeY0 = mold + gradeTopPad;
+  const ripaY = gradeY0 + gradeH + gapAposGrade;
   const corredorY = ripaY + ripaH;
-  const corredorH = bh * 0.12;
-  const lanesTop = corredorY + corredorH;
-  const numH = bh * 0.08;
-  const lanesBottom = by + bh - mold - numH;
-  const tam = Math.min(laneW * 0.78, (lanesBottom - lanesTop) / 2.4);
-  const g = {
-    bx, by, bw, bh, x0, w0, y0, laneW, gap, ripaY, ripaH, corredorY, corredorH, lanesTop, lanesBottom, numH, tam,
-    laneX: (i) => x0 + i * (laneW + gap),
-    laneCx: (i) => x0 + i * (laneW + gap) + laneW / 2,
-    slotCy: (i) => lanesBottom - tam * 0.12 - tam / 2 - i * (tam * 1.1),
-    corredorCy: corredorY + corredorH / 2,
-    aberturaCx: x0 + laneW / 2,
-  };
-
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.3)';
-  ctx.shadowBlur = bh * 0.05;
-  ctx.shadowOffsetY = bh * 0.02;
-  ctx.fillStyle = RIPA;
-  ctx.beginPath();
-  ctx.roundRect(bx, by, bw, bh, 8);
-  ctx.fill();
-  ctx.shadowColor = 'transparent';
-
-  const grad = ctx.createLinearGradient(0, y0, 0, by + bh - mold);
-  grad.addColorStop(0, '#C8A27A');
-  grad.addColorStop(1, '#B48C63');
-  ctx.fillStyle = grad;
-  ctx.fillRect(x0, y0, w0, bh - mold * 2);
-
-  // Ripa horizontal (da borda da abertura até a moldura direita).
-  ctx.fillStyle = RIPA;
-  ctx.fillRect(x0 + laneW, ripaY, w0 - laneW, ripaH);
-  // Abertura: borda dourada tracejada.
-  ctx.setLineDash([5, 4]);
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = DOURADO;
-  ctx.beginPath();
-  ctx.moveTo(x0 + 2, ripaY + ripaH / 2);
-  ctx.lineTo(x0 + laneW - 2, ripaY + ripaH / 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  if (destaqueTrilha >= 0) {
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.beginPath();
-    ctx.roundRect(g.laneX(destaqueTrilha), lanesTop, laneW, lanesBottom - lanesTop, 6);
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = DOURADO;
-    ctx.stroke();
+  const trilhasY = corredorY + corredorH;
+  const trilhasH = 2 * t + gapSlot + 2 * padTrilha;
+  const numeroY = trilhasY + trilhasH;
+  const bh = numeroY + numeroH + mold;
+  const internoL = bw - mold * 2;
+  const celulas = [];
+  for (let linha = 0; linha < 3; linha++) {
+    const quantas = linha < 2 ? 5 : 2;
+    for (let coluna = 0; coluna < quantas; coluna++) celulas.push({ linha, coluna });
   }
-  // Ripas verticais entre as trilhas.
-  ctx.fillStyle = RIPA;
-  for (let i = 1; i < 3; i++) ctx.fillRect(g.laneX(i) - gap, lanesTop, gap, lanesBottom - lanesTop);
-
-  ctx.fillStyle = 'rgba(70, 45, 20, 0.75)';
-  ctx.font = '800 ' + Math.round(numH * 0.7) + 'px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < 3; i++) ctx.fillText(String(i + 1), g.laneCx(i), lanesBottom + numH * 0.55);
-  ctx.restore();
-  return g;
+  return {
+    bw, bh, mold, internoL, colunaL, gapTrilha, t, gGrid, gapSlot, padTrilha, numeroH,
+    ripaH, ripaY, corredorY, corredorH, trilhasY, trilhasH, numeroY,
+    gradeX0, gradeY0, gradeW, gradeH, celulas, porta: { linha: 2, coluna: 0 },
+    trilhaX: (i) => mold + i * (colunaL + gapTrilha),
+    trilhaCx: (i) => mold + i * (colunaL + gapTrilha) + colunaL / 2,
+    slotCy: (i) => trilhasY + trilhasH - padTrilha - t / 2 - i * (t + gapSlot),
+    gradeCellX: (c) => gradeX0 + c * (t + gGrid),
+    gradeCellY: (l) => gradeY0 + l * (t + gGrid),
+    gradeCellCx: (c) => gradeX0 + c * (t + gGrid) + t / 2,
+    gradeCellCy: (l) => gradeY0 + l * (t + gGrid) + t / 2,
+    corredorCy: corredorY + corredorH / 2,
+    aberturaX: gradeX0,
+    aberturaL: t,
+    aberturaCx: gradeX0 + t / 2,
+  };
 }
 
-/** Cartão de referência com 3 colunas, na mesma altura e com as mesmas medidas das trilhas de g. destaque: coluna acesa. */
-function cartao(ctx, cx0, cw, g, colunas, destaque = -1) {
-  const topo = g.lanesTop - g.tam * 0.12;
-  const base = g.lanesBottom + g.numH;
+function medidasCartaoTutorial(g) {
+  const top = g.trilhasY - Math.max(4, g.t * 0.15);
+  const innerTop = top + Math.max(5, g.t * 0.18);
+  const innerBottom = g.numeroY - Math.max(3, g.t * 0.1);
+  const avail = Math.max(10, innerBottom - innerTop);
+  const gap = Math.max(3, avail * 0.07);
+  const icon = Math.max(5, Math.min(g.colunaL * 0.64, (avail - gap) / 2));
+  return {
+    top, bottom: g.bh, innerTop, innerBottom, gap, icon,
+    rowBottom: innerBottom - icon / 2,
+    rowTop: innerBottom - icon / 2 - icon - gap,
+    numeroY: g.numeroY + g.numeroH / 2,
+  };
+}
+
+function desenharCartaoTutorial(ctx, g, colunas, destaque = -1) {
+  const m = medidasCartaoTutorial(g);
   ctx.save();
   ctx.shadowColor = 'rgba(0,0,0,0.3)';
-  ctx.shadowBlur = 10;
-  ctx.shadowOffsetY = 4;
+  ctx.shadowBlur = Math.max(8, g.t * 0.32);
+  ctx.shadowOffsetY = 3;
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.roundRect(cx0, topo - g.numH * 0.4, cw, base - topo + g.numH * 0.4, 10);
+  ctx.roundRect(0, m.top, g.bw, m.bottom - m.top, 10);
   ctx.fill();
   ctx.shadowColor = 'transparent';
   colunas.forEach((col, i) => {
-    const x = cx0 + (g.laneX(i) - g.x0) + (cw - g.w0) / 2;
+    const x = g.trilhaX(i);
+    const colTop = m.top + 6;
+    const colBottom = g.numeroY - 2;
     ctx.beginPath();
-    ctx.roundRect(x, topo - g.numH * 0.2, g.laneW, g.lanesBottom - topo + g.numH * 0.2 + 2, 6);
-    if (destaque === i) { ctx.fillStyle = 'rgba(253, 224, 71, 0.5)'; ctx.fill(); }
-    ctx.lineWidth = destaque === i ? 3 : 1.8;
+    ctx.roundRect(x, colTop, g.colunaL, colBottom - colTop, Math.max(4, g.colunaL * 0.08));
+    if (destaque === i) {
+      ctx.fillStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.fill();
+    }
+    ctx.lineWidth = destaque === i ? 3 : 1.6;
     ctx.strokeStyle = destaque === i ? DOURADO : 'rgba(0,0,0,0.35)';
     ctx.stroke();
-    col.forEach((cel, k) => peca(ctx, cel.forma, cel.cor, g.tam * 0.85, x + g.laneW / 2, g.slotCy(k)));
+    col.forEach((cel, k) => {
+      peca(ctx, cel.forma, cel.cor, m.icon, g.trilhaCx(i), k === 0 ? m.rowBottom : m.rowTop);
+    });
     ctx.fillStyle = 'rgba(31, 41, 55, 0.7)';
-    ctx.font = '800 ' + Math.round(g.numH * 0.7) + 'px system-ui, sans-serif';
+    ctx.font = `800 ${Math.round(g.numeroH * 0.62)}px system-ui, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(String(i + 1), x + g.laneW / 2, g.lanesBottom + g.numH * 0.55);
+    ctx.fillText(String(i + 1), g.trilhaCx(i), m.numeroY);
   });
   ctx.restore();
 }
 
-// O cartão do exemplo: 3 colunas, 2 peças cada (de baixo pra cima).
-const CARTAO = [
-  [{ forma: 'quadrado', cor: VERM }, { forma: 'circulo', cor: VERM }],
-  [{ forma: 'triangulo', cor: AZUL }, { forma: 'pentagono', cor: AZUL }],
-  [{ forma: 'circulo', cor: VERD }, { forma: 'quadrado', cor: VERD }],
-];
+function desenharPranchaTutorial(ctx, g, opcoes = {}) {
+  const {
+    destaqueTrilha = -1, alvos = false, vazias = [], tempo = 0, portaAlvo = false,
+  } = opcoes;
+  const L = g.bw;
+  const A = g.bh;
+  const mold = g.mold;
+  ctx.save();
 
-/** Peças soltas do monte (posições relativas à área do monte). */
-const MONTE = [
-  { forma: 'circulo', cor: AZUL, fx: 0.46, fy: 0.5, giro: -8 },
-  { forma: 'triangulo', cor: AMAR, fx: 0.62, fy: 0.42, giro: 10 },
-  { forma: 'quadrado', cor: LARA, fx: 0.78, fy: 0.55, giro: -5 },
-  { forma: 'pentagono', cor: VERD, fx: 0.9, fy: 0.45, giro: 12 },
-  { forma: 'triangulo', cor: VERM, fx: 0.55, fy: 0.72, giro: -12 },
-];
+  ctx.shadowColor = 'rgba(0,0,0,0.35)';
+  ctx.shadowBlur = Math.max(8, g.t * 0.3);
+  ctx.shadowOffsetY = 3;
+  ctx.fillStyle = RIPA;
+  ctx.beginPath();
+  ctx.roundRect(0, 0, L, A, Math.max(6, g.t * 0.2));
+  ctx.fill();
+  ctx.shadowColor = 'transparent';
 
-function desenharMonte(ctx, g, ignorar = -1) {
-  MONTE.forEach((m, i) => {
-    if (i === ignorar) return;
-    peca(ctx, m.forma, m.cor, g.tam * 0.8, g.x0 + g.w0 * m.fx, g.y0 + (g.ripaY - g.y0) * m.fy, { rotacao: m.giro });
-  });
+  const grad = ctx.createLinearGradient(0, mold, 0, A - mold);
+  grad.addColorStop(0, '#C8A27A');
+  grad.addColorStop(1, '#B48C63');
+  ctx.fillStyle = grad;
+  ctx.fillRect(mold, mold, L - mold * 2, A - mold * 2);
+
+  // Corredor: canaleta mais escura.
+  ctx.beginPath();
+  ctx.roundRect(mold, g.corredorY, g.internoL, g.corredorH, Math.max(4, g.t * 0.12));
+  ctx.fillStyle = 'rgba(70, 45, 20, 0.16)';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1, g.t * 0.04);
+  ctx.strokeStyle = 'rgba(70, 45, 20, 0.18)';
+  ctx.stroke();
+
+  if (destaqueTrilha >= 0) {
+    ctx.beginPath();
+    ctx.roundRect(g.trilhaX(destaqueTrilha), g.trilhasY, g.colunaL, g.trilhasH, Math.max(4, g.t * 0.12));
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fill();
+    ctx.lineWidth = Math.max(2, g.t * 0.09);
+    ctx.strokeStyle = DOURADO;
+    ctx.stroke();
+  }
+
+  if (alvos) {
+    const pulso = 0.5 + 0.5 * Math.sin(tempo * 4);
+    for (let i = 0; i < 5; i++) {
+      if (i === destaqueTrilha) continue;
+      const x = g.trilhaX(i);
+      const w = g.colunaL;
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x + 2, g.trilhasY + 2, w - 4, g.trilhasH - 4, Math.max(4, g.t * 0.12));
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.08 + pulso * 0.08})`;
+      ctx.fill();
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = Math.max(1.5, g.t * 0.06);
+      ctx.strokeStyle = `rgba(224, 171, 27, ${0.6 + pulso * 0.35})`;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const s = Math.min(g.t * 0.3, w * 0.18);
+      const ay = g.trilhasY + 6 + pulso * 3;
+      const cx = x + w / 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - s, ay);
+      ctx.lineTo(cx + s, ay);
+      ctx.lineTo(cx, ay + s * 1.25);
+      ctx.closePath();
+      ctx.fillStyle = DOURADO;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  // Ripa horizontal em dois trechos, deixando a abertura da porta.
+  const ripa = (x, y, w, h) => {
+    if (w <= 0) return;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.25)';
+    ctx.shadowBlur = 2;
+    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = RIPA;
+    ctx.fillRect(x, y, w, h);
+    ctx.restore();
+  };
+  const xFim = g.aberturaX + g.aberturaL;
+  ripa(mold, g.ripaY, g.aberturaX - mold, g.ripaH);
+  ripa(xFim, g.ripaY, mold + g.internoL - xFim, g.ripaH);
+
+  // Abertura: borda dourada tracejada + seta pra baixo.
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.lineWidth = Math.max(2, g.t * 0.08);
+  ctx.strokeStyle = DOURADO;
+  ctx.beginPath();
+  ctx.moveTo(g.aberturaX + 2, g.ripaY + g.ripaH / 2);
+  ctx.lineTo(xFim - 2, g.ripaY + g.ripaH / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const cx = g.aberturaCx;
+  const cy = g.corredorY + g.corredorH * 0.45;
+  const s = Math.min(g.t * 0.42, g.corredorH * 0.28);
+  ctx.fillStyle = 'rgba(224, 171, 27, 0.85)';
+  ctx.beginPath();
+  ctx.moveTo(cx - s, cy - s * 0.6);
+  ctx.lineTo(cx + s, cy - s * 0.6);
+  ctx.lineTo(cx, cy + s * 0.8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Ripas verticais entre as trilhas.
+  ctx.fillStyle = RIPA;
+  for (let i = 1; i < 5; i++) ctx.fillRect(g.trilhaX(i) - g.gapTrilha, g.trilhasY, g.gapTrilha, g.trilhasH);
+
+  // Números 1-5 embaixo de cada trilha.
+  ctx.fillStyle = 'rgba(70, 45, 20, 0.75)';
+  ctx.font = `800 ${Math.round(g.numeroH * 0.62)}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < 5; i++) ctx.fillText(String(i + 1), g.trilhaCx(i), g.numeroY + g.numeroH / 2);
+
+  // Casas da grade (12 casas reais) e a porta dourada.
+  for (const { linha, coluna } of g.celulas) {
+    const x = g.gradeCellX(coluna);
+    const y = g.gradeCellY(linha);
+    ctx.beginPath();
+    ctx.roundRect(x, y, g.t, g.t, Math.max(3, g.t * 0.1));
+    if (linha === g.porta.linha && coluna === g.porta.coluna) {
+      const pulso = 0.5 + 0.5 * Math.sin(tempo * 4);
+      ctx.fillStyle = portaAlvo ? `rgba(253, 224, 71, ${0.2 + pulso * 0.25})` : 'rgba(224, 171, 27, 0.2)';
+      ctx.fill();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = Math.max(1.8, g.t * (portaAlvo ? 0.1 : 0.07));
+      ctx.strokeStyle = 'rgba(224, 171, 27, 0.95)';
+      ctx.stroke();
+      ctx.setLineDash([]);
+      if (portaAlvo) {
+        // Seta pra cima: a peça do corredor pode voltar por aqui.
+        const pcx = x + g.t / 2;
+        const s = g.t * 0.2;
+        const pcy = y + g.t / 2 - pulso * g.t * 0.06;
+        ctx.fillStyle = DOURADO;
+        ctx.beginPath();
+        ctx.moveTo(pcx, pcy - s * 1.1);
+        ctx.lineTo(pcx + s, pcy + s * 0.5);
+        ctx.lineTo(pcx - s, pcy + s * 0.5);
+        ctx.closePath();
+        ctx.fill();
+      }
+    } else {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.055)';
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, g.t * 0.04);
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.16)';
+      ctx.stroke();
+    }
+  }
+
+  if (vazias.length) {
+    const pulso = 0.5 + 0.5 * Math.sin(tempo * 5);
+    for (const { linha, coluna } of vazias) {
+      const x = g.gradeCellX(coluna);
+      const y = g.gradeCellY(linha);
+      ctx.beginPath();
+      ctx.roundRect(x + 2, y + 2, g.t - 4, g.t - 4, Math.max(3, g.t * 0.09));
+      ctx.fillStyle = `rgba(253, 224, 71, ${0.18 + pulso * 0.18})`;
+      ctx.fill();
+      ctx.setLineDash([5, 4]);
+      ctx.lineWidth = Math.max(1.8, g.t * 0.07);
+      ctx.strokeStyle = `rgba(224, 171, 27, ${0.7 + pulso * 0.3})`;
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  ctx.restore();
+}
+
+function desenharGradeTutorial(ctx, g, pular = []) {
+  const saltar = new Set(pular);
+  for (let l = 0; l < 2; l++) {
+    for (let c = 0; c < 5; c++) {
+      if (saltar.has(`${l},${c}`)) continue;
+      const cel = CARTAO_TUTORIAL[c][l];
+      peca(ctx, cel.forma, cel.cor, g.t, g.gradeCellCx(c), g.gradeCellCy(l));
+    }
+  }
 }
 
 /** Posição ao longo de uma lista de pontos, k de 0 a 1, com velocidade uniforme. */
@@ -459,127 +634,231 @@ function tracejado(ctx, pontos) {
 function desenharCenaTutorial(ctx, l, a, opcoes = {}) {
   const { passo, t = 0 } = opcoes;
   ctx.save();
-  const bh = a * 0.94;
-  const by = (a - bh) / 2;
+  const maxBh = a * 0.94;
 
   if (passo === 1) {
     // Cartão à esquerda, prancha à direita; uma coluna de cada vez acende no
     // cartão e na trilha de mesmo número.
-    const gapTotal = l * 0.06;
-    const bw = Math.min(bh * 0.86, (l * 0.9 - gapTotal) / 2);
-    const x0 = (l - (bw * 2 + gapTotal)) / 2;
-    const col = Math.floor(t / 1.3) % 3;
-    const g = prancha(ctx, x0 + bw + gapTotal, by, bw, bh, col);
-    desenharMonte(ctx, g, -1);
-    cartao(ctx, x0, bw, g, CARTAO, col);
+    const gap = Math.max(10, l * 0.05);
+    const bw = Math.min((l * 0.96 - gap) / 2, a * 0.98);
+    const g = geoTutorial(bw, maxBh);
+    const totalW = bw * 2 + gap;
+    const xCard = (l - totalW) / 2;
+    const xBoard = xCard + bw + gap;
+    const yBoard = (a - g.bh) / 2;
+    const col = Math.floor(t / 1.6) % 5;
+
+    ctx.save();
+    ctx.translate(xBoard, yBoard);
+    desenharPranchaTutorial(ctx, g, { destaqueTrilha: col, tempo: t });
+    desenharGradeTutorial(ctx, g);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(xCard, yBoard);
+    desenharCartaoTutorial(ctx, g, CARTAO_TUTORIAL, col);
+    ctx.restore();
   } else if (passo === 2) {
-    // Toque na peça (ela brilha e pula), toque na trilha 2, e a peça faz o caminho.
-    const bw = Math.min(bh * 0.86, l * 0.5);
-    const g = prancha(ctx, (l - bw) / 2, by, bw, bh, -1);
-    const ciclo = 5.4;
+    // A peça vermelha (topo da coluna 1 da grade) desliza para a porta
+    // dourada e sai para o corredor.
+    const bw = Math.min(l * 0.54, a);
+    const g = geoTutorial(bw, maxBh);
+    const x = (l - bw) / 2;
+    const y = (a - g.bh) / 2;
+    ctx.save();
+    ctx.translate(x, y);
+
+    const ciclo = 5.2;
     const tc = ((t % ciclo) + ciclo) % ciclo;
-    const idx = 0;
-    const trilha = 1;
-    const m = MONTE[idx];
-    const p0 = { x: g.x0 + g.w0 * m.fx, y: g.y0 + (g.ripaY - g.y0) * m.fy };
-    const sel = tc >= 0.7 && tc < 2.6;
-    const tamPeca = g.tam * 0.8;
+    const p0 = { x: g.gradeCellCx(0), y: g.gradeCellCy(1) };
+    const p1 = { x: g.gradeCellCx(0), y: g.gradeCellCy(2) };
+    const p2 = { x: g.aberturaCx, y: g.corredorCy };
+    const k = suave(trecho(tc, 0.9, 2.7));
+    const pos = percurso([p0, p1, p2], k);
+    const selecionada = tc > 0.25 && tc < 0.9;
+    const alfa = Math.min(trecho(tc, 0, 0.25), 1 - trecho(tc, 4.2, 4.8));
+    const cel = CARTAO_TUTORIAL[0][1];
 
-    const caminho = [
-      p0,
-      { x: g.aberturaCx, y: g.ripaY - g.tam * 0.3 },
-      { x: g.aberturaCx, y: g.corredorCy },
-      { x: g.laneCx(trilha), y: g.corredorCy },
-      { x: g.laneCx(trilha), y: g.slotCy(0) },
-    ];
-    const k = suave(trecho(tc, 2.6, 4.2));
-    const pos = percurso(caminho, k);
-
-    // A trilha escolhida acende entre o 2º toque e a chegada.
-    if (tc >= 2.0 && tc < 4.3) {
-      ctx.fillStyle = 'rgba(253, 224, 71, 0.3)';
-      ctx.beginPath();
-      ctx.roundRect(g.laneX(trilha), g.lanesTop, g.laneW, g.lanesBottom - g.lanesTop, 6);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = DOURADO;
-      ctx.stroke();
-      ctx.fillStyle = RIPA;
-      for (let i = 1; i < 3; i++) ctx.fillRect(g.laneX(i) - g.gap, g.lanesTop, g.gap, g.lanesBottom - g.lanesTop);
-    }
-    desenharMonte(ctx, g, idx);
-    if (k > 0) tracejado(ctx, caminho);
-    peca(ctx, m.forma, m.cor, tamPeca * (k > 0 ? 1.05 : 1), pos.x, pos.y - (sel && k === 0 ? Math.abs(Math.sin(t * 5)) * tamPeca * 0.1 : 0), {
-      rotacao: m.giro * (1 - k), elevada: k > 0 && k < 1, brilho: sel && k === 0 ? 1 : 0, alfa: trecho(tc, 0, 0.25),
+    desenharPranchaTutorial(ctx, g, {
+      vazias: tc > 0.3 && tc < 2.7 ? [g.porta] : [], tempo: t,
     });
+    desenharGradeTutorial(ctx, g, ['1,0']);
+    if (tc > 0.7 && tc < 2.9) {
+      ctx.save();
+      ctx.globalAlpha = 1 - trecho(tc, 2.5, 2.9);
+      tracejado(ctx, [p0, p1, p2]);
+      ctx.restore();
+    }
+    if (alfa > 0) {
+      peca(ctx, cel.forma, cel.cor, g.t, pos.x, pos.y, {
+        elevada: k > 0 && k < 1, brilho: selecionada ? 1 : 0, alfa,
+      });
+    }
 
-    // O dedo: 1º toque na peça, depois vai até a trilha 2 e toca nela.
-    const alvoDedo = { x: g.laneCx(trilha), y: g.lanesTop + g.tam * 0.6 };
-    const mover = suave(trecho(tc, 1.3, 2.0));
-    const dx = p0.x + (alvoDedo.x - p0.x) * mover;
-    const dy = p0.y + (alvoDedo.y - p0.y) * mover;
-    const alfaDedo = Math.min(trecho(tc, 0.2, 0.5), 1 - trecho(tc, 2.3, 2.7));
-    const bate = (tc > 0.5 && tc < 0.9) || (tc > 2.0 && tc < 2.3) ? 5 : 0;
-    if (alfaDedo > 0) dedo(ctx, dx, dy - tamPeca * 0.15 + bate, g.tam * 1.1, alfaDedo);
-    ondaToque(ctx, p0.x, p0.y, g.tam * 0.5, trecho(tc, 0.5, 1.2));
-    ondaToque(ctx, alvoDedo.x, alvoDedo.y, g.tam * 0.5, trecho(tc, 2.0, 2.7));
+    const alfaDedo = Math.min(trecho(tc, 0.35, 0.6), 1 - trecho(tc, 2.35, 2.65));
+    const bate = tc > 0.5 && tc < 0.9 ? 4 : 0;
+    if (alfaDedo > 0) dedo(ctx, pos.x, pos.y - g.t * 0.15 + bate, g.t * 1.15, alfaDedo);
+    ondaToque(ctx, p0.x, p0.y, g.t * 0.5, trecho(tc, 0.5, 1.2));
+    ctx.restore();
   } else if (passo === 3) {
-    // Trilha 2 com duas peças; tocar na de cima faz ela voltar pro monte.
-    const bw = Math.min(bh * 0.86, l * 0.5);
-    const g = prancha(ctx, (l - bw) / 2, by, bw, bh, -1);
-    const ciclo = 5.4;
+    // A peça no corredor é arrastada até a trilha 2 e cai no espaço mais baixo.
+    const bw = Math.min(l * 0.54, a);
+    const g = geoTutorial(bw, maxBh);
+    const x = (l - bw) / 2;
+    const y = (a - g.bh) / 2;
+    ctx.save();
+    ctx.translate(x, y);
+
+    const ciclo = 5.2;
     const tc = ((t % ciclo) + ciclo) % ciclo;
     const lane = 1;
-    const tamPeca = g.tam * 0.8;
-    const base = { forma: 'pentagono', cor: AZUL };
-    const topo = { forma: 'circulo', cor: AMAR };
-    const destino = { x: g.x0 + g.w0 * 0.62, y: g.y0 + (g.ripaY - g.y0) * 0.5 };
+    const pStart = { x: g.aberturaCx, y: g.corredorCy };
+    const pLane = { x: g.trilhaCx(lane), y: g.corredorCy };
+    const pSlot = { x: g.trilhaCx(lane), y: g.slotCy(0) };
+    const kMove = suave(trecho(tc, 0.8, 2.1));
+    const kDrop = suave(trecho(tc, 2.2, 3.0));
+    const pos = {
+      x: pStart.x + (pLane.x - pStart.x) * kMove,
+      y: pStart.y + (pSlot.y - pStart.y) * kDrop,
+    };
+    const alfa = Math.min(trecho(tc, 0, 0.25), 1 - trecho(tc, 4.5, 5.0));
+    const cel = CARTAO_TUTORIAL[0][1];
 
-    const caminho = [
-      { x: g.laneCx(lane), y: g.slotCy(1) },
-      { x: g.laneCx(lane), y: g.corredorCy },
-      { x: g.aberturaCx, y: g.corredorCy },
-      { x: g.aberturaCx, y: g.ripaY - g.tam * 0.3 },
-      destino,
-    ];
-    const k = suave(trecho(tc, 1.3, 3.1));
+    desenharPranchaTutorial(ctx, g, { destaqueTrilha: lane, alvos: true, tempo: t });
+    desenharGradeTutorial(ctx, g, ['1,0']);
+    if (tc > 0.7 && tc < 3.2) {
+      ctx.save();
+      ctx.globalAlpha = 1 - trecho(tc, 2.8, 3.2);
+      tracejado(ctx, [pStart, pLane]);
+      ctx.restore();
+    }
+    if (alfa > 0) {
+      peca(ctx, cel.forma, cel.cor, g.t, pos.x, pos.y, {
+        elevada: (kMove > 0 && kMove < 1) || (kDrop > 0 && kDrop < 1), alfa,
+      });
+    }
+
+    const alfaDedo = Math.min(trecho(tc, 0.3, 0.55), 1 - trecho(tc, 2.1, 2.4));
+    if (alfaDedo > 0) dedo(ctx, pos.x, pos.y - g.t * 0.15, g.t * 1.15, alfaDedo);
+    ondaToque(ctx, pStart.x, pStart.y, g.t * 0.5, trecho(tc, 0.4, 1.1));
+    ondaToque(ctx, pLane.x, pLane.y, g.t * 0.5, trecho(tc, 2.1, 2.8));
+    ctx.restore();
+  } else if (passo === 4) {
+    // A trilha 2 tem duas peças; tocar na de cima faz ela subir pro corredor.
+    // 1º tempo: a criança leva a peça pra trilha 3. 2º tempo: toca na porta
+    // (seta pra cima) e a peça volta pra casa vazia mais perto da porta.
+    const bw = Math.min(l * 0.54, a);
+    const g = geoTutorial(bw, maxBh);
+    const x = (l - bw) / 2;
+    const y = (a - g.bh) / 2;
+    ctx.save();
+    ctx.translate(x, y);
+
+    const ciclo = 5.2;
+    const volta = Math.floor((((t % (ciclo * 2)) + ciclo * 2) % (ciclo * 2)) / ciclo);
+    const tc = ((t % ciclo) + ciclo) % ciclo;
+    const lane = 1;
+    const cx = g.trilhaCx(lane);
+    const pSlot1 = { x: cx, y: g.slotCy(1) };
+    const pSlot0 = { x: cx, y: g.slotCy(0) };
+    const pCorr = { x: cx, y: g.corredorCy };
+    const base = CARTAO_TUTORIAL[0][1];
+    const topo = CARTAO_TUTORIAL[1][1];
+    const kSobe = suave(trecho(tc, 1.0, 1.6));
+    let caminho;
+    let k;
+    let alvoToque;
+    if (volta === 0) {
+      const pLane = { x: g.trilhaCx(2), y: g.corredorCy };
+      const pFundo = { x: g.trilhaCx(2), y: g.slotCy(0) };
+      caminho = [pSlot1, pCorr, pLane, pFundo];
+      alvoToque = pLane;
+    } else {
+      const pAbertura = { x: g.aberturaCx, y: g.corredorCy };
+      const pPorta = { x: g.aberturaCx, y: g.gradeCellCy(g.porta.linha) };
+      const pDestino = { x: g.gradeCellCx(0), y: g.gradeCellCy(1) };
+      caminho = [pSlot1, pCorr, pAbertura, { x: g.aberturaCx, y: g.ripaY + g.ripaH / 2 }, pPorta, pDestino];
+      alvoToque = pPorta;
+    }
+    // Sobe até o corredor (1º trecho) e, depois do 2º toque, faz o resto.
+    const kResto = suave(trecho(tc, 2.6, 3.8));
+    const d1 = Math.hypot(pCorr.x - pSlot1.x, pCorr.y - pSlot1.y);
+    let total = 0;
+    for (let i = 1; i < caminho.length; i++) total += Math.hypot(caminho[i].x - caminho[i - 1].x, caminho[i].y - caminho[i - 1].y);
+    const f1 = d1 / total;
+    k = kSobe * f1 + kResto * (1 - f1);
     const pos = percurso(caminho, k);
+    const alfa = Math.min(trecho(tc, 0, 0.25), 1 - trecho(tc, 4.6, 5.1));
+    const noCorredor = kSobe >= 1 && kResto <= 0;
 
-    desenharMonte(ctx, g, -1);
-    peca(ctx, base.forma, base.cor, tamPeca, g.laneCx(lane), g.slotCy(0));
-    if (k > 0) tracejado(ctx, caminho);
-    peca(ctx, topo.forma, topo.cor, tamPeca, pos.x, pos.y, {
-      rotacao: k * -10, elevada: k > 0 && k < 1, brilho: tc >= 0.9 && tc < 1.4 ? 1 : 0,
+    desenharPranchaTutorial(ctx, g, {
+      tempo: t,
+      alvos: noCorredor && volta === 0,
+      destaqueTrilha: noCorredor && volta === 0 ? 2 : -1,
+      portaAlvo: noCorredor,
     });
-    const alfaDedo = Math.min(trecho(tc, 0.2, 0.5), 1 - trecho(tc, 1.5, 1.9));
-    const bate = tc > 0.7 && tc < 1.1 ? 5 : 0;
-    if (alfaDedo > 0) dedo(ctx, g.laneCx(lane), g.slotCy(1) - tamPeca * 0.15 + bate, g.tam * 1.1, alfaDedo);
-    ondaToque(ctx, g.laneCx(lane), g.slotCy(1), g.tam * 0.5, trecho(tc, 0.9, 1.6));
+    desenharGradeTutorial(ctx, g, ['1,0', '1,1']);
+    peca(ctx, base.forma, base.cor, g.t, pSlot0.x, pSlot0.y);
+    if (k > 0 && k < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - trecho(tc, 3.8, 4.3);
+      tracejado(ctx, caminho);
+      ctx.restore();
+    }
+    if (alfa > 0) {
+      peca(ctx, topo.forma, topo.cor, g.t, pos.x, pos.y, {
+        elevada: k > 0 && k < 1, brilho: tc > 0.4 && tc < 0.95 ? 1 : 0, alfa,
+      });
+    }
+
+    // 1º toque: na peça de cima. 2º toque: na trilha 3 ou na porta.
+    const alfaDedo1 = Math.min(trecho(tc, 0.2, 0.45), 1 - trecho(tc, 1.0, 1.3));
+    const bate1 = tc > 0.5 && tc < 0.9 ? 4 : 0;
+    if (alfaDedo1 > 0) dedo(ctx, pSlot1.x, pSlot1.y - g.t * 0.15 + bate1, g.t * 1.15, alfaDedo1);
+    ondaToque(ctx, pSlot1.x, pSlot1.y, g.t * 0.5, trecho(tc, 0.7, 1.4));
+    const alfaDedo2 = Math.min(trecho(tc, 1.7, 1.95), 1 - trecho(tc, 2.6, 2.9));
+    const bate2 = tc > 2.0 && tc < 2.5 ? 4 : 0;
+    if (alfaDedo2 > 0) dedo(ctx, alvoToque.x, alvoToque.y - g.t * 0.15 + bate2, g.t * 1.15, alfaDedo2);
+    ondaToque(ctx, alvoToque.x, alvoToque.y, g.t * 0.5, trecho(tc, 2.2, 2.9));
+    ctx.restore();
   } else {
     // Cartão à esquerda, prancha cheia no meio (a trilha 2 com as peças
     // trocadas) e o botão CONFIRMAR à direita; o dedo toca nele e as peças
-    // ganham o retorno: anel verde nas certas, tracejado na errada.
-    const gapTotal = l * 0.04;
+    // ganham o retorno: anel verde nas certas, tracejado nas erradas.
+    const gap = Math.max(8, l * 0.03);
     const botaoL = Math.min(l * 0.24, 200);
-    const bw = Math.min(bh * 0.78, (l * 0.92 - botaoL - gapTotal * 2) / 2);
-    const x0 = (l - (bw * 2 + botaoL + gapTotal * 2)) / 2;
-    const g = prancha(ctx, x0 + bw + gapTotal, by, bw, bh, -1);
-    cartao(ctx, x0, bw, g, CARTAO, -1);
-
-    const cheio = [CARTAO[0], [CARTAO[1][1], CARTAO[1][0]], CARTAO[2]]; // a do meio está trocada
-    const ciclo = 5;
+    const bw = Math.min((l * 0.94 - botaoL - gap * 2) / 2, a * 0.96);
+    const g = geoTutorial(bw, maxBh);
+    const totalW = bw * 2 + botaoL + gap * 2;
+    const x0 = (l - totalW) / 2;
+    const yBoard = (a - g.bh) / 2;
+    const xCard = x0;
+    const xBoard = x0 + bw + gap;
+    const bx = x0 + bw * 2 + gap * 2;
+    const ciclo = 5.4;
     const tc = ((t % ciclo) + ciclo) % ciclo;
     const revelar = tc >= 1.3;
-    cheio.forEach((col, i) => col.forEach((cel, k) => {
-      const x = g.laneCx(i);
-      const y = g.slotCy(k);
-      peca(ctx, cel.forma, cel.cor, g.tam * 0.8, x, y);
-      if (revelar) anel(ctx, x, y, g.tam * 0.52, i === 1 ? 'revisar' : 'ok', t);
-    }));
+    const cheio = CARTAO_TUTORIAL.map((col) => col.map((cel) => ({ ...cel })));
+    [cheio[1][0], cheio[1][1]] = [cheio[1][1], cheio[1][0]];
 
-    const bx = x0 + bw * 2 + gapTotal * 2;
+    ctx.save();
+    ctx.translate(xCard, yBoard);
+    desenharCartaoTutorial(ctx, g, CARTAO_TUTORIAL, -1);
+    ctx.restore();
+
+    ctx.save();
+    ctx.translate(xBoard, yBoard);
+    desenharPranchaTutorial(ctx, g, { tempo: t });
+    cheio.forEach((col, i) => col.forEach((cel, k) => {
+      const cx = g.trilhaCx(i);
+      const cy = g.slotCy(k);
+      peca(ctx, cel.forma, cel.cor, g.t, cx, cy);
+      if (revelar) anel(ctx, cx, cy, g.t * 0.55, i === 1 ? 'revisar' : 'ok', t);
+    }));
+    ctx.restore();
+
     const bhBotao = Math.min(a * 0.2, 56);
-    const byBotao = a / 2 - bhBotao / 2;
+    const byBotao = (a - bhBotao) / 2;
     const apertado = tc > 0.6 && tc < 1.3;
     ctx.save();
     ctx.translate(0, apertado ? 3 : 0);
