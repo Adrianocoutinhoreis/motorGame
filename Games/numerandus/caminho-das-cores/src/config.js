@@ -475,7 +475,8 @@ function desenharPranchaTutorial(ctx, g, opcoes = {}) {
       ctx.strokeStyle = `rgba(224, 171, 27, ${0.6 + pulso * 0.35})`;
       ctx.stroke();
       ctx.setLineDash([]);
-      const s = Math.min(g.t * 0.3, w * 0.18);
+      // Mesma seta da partida: laranja escuro com contorno claro.
+      const s = Math.min(g.t * 0.36, w * 0.22);
       const ay = g.trilhasY + 6 + pulso * 3;
       const cx = x + w / 2;
       ctx.beginPath();
@@ -483,7 +484,11 @@ function desenharPranchaTutorial(ctx, g, opcoes = {}) {
       ctx.lineTo(cx + s, ay);
       ctx.lineTo(cx, ay + s * 1.25);
       ctx.closePath();
-      ctx.fillStyle = DOURADO;
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = Math.max(1.5, g.t * 0.06);
+      ctx.strokeStyle = '#F4EFE6';
+      ctx.stroke();
+      ctx.fillStyle = '#C2410C';
       ctx.fill();
       ctx.restore();
     }

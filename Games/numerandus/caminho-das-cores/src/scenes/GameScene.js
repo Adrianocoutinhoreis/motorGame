@@ -74,6 +74,8 @@ const COR_MDF = '#C8A27A';
 const COR_MDF_ESCURO = '#B48C63';
 const COR_RIPA = '#F4EFE6';
 const COR_DOURADO = '#E0AB1B';
+/** Setas das trilhas livres: contrasta com o MDF, ao contrário do dourado. */
+const COR_SETA = '#C2410C';
 
 // ------------------------------------------------------------- desempenho
 
@@ -335,16 +337,21 @@ class Trilha extends Node {
       ctx.roundRect(2, 2, this.largura - 4, this.altura - 4, 8);
       ctx.stroke();
       ctx.setLineDash([]);
-      // Setinha dourada no alto da trilha, apontando pra baixo: "solte aqui".
+      // Setinha no alto da trilha, apontando pra baixo: "solte aqui".
+      // Laranja escuro cheio com contorno claro: o dourado claro sumia no MDF.
       const cx = this.largura / 2;
-      const y = 10 + pulso * 5;
-      const s = Math.min(10, this.largura * 0.16);
-      ctx.fillStyle = `rgba(224, 171, 27, ${0.6 + pulso * 0.4})`;
+      const y = 9 + pulso * 5;
+      const s = Math.min(13, this.largura * 0.2);
       ctx.beginPath();
       ctx.moveTo(cx - s, y);
       ctx.lineTo(cx + s, y);
       ctx.lineTo(cx, y + s * 1.3);
       ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = COR_RIPA;
+      ctx.stroke();
+      ctx.fillStyle = COR_SETA;
       ctx.fill();
     }
     ctx.restore();
