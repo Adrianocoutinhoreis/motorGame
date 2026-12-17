@@ -86,10 +86,10 @@ export default {
   // --------------------------------------------------------------- tutorial
   /**
    * 5 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida
-   * (regra RE-05). `fala` aponta pro `id` do asset; os passos 2 e 3 ainda não
-   * têm gravação própria e ficam em silêncio (o AudioBus avisa a lacuna).
-   * As falas dos passos 1, 4 e 5 são gravações antigas da versão de 4 passos,
-   * ainda não ouvidas nem regravadas para o texto atual.
+   * (regra RE-05). `fala` aponta pro `id` do asset. Os passos 2 e 3 têm
+   * gravação nova (novo02/novo03), igual ao texto. As falas dos passos 1, 4
+   * e 5 são gravações antigas da versão de 4 passos, ainda não ouvidas nem
+   * regravadas para o texto atual.
    */
   tutorial: [
     {
@@ -100,11 +100,13 @@ export default {
     },
     {
       titulo: 'Mova a peça até a porta',
+      fala: 'tutorialPasso2',
       texto: 'Arraste a peça pelas casas vazias, ou toque nela e depois na casa acesa. A casa dourada é a porta: é por ela que a peça sai.',
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 2, t }),
     },
     {
       titulo: 'Escolha a trilha no corredor',
+      fala: 'tutorialPasso3',
       texto: 'Com a peça no corredor, arraste para a esquerda ou para a direita, ou toque na trilha. Ela cai no espaço mais baixo.',
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 3, t }),
     },
@@ -135,7 +137,8 @@ export default {
     { id: 'somProgresso', src: './assets/audio/progresso.mp3' },
     // Narração do tutorial: o id bate com o `fala` de cada passo.
     { id: 'tutorialTela1', src: './assets/audio/tutorial/Tela001.wav' },
-    { id: 'tutorialTela2', src: './assets/audio/tutorial/tela02.wav' },
+    { id: 'tutorialPasso2', src: './assets/audio/tutorial/novo02.wav' },
+    { id: 'tutorialPasso3', src: './assets/audio/tutorial/novo03.wav' },
     { id: 'tutorialTela3', src: './assets/audio/tutorial/tela03.wav' },
     { id: 'tutorialTela4', src: './assets/audio/tutorial/tela04.wav' },
   ],
@@ -666,8 +669,10 @@ function desenharCenaTutorial(ctx, l, a, opcoes = {}) {
     desenharCartaoTutorial(ctx, g, CARTAO_TUTORIAL, col);
     ctx.restore();
   } else if (passo === 2) {
-    // A peça vermelha (topo da coluna 1 da grade) desliza para a porta
-    // dourada e sai para o corredor.
+    // Dois toques, como na partida: o dedo toca a peça azul da fileira de
+    // baixo e as casas vazias em linha reta acendem (a vizinha, a porta e a
+    // do outro lado); depois toca a PORTA e a peça desliza as duas casas de
+    // uma vez e sai para o corredor.
     const bw = Math.min(l * 0.54, a);
     const g = geoTutorial(bw, maxBh);
     const x = (l - bw) / 2;
@@ -675,25 +680,27 @@ function desenharCenaTutorial(ctx, l, a, opcoes = {}) {
     ctx.save();
     ctx.translate(x, y);
 
-    const ciclo = 5.2;
+    const ciclo = 6;
     const tc = ((t % ciclo) + ciclo) % ciclo;
-    const p0 = { x: g.gradeCellCx(0), y: g.gradeCellCy(1) };
-    const p1 = { x: g.gradeCellCx(0), y: g.gradeCellCy(2) };
-    const p2 = { x: g.aberturaCx, y: g.corredorCy };
-    const k = suave(trecho(tc, 0.9, 2.7));
-    const pos = percurso([p0, p1, p2], k);
-    const selecionada = tc > 0.25 && tc < 0.9;
-    const alfa = Math.min(trecho(tc, 0, 0.25), 1 - trecho(tc, 4.2, 4.8));
-    const cel = CARTAO_TUTORIAL[0][1];
+    const linhaBaixo = g.porta.linha;
+    const p0 = { x: g.gradeCellCx(2), y: g.gradeCellCy(linhaBaixo) };
+    const pPorta = { x: g.gradeCellCx(0), y: g.gradeCellCy(linhaBaixo) };
+    const pCorredor = { x: g.aberturaCx, y: g.corredorCy };
+    const k = suave(trecho(tc, 2.2, 3.6));
+    const pos = percurso([p0, pPorta, pCorredor], k);
+    const selecionada = tc > 0.7 && tc < 2.2;
+    const alfa = Math.min(trecho(tc, 0, 0.25), 1 - trecho(tc, 5.2, 5.8));
+    const cel = CARTAO_TUTORIAL[4][1];
+    const acesas = [{ linha: linhaBaixo, coluna: 1 }, g.porta, { linha: linhaBaixo, coluna: 3 }];
 
     desenharPranchaTutorial(ctx, g, {
-      vazias: tc > 0.3 && tc < 2.7 ? [g.porta] : [], tempo: t,
+      vazias: tc > 0.8 && tc < 2.3 ? acesas : [], tempo: t,
     });
-    desenharGradeTutorial(ctx, g, ['1,0']);
-    if (tc > 0.7 && tc < 2.9) {
+    desenharGradeTutorial(ctx, g, [`${linhaBaixo},1`, `${linhaBaixo},2`]);
+    if (tc > 2.0 && tc < 3.9) {
       ctx.save();
-      ctx.globalAlpha = 1 - trecho(tc, 2.5, 2.9);
-      tracejado(ctx, [p0, p1, p2]);
+      ctx.globalAlpha = 1 - trecho(tc, 3.5, 3.9);
+      tracejado(ctx, [p0, pPorta, pCorredor]);
       ctx.restore();
     }
     if (alfa > 0) {
@@ -702,10 +709,15 @@ function desenharCenaTutorial(ctx, l, a, opcoes = {}) {
       });
     }
 
-    const alfaDedo = Math.min(trecho(tc, 0.35, 0.6), 1 - trecho(tc, 2.35, 2.65));
-    const bate = tc > 0.5 && tc < 0.9 ? 4 : 0;
-    if (alfaDedo > 0) dedo(ctx, pos.x, pos.y - g.t * 0.15 + bate, g.t * 1.15, alfaDedo);
-    ondaToque(ctx, p0.x, p0.y, g.t * 0.5, trecho(tc, 0.5, 1.2));
+    // O dedo: toca a peça (1º toque), vai até a porta e toca de novo (2º).
+    const kDedo = suave(trecho(tc, 1.3, 1.9));
+    const dx = p0.x + (pPorta.x - p0.x) * kDedo;
+    const dy = p0.y + (pPorta.y - p0.y) * kDedo;
+    const alfaDedo = Math.min(trecho(tc, 0.3, 0.55), 1 - trecho(tc, 2.4, 2.7));
+    const bate = (tc > 0.55 && tc < 0.85) || (tc > 1.95 && tc < 2.25) ? 4 : 0;
+    if (alfaDedo > 0) dedo(ctx, dx, dy - g.t * 0.15 + bate, g.t * 1.15, alfaDedo);
+    ondaToque(ctx, p0.x, p0.y, g.t * 0.5, trecho(tc, 0.6, 1.2));
+    ondaToque(ctx, pPorta.x, pPorta.y, g.t * 0.5, trecho(tc, 2.0, 2.6));
     ctx.restore();
   } else if (passo === 3) {
     // A peça no corredor é arrastada até a trilha 2 e cai no espaço mais baixo.

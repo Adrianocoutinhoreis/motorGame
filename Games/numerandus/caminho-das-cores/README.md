@@ -98,7 +98,7 @@ grade 4 × 3 do Fácil, prancha de MDF com moldura e ripas brancas,
 porta dourada, corredor, trilhas numeradas, cartão com colunas numeradas,
 dedinho branco): **1** olhe o
 cartão (cada coluna acende no cartão e na trilha de mesmo número); **2** mova
-uma peça pela grade até a porta e ela sai para o corredor; **3** com a peça no
+uma peça até a porta em dois toques (toque na peça, as casas em linha reta acendem, toque na porta: a peça desliza duas casas e sai para o corredor); **3** com a peça no
 corredor, arraste ou toque na trilha 2 e ela cai no espaço mais baixo; **4**
 quer trocar? toque na peça de cima: ela sobe para o corredor e a animação
 mostra, em dois tempos, ela indo para a trilha 3 e voltando para a bandeja
@@ -107,10 +107,10 @@ verde nas peças certas, tracejado na fora do lugar). O mesmo tutorial serve de
 AJUDA na partida (RE-05). O arrasto na grade e no corredor é ensinado junto com
 o toque.
 
-**Narração:** os passos 1, 4 e 5 usam `Tela001`, `tela03` e `tela04`; os passos
-2 e 3 (novos) ainda não têm gravação própria e ficam em silêncio. O
-`tela02.wav` antigo não é usado. As gravações são da versão de 4 passos e
-precisam ser ouvidas e regravadas para o texto atual.
+**Narração:** os passos 2 e 3 usam `novo02` e `novo03`, gravados em 2026-12-17
+para o texto atual (título do passo + texto da tela). Os passos 1, 4 e 5 usam
+`Tela001`, `tela03` e `tela04`, da versão de 4 passos, que ainda precisam ser
+ouvidas e regravadas. O `tela02.wav` antigo não é usado.
 
 ### Tema das telas de vitrine
 
@@ -748,6 +748,7 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
 |---|---|---|
 | `acertoSOS.wav` | Áudio, vitória do nível (tela final) | Mesmo arquivo já usado pelo Encaixe Certo/Quantidade Certa/coleção Numerandus |
 | `Tela001.wav`, `tela02.wav`, `tela03.wav`, `tela04.wav` | Áudio, narração da versão antiga de 4 passos do tutorial (`assets/audio/tutorial/`, 7-9 s cada, WAV 24 kHz mono); hoje `Tela001`, `tela03` e `tela04` são usados nos passos 1, 4 e 5 e `tela02.wav` não é usado | Gravados pelo humano para este jogo (2026-10-13) |
+| `novo02.wav`, `novo03.wav` | Áudio, narração dos passos 2 e 3 do tutorial atual (`assets/audio/tutorial/`, 10,8 s e 8,5 s, WAV 24 kHz mono) | Gravados pelo humano para este jogo (2026-12-17) |
 | `progresso.mp3` | Áudio, estrela acendendo a cada cartão certo | Cópia do `progresso.mp3` do Material Dourado (mesmo SHA-256), que é cópia de `carta-correta.mp3` do Jogo da Memória — sem fala |
 | `soltar_peca.mp3` | Áudio, peça chegando ao fundo da trilha e cada peça da demonstração se montando | Mesmo arquivo já usado pelo Encaixe Certo/Material Dourado/Quantidade Certa/Chave Mágica — origem/licença a confirmar, pendência compartilhada com os outros jogos que usam este arquivo |
 | `error.MP3` | Áudio, CONFIRMAR errado | Mesmo arquivo do Colmeia dos Números/Jogo da Memória/Chave Mágica/Quantidade Certa — ainda não ouvido, ver `assets/audio-transcricao/somErro/transcricao.md` |
@@ -756,10 +757,10 @@ usam imagem** — círculo, quadrado, triângulo e pentágono são desenhados vi
 
 - **`error.MP3` não foi ouvido aqui** — ficha "não verificada", mesma
   pendência já registrada nos outros jogos que usam este arquivo.
-- **Narração do tutorial defasada e NÃO conferida** — o tutorial tem 5 passos,
-  mas só os passos 1, 4 e 5 tocam `Tela001`/`tela03`/`tela04`
-  (`assets/audio/tutorial/`); os passos 2 e 3 (grade/porta e corredor) ficam em
-  silêncio e `tela02.wav` não é usado. As gravações são da versão antiga de 4
+- **Narração dos passos 1, 4 e 5 defasada e NÃO conferida** — os passos 2 e 3
+  já têm gravação nova (`novo02`/`novo03`, transcritas por máquina e iguais ao
+  texto da tela). Os passos 1, 4 e 5 tocam `Tela001`/`tela03`/`tela04`
+  (`assets/audio/tutorial/`) e `tela02.wav` não é usado. As gravações são da versão antiga de 4
   passos (monte solto e caminho automático), então podem não dizer o texto
   atual. Ninguém ouviu os arquivos aqui: as fichas em
   `assets/audio-transcricao/` estão como "não verificada" e só têm o texto da
