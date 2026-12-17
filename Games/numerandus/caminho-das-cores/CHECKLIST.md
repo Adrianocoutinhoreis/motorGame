@@ -86,7 +86,8 @@
 - [x] Regras implementadas conforme o README ("O que é"): bandeja em grade com as peças
       exatas do cartão (sem distratoras), porta fixa, corredor guiado, CONFIRMAR compara tudo
 - [x] **Bandeja em grade**: colunas calculadas pela largura interna e tamanho da peça
-      e sempre um retângulo cheio sem sobra (4 × 3 no Fácil, 6 × 4 no Médio/Difícil), 10 peças
+      e sempre um retângulo cheio sem sobra (tela deitada: 6 × 2 no Fácil, 8 × 3 no Médio/Difícil;
+      tela em pé: 4 × 3 e 6 × 4), 10 peças
       no Fácil e 20 no Médio/Difícil, começa com a porta (canto inferior esquerdo) + pelo menos
       uma casa livre sorteada (1 no Fácil, 3 no Médio/Difícil) e não se
       recompacta. Toque na peça e depois na casa vizinha vazia, ou arrasto direcional que

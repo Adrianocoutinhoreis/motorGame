@@ -838,8 +838,10 @@ export class GameScene extends Scene {
   /**
    * Geometria do tabuleiro pra um tamanho de peça `t` e uma largura interna
    * máxima. Tudo em coordenadas da MESA (origem no canto da prancha).
+   * `fatorColuna` limita a largura da trilha em relação à peça; na tela
+   * deitada ela pode ser mais larga, pra bandeja caber em menos fileiras.
    */
-  _geometria(t, larguraInternaMax, totalPecas) {
+  _geometria(t, larguraInternaMax, totalPecas, fatorColuna = 1.45) {
     const nivel = this.nivel;
     const g = {
       t,
@@ -854,7 +856,7 @@ export class GameScene extends Scene {
     // A trilha é um pouco mais larga que a peça; no celular estica um pouco
     // mais pra usar a largura (fica mais fácil de acertar com o dedo).
     const colunaMax = (larguraInternaMax - (g.numTrilhas - 1) * g.gapTrilha) / g.numTrilhas;
-    g.colunaL = Math.min(colunaMax, t * 1.45);
+    g.colunaL = Math.min(colunaMax, t * fatorColuna);
     g.internoL = g.numTrilhas * g.colunaL + (g.numTrilhas - 1) * g.gapTrilha;
     g.boardW = g.internoL + g.moldura * 2;
     // A peça precisa de folga dentro da trilha, senão encosta nas ripas.
@@ -864,8 +866,8 @@ export class GameScene extends Scene {
     // desenhada é de verdade. Sempre a porta + PELO MENOS uma casa livre (pra
     // ter como mover as peças); o que faltar pra fechar o retângulo vira casa
     // livre também, nunca buraco. Entre as colunas que cabem na largura, fica
-    // a que precisa de menos casas (empate: a mais larga) — Fácil: 4 × 3 com a
-    // porta + 1 livre; Médio/Difícil: 6 × 4 com a porta + 3 livres. A grade
+    // a que precisa de menos casas (empate: a mais larga) — tela deitada:
+    // Fácil 6 × 2, Médio/Difícil 8 × 3; tela em pé: 4 × 3 e 6 × 4. A grade
     // NÃO muda de tamanho na partida.
     const maxColunas = Math.max(1, Math.floor((g.internoL + GRID_GAP) / (t + GRID_GAP)));
     const minimo = totalPecas + 2;
@@ -911,6 +913,32 @@ export class GameScene extends Scene {
     return g;
   }
 
+  /**
+   * Cartão da tela deitada: colunas do tamanho do ícone, sem seguir a
+   * largura das trilhas (a coluna `c` do cartão continua sendo a trilha `c`,
+   * com o mesmo número embaixo). `tamIcone` em px lógicos.
+   */
+  _cartaoCompacto(tamIcone) {
+    const n = this.nivel.trilhas;
+    const prof = this.nivel.profundidade;
+    const pad = 10;
+    const gapIcone = 12;
+    const larguraColuna = tamIcone + 20;
+    const gapColuna = 8;
+    const numeroH = 26;
+    const numeroY = 10 + prof * tamIcone + (prof - 1) * gapIcone + 10;
+    return {
+      largura: pad * 2 + n * larguraColuna + (n - 1) * gapColuna,
+      altura: numeroY + numeroH + 4,
+      colCx: Array.from({ length: n }, (_, i) => pad + larguraColuna / 2 + i * (larguraColuna + gapColuna)),
+      linhaCy: Array.from({ length: prof }, (_, i) => numeroY - 10 - tamIcone / 2 - i * (tamIcone + gapIcone)),
+      larguraColuna,
+      tamIcone,
+      numeroY,
+      numeroH,
+    };
+  }
+
   _montarLayout() {
     const { largura: L, altura: A } = this;
     const nivel = this.nivel;
@@ -948,36 +976,39 @@ export class GameScene extends Scene {
       const alturaHud = 72 + 14 + 44 + 30;
       const alturaConfirmar = 84;
       const gapConfirmar = 36;
-      const gapIconeCartao = 16;
       const gapCartao = 40;
       const alturaUtil = A - 2 * 24;
-      const larguraInternaMax = Math.min(560, (L - 2 * margem - gapCartao) / 2 - 24);
+      // Cartão COMPACTO, com largura própria (não mais a da prancha): no
+      // celular deitado a altura é o que limita, e cada pixel de largura que o
+      // cartão devolve vira prancha maior. Pedido do humano (2026-12-17).
+      const cartao = this._cartaoCompacto(nivel.profundidade >= 4 ? 42 : 50);
+      const larguraInternaMax = Math.min(780, L - 2 * margem - gapCartao - cartao.largura - 24);
       let geo = null;
       for (let t = 150; t >= 40; t -= 2) {
-        const g = this._geometria(t, larguraInternaMax, total);
-        const colunaEsquerda = alturaHud + cartaoMedidas(g, gapIconeCartao).altura + gapConfirmar + alturaConfirmar;
-        if (g.cabe && g.boardH <= alturaUtil && colunaEsquerda <= g.boardH) { geo = g; break; }
+        const g = this._geometria(t, larguraInternaMax, total, 1.75);
+        const colunaEsquerda = alturaHud + cartao.altura + gapConfirmar + alturaConfirmar;
+        if (g.cabe && g.boardH <= alturaUtil && colunaEsquerda <= Math.max(g.boardH, alturaUtil)) { geo = g; break; }
       }
-      geo ??= this._geometria(40, larguraInternaMax, total);
+      geo ??= this._geometria(40, larguraInternaMax, total, 1.75);
       this._geo = geo;
 
-      const larguraConjunto = geo.boardW * 2 + gapCartao;
+      const larguraConjunto = cartao.largura + gapCartao + geo.boardW;
       const x0 = (L - larguraConjunto) / 2;
-      this._mesaX = x0 + geo.boardW + gapCartao;
+      this._mesaX = x0 + cartao.largura + gapCartao;
       this._mesaY = (A - geo.boardH) / 2;
 
-      const cm = cartaoMedidas(geo, gapIconeCartao);
+      const cm = { altura: cartao.altura };
       const cartaoY = Math.max(this._mesaY, yHud) + alturaHud;
       this._cartaoX = x0;
       this._cartaoY = cartaoY;
-      this._geoCartao = geoCartao(geo, cm);
+      this._geoCartao = cartao;
 
       this._hud = {
         botoes: [0, 1, 2].map((i) => ({ x: x0 + i * 88, y: yHud })),
         estrelas: { x: x0 + 4, y: yHud + 72 + 14 + 22 },
         relogio: { x: x0 + 4 + this.nivel.meta * 44 + 18, y: yHud + 72 + 14 + 6 },
         confirmar: {
-          largura: Math.min(geo.boardW, 300), altura: alturaConfirmar, x: x0 + (geo.boardW - Math.min(geo.boardW, 300)) / 2, y: cartaoY + cm.altura + gapConfirmar,
+          largura: Math.min(cartao.largura, 300), altura: alturaConfirmar, x: x0 + (cartao.largura - Math.min(cartao.largura, 300)) / 2, y: cartaoY + cm.altura + gapConfirmar,
         },
       };
       return;

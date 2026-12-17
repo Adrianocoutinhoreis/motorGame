@@ -26,9 +26,9 @@ até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
   da peça e é sempre um **retângulo cheio, sem sobra**: começa com a porta,
   fixa no canto inferior esquerdo, e **pelo menos uma casa livre** sorteada; o
   que faltar pra fechar o retângulo vira casa livre também. O jogo escolhe as
-  colunas que precisam de menos casas (hoje **4 × 3** no Fácil, com a porta + 1
-  livre, e **6 × 4** no Médio/Difícil, com a porta + 3 livres; 10 e 20
-  peças). A grade **não se recompacta**: cada peça que sai abre mais uma casa
+  colunas que precisam de menos casas: na tela deitada, **6 × 2** no Fácil
+  (porta + 1 livre) e **8 × 3** no Médio/Difícil (porta + 3 livres); na tela
+  em pé, mais estreita, **4 × 3** e **6 × 4**. São 10 e 20 peças. A grade **não se recompacta**: cada peça que sai abre mais uma casa
   vazia.
 - **Mover na grade:** a peça anda para uma casa vizinha vazia (cima, baixo,
   esquerda ou direita). Toque na peça e depois na casa, ou arraste na direção
@@ -83,9 +83,13 @@ até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
 - **Celular (retrato):** HUD numa fileira no topo, o cartão em cima da
   prancha com a **coluna N exatamente sobre a trilha N**, CONFIRMAR grande
   embaixo, ao alcance do polegar.
-- **Computador (paisagem):** prancha à direita; à esquerda, de cima pra
-  baixo: botões, estrelas + relógio, o cartão e o CONFIRMAR logo embaixo
-  dele (ordem pedida pelo humano com uma imagem de referência, 2026-10-08).
+- **Computador e celular deitado (paisagem):** prancha à direita; à
+  esquerda, de cima pra baixo: botões, estrelas + relógio, o cartão e o
+  CONFIRMAR logo embaixo dele (ordem pedida pelo humano com uma imagem de
+  referência, 2026-10-08). Desde 2026-12-17 o cartão é **compacto**, com
+  largura própria (~360 em vez da largura da prancha), e a prancha usa o
+  espaço que sobra: trilhas mais largas e a bandeja em menos fileiras, o que
+  deixa as peças maiores (Médio/Difícil 66 → 76, Fácil 90 → 116).
 - Números **1 a 5** embaixo das colunas do cartão e das trilhas (como os
   escritos à mão na prancha física). Enquanto uma peça é arrastada pelo
   corredor sobre uma trilha livre, a coluna do cartão correspondente acende — no Fácil e no Médio; o Difícil não tem essa dica.
@@ -692,6 +696,15 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
     no Difícil (~14 → ~28 quadros/s na simulação). A tela ficou igual:
     quadros com o mesmo sorteio, antes e depois, só diferem na suavização das
     bordas dos números 1-5 da prancha, invisível mesmo ampliado.
+33. **Cartão menor, prancha maior na tela deitada (2026-12-17)** — pedido do
+    humano pra ver melhor no celular. O cartão deixou de ter a largura da
+    prancha (551 × 294 → 362 × 254 no Médio/Difícil; ícones 48 → 42) e a
+    prancha ganhou a largura liberada: trilha até 1,75 × a peça (antes
+    1,45), o que deixa a bandeja caber em 8 × 3 (antes 6 × 4) e libera uma
+    fileira de altura. Peças: Médio/Difícil 66 → 76, Fácil 90 → 116 (bandeja
+    6 × 2). A tela em pé não mudou. Testado no navegador: jogada completa
+    (porta, corredor, trilha 3, subir de volta, voltar pela porta) no Fácil e
+    no Difícil.
 
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,
