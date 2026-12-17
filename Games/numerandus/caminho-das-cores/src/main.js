@@ -7,12 +7,14 @@
 import { iniciarJogo } from '../engine/index.js';
 import config from './config.js';
 import { GameScene } from './scenes/GameScene.js';
+import { MenuCaminho } from './scenes/MenuCaminho.js';
 
 iniciarJogo({
   canvas: '#jogo',
   config,
   cenas: {
     jogando: GameScene,
+    menu: MenuCaminho,
   },
 }).catch((err) => {
   console.error('[caminho-das-cores] não foi possível iniciar o jogo:', err);

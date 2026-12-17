@@ -705,6 +705,13 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
     6 × 2). A tela em pé não mudou. Testado no navegador: jogada completa
     (porta, corredor, trilha 3, subir de volta, voltar pela porta) no Fácil e
     no Difícil.
+34. **Botões do menu mais perto (2026-12-17)** — pedido do humano com foto
+    do celular em pé: JOGAR e COMO JOGAR ficavam ~180 px separados (o motor
+    usa frações fixas da altura). `src/scenes/MenuCaminho.js` estende o
+    `MenuScreen` do motor só neste jogo: os dois ficam a 48 um do outro, o
+    par centrado no mesmo ponto, com a mesma animação de entrada. Na tela
+    deitada quase nada muda. Testado com clique real no navegador (JOGAR →
+    níveis, COMO JOGAR → tutorial).
 
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,
@@ -759,6 +766,7 @@ caminho-das-cores/
 │   ├── config.js   identidade, 3 níveis, tutorial (com desenho auxiliar), contrato
 │   ├── main.js     ponto de entrada
 │   └── scenes/     GameScene.js — cartão, bandeja em grade, porta, corredor, trilhas, confirmar, ajuda
+│                   MenuCaminho.js — menu do motor com JOGAR e COMO JOGAR mais perto
 ├── assets/         só áudio (as peças são desenhadas por código, sem imagem)
 │                   — o vídeo de referência NÃO deve ir no pacote (ver Pendências)
 ├── CHECKLIST.md    passos para concluir o jogo
