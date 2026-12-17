@@ -840,16 +840,19 @@ export class GameScene extends Scene {
    * máxima. Tudo em coordenadas da MESA (origem no canto da prancha).
    * `fatorColuna` limita a largura da trilha em relação à peça; na tela
    * deitada ela pode ser mais larga, pra bandeja caber em menos fileiras.
+   * `compacta` aperta as folgas verticais (entre as peças da trilha e no
+   * corredor; a faixa dos números fica, pra eles não sumirem): na tela deitada a ALTURA é o que limita o
+   * tamanho da peça, e cada folga economizada vira peça maior.
    */
-  _geometria(t, larguraInternaMax, totalPecas, fatorColuna = 1.45) {
+  _geometria(t, larguraInternaMax, totalPecas, fatorColuna = 1.45, compacta = false) {
     const nivel = this.nivel;
     const g = {
       t,
       numTrilhas: nivel.trilhas,
       moldura: 12,
       gapTrilha: 12,
-      gapSlot: 8,
-      padTrilhaY: 10,
+      gapSlot: compacta ? 4 : 8,
+      padTrilhaY: compacta ? 6 : 10,
       ripaH: 12,
       numeroH: 30,
     };
@@ -889,7 +892,7 @@ export class GameScene extends Scene {
 
     g.ripaY = g.gradeY0 + g.monteH;
     g.corredorY = g.ripaY + g.ripaH;
-    g.corredorH = Math.round(t * 1.08);
+    g.corredorH = Math.round(t * (compacta ? 1.02 : 1.08));
     g.trilhasY = g.corredorY + g.corredorH;
     g.trilhasH = nivel.profundidade * t + (nivel.profundidade - 1) * g.gapSlot + g.padTrilhaY * 2;
     g.numeroY = g.trilhasY + g.trilhasH;
@@ -977,7 +980,8 @@ export class GameScene extends Scene {
       const alturaConfirmar = 84;
       const gapConfirmar = 36;
       const gapCartao = 40;
-      const alturaUtil = A - 2 * 24;
+      // Margem pequena em cima e embaixo: a altura é o que limita a prancha.
+      const alturaUtil = A - 2 * 8;
       // Cartão COMPACTO, com largura própria (não mais a da prancha): no
       // celular deitado a altura é o que limita, e cada pixel de largura que o
       // cartão devolve vira prancha maior. Pedido do humano (2026-12-17).
@@ -985,11 +989,11 @@ export class GameScene extends Scene {
       const larguraInternaMax = Math.min(780, L - 2 * margem - gapCartao - cartao.largura - 24);
       let geo = null;
       for (let t = 150; t >= 40; t -= 2) {
-        const g = this._geometria(t, larguraInternaMax, total, 1.75);
+        const g = this._geometria(t, larguraInternaMax, total, 1.75, true);
         const colunaEsquerda = alturaHud + cartao.altura + gapConfirmar + alturaConfirmar;
         if (g.cabe && g.boardH <= alturaUtil && colunaEsquerda <= Math.max(g.boardH, alturaUtil)) { geo = g; break; }
       }
-      geo ??= this._geometria(40, larguraInternaMax, total, 1.75);
+      geo ??= this._geometria(40, larguraInternaMax, total, 1.75, true);
       this._geo = geo;
 
       const larguraConjunto = cartao.largura + gapCartao + geo.boardW;

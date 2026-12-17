@@ -89,7 +89,9 @@ até a **trilha** escolhida e confere tocando em **CONFIRMAR**.
   referência, 2026-10-08). Desde 2026-12-17 o cartão é **compacto**, com
   largura própria (~360 em vez da largura da prancha), e a prancha usa o
   espaço que sobra: trilhas mais largas e a bandeja em menos fileiras, o que
-  deixa as peças maiores (Médio/Difícil 66 → 76, Fácil 90 → 116).
+  deixa as peças maiores (Médio/Difícil 66 → 82, Fácil 90 → 116). Nessa
+  tela as folgas verticais da prancha também são menores (margem da tela,
+  espaço entre as peças da trilha, corredor).
 - Números **1 a 5** embaixo das colunas do cartão e das trilhas (como os
   escritos à mão na prancha física). Enquanto uma peça é arrastada pelo
   corredor sobre uma trilha livre, a coluna do cartão correspondente acende — no Fácil e no Médio; o Difícil não tem essa dica.
@@ -712,6 +714,14 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
     par centrado no mesmo ponto, com a mesma animação de entrada. Na tela
     deitada quase nada muda. Testado com clique real no navegador (JOGAR →
     níveis, COMO JOGAR → tutorial).
+35. **Prancha ainda maior na tela deitada (2026-12-17)** — o humano pediu
+    mais. Como a altura é o que limita, as folgas verticais diminuíram só
+    nessa tela: margem de cima/baixo 24 → 8, espaço entre as peças da trilha
+    8 → 4, folga das pontas da trilha 10 → 6, corredor 1,08 → 1,02 × a peça.
+    A faixa dos números 1-5 ficou como estava (com 24 eles quase sumiam no
+    celular). Peças do Médio/Difícil 76 → 82 (66 no começo do dia); o Fácil
+    continua em 116 (lá o limite é a largura). Testado: jogada completa no
+    Médio e no Difícil.
 
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,
