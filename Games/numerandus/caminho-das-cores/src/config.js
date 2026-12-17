@@ -86,10 +86,9 @@ export default {
   // --------------------------------------------------------------- tutorial
   /**
    * 5 passos, servindo ao "COMO JOGAR" do menu e à AJUDA dentro da partida
-   * (regra RE-05). `fala` aponta pro `id` do asset. Os passos 2 e 3 têm
-   * gravação nova (novo02/novo03), igual ao texto. As falas dos passos 1, 4
-   * e 5 são gravações antigas da versão de 4 passos, ainda não ouvidas nem
-   * regravadas para o texto atual.
+   * (regra RE-05). `fala` aponta pro `id` do asset. Os passos 2, 3 e 4 têm
+   * gravação nova (novo02/novo03/novo04), igual ao texto. Os passos 1 e 5
+   * usam gravações da versão de 4 passos que já dizem o texto atual.
    */
   tutorial: [
     {
@@ -112,7 +111,7 @@ export default {
     },
     {
       titulo: 'Quer trocar? Toque na peça',
-      fala: 'tutorialTela3',
+      fala: 'tutorialPasso4',
       texto: 'Toque na peça de cima de uma trilha: ela sobe para o corredor. Leve para outra trilha ou toque na porta para voltar à bandeja.',
       desenho: (ctx, l, a, t) => desenharCenaTutorial(ctx, l, a, { passo: 4, t }),
     },
@@ -139,7 +138,7 @@ export default {
     { id: 'tutorialTela1', src: './assets/audio/tutorial/Tela001.wav' },
     { id: 'tutorialPasso2', src: './assets/audio/tutorial/novo02.wav' },
     { id: 'tutorialPasso3', src: './assets/audio/tutorial/novo03.wav' },
-    { id: 'tutorialTela3', src: './assets/audio/tutorial/tela03.wav' },
+    { id: 'tutorialPasso4', src: './assets/audio/tutorial/novo04.wav' },
     { id: 'tutorialTela4', src: './assets/audio/tutorial/tela04.wav' },
   ],
 

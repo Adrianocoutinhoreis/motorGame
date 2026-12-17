@@ -1,6 +1,6 @@
 # tela02 (tela02.wav)
 
-**Status:** 🔴 NÃO VERIFICADA — não foi ouvido
+**Status:** ⚪ FORA DE USO — transcrita por máquina, ensina a regra antiga
 
 | | |
 |---|---|
@@ -14,18 +14,15 @@
 
 ## Transcrição
 
-> _**A PREENCHER.** Ouça o arquivo e escreva aqui exatamente o que é dito._
+> Toque na peça e na trilha. Toque na peça que você quer e depois na trilha. A peça passa pela abertura e desce sozinha.
 
 ## Como este status foi definido
 
-Quem montou esta ficha não consegue ouvir áudio, e não há ferramenta de transcrição
-instalada neste ambiente. O que existe é só o texto que aparece NA TELA deste passo,
-abaixo — **não é a transcrição**, e a fala gravada pode ser diferente dele. Falta ouvir
-e conferir se os dois dizem a mesma coisa (a criança lê pouco; é a voz que ensina).
+Transcrito offline com faster-whisper (modelo `small`, português), em 2026-12-17.
+Ensina o caminho automático da versão de 4 passos. O passo 2 atual toca `novo02.wav`. Ninguém ouviu o arquivo para conferir entonação e ritmo.
 
 Texto na tela: "Toque na peça que você quer e depois na trilha. A peça passa pela abertura e desce sozinha."
 
 ## Onde é usado no jogo
 
-`config.tutorial[...].fala` (Passo 2 — "Toque na peça e na trilha"), tocado pelo `TutorialScreen` ao abrir o passo —
-tanto no "COMO JOGAR" do menu quanto na AJUDA durante a partida (RE-05).
+Não é usado. O passo 2 toca `novo02.wav` (`tutorialPasso2`).

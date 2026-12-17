@@ -1,6 +1,6 @@
 # tela03 (tela03.wav)
 
-**Status:** 🔴 NÃO VERIFICADA — não foi ouvido
+**Status:** ⚪ FORA DE USO — transcrita por máquina, ensina a regra antiga
 
 | | |
 |---|---|
@@ -14,18 +14,15 @@
 
 ## Transcrição
 
-> _**A PREENCHER.** Ouça o arquivo e escreva aqui exatamente o que é dito._
+> Quer trocar? Toque na peça. Escolheu a peça errada? Toque nela na trilha e ela volta pro monte. Só a peça de cima pode sair.
 
 ## Como este status foi definido
 
-Quem montou esta ficha não consegue ouvir áudio, e não há ferramenta de transcrição
-instalada neste ambiente. O que existe é só o texto que aparece NA TELA deste passo,
-abaixo — **não é a transcrição**, e a fala gravada pode ser diferente dele. Falta ouvir
-e conferir se os dois dizem a mesma coisa (a criança lê pouco; é a voz que ensina).
+Transcrito offline com faster-whisper (modelo `small`, português), em 2026-12-17.
+Ensina a regra antiga (a peça volta direto para o monte). Foi substituída por `novo04.wav` no passo 4 em 2026-12-17. Ninguém ouviu o arquivo para conferir entonação e ritmo.
 
 Texto na tela: "Escolheu a peça errada? Toque nela, na trilha, e ela volta para o monte. Só a peça de cima pode sair."
 
 ## Onde é usado no jogo
 
-`config.tutorial[...].fala` (Passo 3 — "Quer trocar? Toque na peça"), tocado pelo `TutorialScreen` ao abrir o passo —
-tanto no "COMO JOGAR" do menu quanto na AJUDA durante a partida (RE-05).
+Não é usado. O passo 4 toca `novo04.wav` (`tutorialPasso4`).

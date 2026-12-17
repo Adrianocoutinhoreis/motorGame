@@ -1,6 +1,6 @@
 # Tela001 (Tela001.wav)
 
-**Status:** 🔴 NÃO VERIFICADA — não foi ouvido
+**Status:** 🟡 TRANSCRITA POR MÁQUINA — bate com o texto da tela, falta ouvir
 
 | | |
 |---|---|
@@ -14,14 +14,12 @@
 
 ## Transcrição
 
-> _**A PREENCHER.** Ouça o arquivo e escreva aqui exatamente o que é dito._
+> Olhe o cartão. Cada coluna do cartão é uma trilha. Ela mostra a cor e a forma de cada peça, de baixo pra cima.
 
 ## Como este status foi definido
 
-Quem montou esta ficha não consegue ouvir áudio, e não há ferramenta de transcrição
-instalada neste ambiente. O que existe é só o texto que aparece NA TELA deste passo,
-abaixo — **não é a transcrição**, e a fala gravada pode ser diferente dele. Falta ouvir
-e conferir se os dois dizem a mesma coisa (a criança lê pouco; é a voz que ensina).
+Transcrito offline com faster-whisper (modelo `small`, português), em 2026-12-17.
+A fala diz o título do passo e depois o texto da tela; a única diferença é o "pra" falado no lugar de "para". Ninguém ouviu o arquivo para conferir entonação e ritmo.
 
 Texto na tela: "Cada coluna do cartão é uma trilha. Ela mostra a cor e a forma de cada peça, de baixo para cima."
 

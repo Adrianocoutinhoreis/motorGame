@@ -38,22 +38,20 @@
 
 - [x] Arte produzida — nenhuma imagem: círculo/quadrado/triângulo/pentágono desenhados
       por `Path2D`/arcos direto no canvas (mesmo padrão do Encaixe Certo/Quantidade Certa)
-- [ ] Áudio de narração presente para **todo** conteúdo falado do jogo — **parcial**: dos 5
-      passos, 2 e 3 têm gravação nova (`novo02`/`novo03`, 2026-12-17); 1, 4 e 5 usam gravações
-      antigas (`Tela001`/`tela03`/`tela04`) e `tela02.wav` não é usado; falta regravar 1, 4
-      e 5 para o texto atual e criar a frase curta de cada cartão novo
+- [ ] Áudio de narração presente para **todo** conteúdo falado do jogo — **parcial**: os 5
+      passos do tutorial têm fala igual ao texto (`Tela001`, `novo02`, `novo03`, `novo04`,
+      `tela04`); `tela02`/`tela03` ficam fora de uso. Falta a frase curta de cada cartão novo
 - [x] Efeitos de acerto e erro presentes (`soltarPeca`/`somErro`, reaproveitados da coleção)
 - [ ] ~~Efeito de clique~~ — decisão deliberada, sem som de clique genérico (mesmo padrão
       do Encaixe Certo/Jogo da Ordenação/Quantidade Certa): `config.audio.clique: null`
 - [x] Todo asset está dentro de `assets/`, com caminho **relativo**
 - [x] Nenhuma fonte, imagem ou som vindo da internet
 - [x] Origem/licença de cada asset registrada no `README.md`
-- [x] Ficha de transcrição criada para os 10 áudios existentes (as 4 narrações antigas como
-      "não verificada"; `novo02`/`novo03` transcritas por máquina, iguais ao texto da tela)
-- [ ] Transcrições **confirmadas ouvindo** — **as 4 narrações antigas do tutorial**
-      (`Tela001`, `tela02`, `tela03`, `tela04`) ainda não foram ouvidas e são da versão de
-      4 passos; `Tela001`/`tela03`/`tela04` podem não dizer o texto novo, e `tela02` está
-      sem uso. Só 2 dos 3 áudios de efeito são "confirmado por natureza" (sem fala);
+- [x] Ficha de transcrição criada para os 11 áudios existentes (as 7 narrações transcritas
+      por máquina; `tela02`/`tela03` marcadas como fora de uso)
+- [ ] Transcrições **confirmadas ouvindo** — as narrações do tutorial foram conferidas só
+      por transcrição automática (todas batem com o texto da tela); falta ouvir entonação
+      e ritmo. Só 2 dos 3 áudios de efeito são "confirmado por natureza" (sem fala);
       `error.MP3` ainda precisa ser ouvido (mesma pendência compartilhada com
       Geométrico/Memória/Chave Mágica/Quantidade Certa, mesma cópia)
 - [x] Pendências de áudio ainda não gravado/ouvido listadas explicitamente no `README.md`
