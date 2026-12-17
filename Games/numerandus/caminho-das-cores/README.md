@@ -679,6 +679,19 @@ correções feitas pelo humano depois de leituras erradas do vídeo:
       peças); as casas que faltariam viram casas livres. Fácil 4 × 3 (porta +
       1), Médio/Difícil 6 × 4 (porta + 3). O desenho do tutorial passou pra
       4 × 3 também.
+32. **Mais leve no celular (2026-12-17)** — o humano sentiu o jogo um pouco
+    pesado no celular. Medido em celular simulado (paisagem 844 × 390, DPR 2,
+    CPU 4× mais lenta, sem GPU): ~65 ms por quadro no Difícil, contra ~53 ms
+    do Encaixe Certo e ~34 ms do Material Dourado. A lógica custava ~2 ms; o
+    resto era rasterizar, a cada quadro, coisas que nunca mudam: as sombras
+    desfocadas grandes da prancha e do cartão (~17 ms) e o fundo pintado como
+    degradê de tela inteira (~12 ms). Agora a prancha e a base branca do
+    cartão são desenhadas uma vez numa imagem guardada em pixels do aparelho
+    (`desenharComCache`, refeita quando a escala muda, ex.: girar a tela), e o
+    fundo (`FundoLiso`) pinta a mesma cor lisa. Resultado: ~27 ms por quadro
+    no Difícil (~14 → ~28 quadros/s na simulação). A tela ficou igual:
+    quadros com o mesmo sorteio, antes e depois, só diferem na suavização das
+    bordas dos números 1-5 da prancha, invisível mesmo ampliado.
 
 > **Nota técnica:** boa parte da reestruturação de layout desta seção
 > (`TabuleiroVisual`, cartela e tabuleiro centralizados como um conjunto só,

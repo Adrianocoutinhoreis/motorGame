@@ -75,6 +75,74 @@ const COR_MDF_ESCURO = '#B48C63';
 const COR_RIPA = '#F4EFE6';
 const COR_DOURADO = '#E0AB1B';
 
+// ------------------------------------------------------------- desempenho
+
+/**
+ * Desenha `pintar(ctx)` a partir de uma imagem guardada em `cache`, refeita
+ * só quando a escala da tela, a fração de pixel da posição ou `chave` mudam.
+ *
+ * O motor repinta a tela inteira a cada quadro, e o que pesava no celular era
+ * repintar o que nunca muda: a prancha e o cartão têm sombras desfocadas
+ * grandes (`shadowBlur` 14-16), e rasterizar desfoque é caro. Medido em
+ * celular simulado (CPU 4×, DPR 2), essas sombras eram ~17 ms de ~65 ms por
+ * quadro.
+ *
+ * A imagem é feita em pixels do APARELHO, com a mesma transformação que o
+ * desenho direto teria, e colada sem escala numa posição inteira: o resultado
+ * é o mesmo desenho, pixel a pixel. `margemPx` (em pixels do aparelho) é a
+ * folga em volta de `largura` × `altura` para a sombra caber. Com rotação ou
+ * inclinação na transformação, desenha direto, sem cache.
+ */
+function desenharComCache(ctx, cache, largura, altura, margemPx, chave, pintar) {
+  const m = ctx.getTransform();
+  if (m.b !== 0 || m.c !== 0 || m.a <= 0 || m.d <= 0) { pintar(ctx); return; }
+  const x0 = m.e - margemPx;
+  const y0 = m.f - margemPx;
+  const ix = Math.floor(x0);
+  const iy = Math.floor(y0);
+  const fx = x0 - ix;
+  const fy = y0 - iy;
+  const id = `${m.a}|${m.d}|${fx.toFixed(3)}|${fy.toFixed(3)}|${chave}`;
+  if (cache.id !== id) {
+    const l = Math.ceil(largura * m.a + margemPx * 2 + fx) + 1;
+    const a = Math.ceil(altura * m.d + margemPx * 2 + fy) + 1;
+    const tela = cache.tela ?? document.createElement('canvas');
+    tela.width = l;
+    tela.height = a;
+    const c = tela.getContext('2d');
+    c.setTransform(m.a, 0, 0, m.d, margemPx + fx, margemPx + fy);
+    pintar(c);
+    cache.tela = tela;
+    cache.id = id;
+  }
+  ctx.save();
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.drawImage(cache.tela, ix, iy);
+  ctx.restore();
+}
+
+/**
+ * O fundo do tema 'trilhas' é uma cor só (`corCeuTopo` = `corCeuBase`), mas
+ * o `Background` do motor o pinta como degradê de tela inteira, que custava
+ * ~12 ms por quadro no celular simulado. Nesse tema, com as duas cores iguais
+ * e sem decorações nem chão, o motor não desenha mais nada além desse céu
+ * (sem sol nem nuvens, por ser tema de interior): pinta a mesma cor lisa.
+ * Em qualquer outro caso, segue o desenho do motor. A
+ * sangria do letterbox continua sendo pintada pelo `Background`.
+ */
+class FundoLiso extends Background {
+  desenhar(ctx) {
+    const liso = this.tema === 'trilhas' && this.corCeuTopo === this.corCeuBase
+      && !this.mostrarDecoracoes && !this.mostrarChao;
+    if (!liso) {
+      super.desenhar(ctx);
+      return;
+    }
+    ctx.fillStyle = this.corCeuTopo;
+    ctx.fillRect(0, 0, this.largura, this.altura);
+  }
+}
+
 /**
  * Sorteia um cartão. `monocor`: cada trilha tem UMA cor (as 5 cores, em
  * ordem embaralhada) e as formas variam de ordem — o cartão usado no vídeo.
@@ -294,9 +362,15 @@ class Prancha extends Node {
   constructor(geo) {
     super({ largura: geo.boardW, altura: geo.boardH });
     this.geo = geo;
+    this._cache = {};
   }
 
+  /** Nada aqui muda durante a partida: vem da imagem guardada. */
   desenhar(ctx) {
+    desenharComCache(ctx, this._cache, this.largura, this.altura, 48, '', (c) => this._pintar(c));
+  }
+
+  _pintar(ctx) {
     const g = this.geo;
     const L = this.largura;
     const A = this.altura;
@@ -492,6 +566,7 @@ class Cartao extends Node {
     this.destaqueColuna = -1;
     this.colunasRevisar = new Set();
     this._t = 0;
+    this._cacheBase = {};
   }
 
   atualizar(dt) {
@@ -500,15 +575,20 @@ class Cartao extends Node {
   }
 
   desenhar(ctx) {
+    // A base branca com sombra não muda: vem da imagem guardada. As colunas
+    // (destaque, pisca do erro, peças do cartão) são desenhadas por cima.
+    desenharComCache(ctx, this._cacheBase, this.largura, this.altura, 44, '', (c) => {
+      c.save();
+      c.shadowColor = 'rgba(0,0,0,0.3)';
+      c.shadowBlur = 14;
+      c.shadowOffsetY = 5;
+      c.fillStyle = '#FFFFFF';
+      c.beginPath();
+      c.roundRect(0, 0, this.largura, this.altura, 14);
+      c.fill();
+      c.restore();
+    });
     ctx.save();
-    ctx.shadowColor = 'rgba(0,0,0,0.3)';
-    ctx.shadowBlur = 14;
-    ctx.shadowOffsetY = 5;
-    ctx.fillStyle = '#FFFFFF';
-    ctx.beginPath();
-    ctx.roundRect(0, 0, this.largura, this.altura, 14);
-    ctx.fill();
-    ctx.shadowColor = 'transparent';
 
     const topoColuna = 8;
     const altColuna = this.numeroY - topoColuna - 4;
@@ -633,7 +713,7 @@ export class GameScene extends Scene {
     this._celulas = [];
     this._porta = { linha: 0, coluna: 0 };
 
-    this.adicionar(new Background({
+    this.adicionar(new FundoLiso({
       largura: L,
       altura: A,
       tema: config.tema ?? 'quarto',
