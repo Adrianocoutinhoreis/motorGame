@@ -83,6 +83,8 @@ class Mesa extends Node {
     /** A fila (para saber quais pedras são antigas) e a opacidade atual de cada pedra (esmaece devagar). */
     this.cadeia = null;
     this.alfas = new Map();
+    /** Há quanto tempo (s) cada pedra está fora da ponta: o esmaecer só começa depois de `ATRASO_ESMAECER`. */
+    this.tFora = new Map();
   }
 
   /** As pedras longe das duas pontas esmaecem: o foco fica nas pedras de agora (pedido do humano, 14/12/2026). */
@@ -138,7 +140,14 @@ class Mesa extends Node {
     this.oy += (this.alvo.oy - this.oy) * k;
     this.tDica += dt;
     for (const p of this.layout.pecas) {
-      const alvo = this._alvoDeOpacidade(p.it);
+      let alvo = this._alvoDeOpacidade(p.it);
+      if (alvo === 1) {
+        this.tFora.delete(p.it);
+      } else {
+        const fora = (this.tFora.get(p.it) ?? 0) + dt;
+        this.tFora.set(p.it, fora);
+        if (fora < ATRASO_ESMAECER) alvo = 1;
+      }
       const atual = this.alfas.get(p.it) ?? alvo;
       this.alfas.set(p.it, Math.abs(alvo - atual) < 0.01 ? alvo : atual + (alvo - atual) * Math.min(1, dt * 4));
     }
@@ -629,9 +638,14 @@ class Relogio extends Node {
  * O quadro sobre a mesa: quem começa a rodada (a comparação das carroças) ou o resultado da rodada. Cobre a tela
  * (absorve os toques, menos o HUD, que fica por cima) e tem um botão.
  */
-/** As pedras da fila a esta distância (ou menos) de cada ponta ficam nítidas; as de trás esmaecem. */
-const PEDRAS_EM_FOCO = 2;
+/**
+ * Só a pedra de cada ponta (a que vai receber a próxima) fica nítida; as de trás esmaecem. Antes eram as duas
+ * mais próximas de cada ponta, e a vizinha da ponta ainda competia com ela (pedido do humano, 21/12/2026).
+ */
+const PEDRAS_EM_FOCO = 1;
 const OPACIDADE_ANTIGA = 0.4;
+/** Quanto tempo uma pedra que deixou de ser a da ponta continua nítida antes de esmaecer, em segundos. */
+const ATRASO_ESMAECER = 2.5;
 
 /**
  * A festa de quando a criança bate (14/12/2026): confete que sai de dois canhões embaixo e chove do alto.
