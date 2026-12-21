@@ -102,16 +102,18 @@ export function desenharForma(ctx, num, den, cx, cy, r, cor) {
 
 /** O número de uma fração (numerador sobre denominador, com o traço), centrado em (cx, cy) num quadrado de lado `s`. */
 export function desenharNumero(ctx, num, den, cx, cy, s) {
-  const tam = Math.round(s * 0.34);
-  escrever(ctx, String(num), cx, cy - s * 0.2, tam, CORES.numero);
-  escrever(ctx, String(den), cx, cy + s * 0.23, tam, CORES.numero);
+  // 0,46 de s (era 0,34, 21/12/2026): no celular a fração da mão era a coisa mais difícil de ler do jogo. Os dois
+  // números ocupam quase toda a altura da metade (com ~7% de folga em cima e embaixo), com o traço no meio.
+  const tam = Math.round(s * 0.46);
+  escrever(ctx, String(num), cx, cy - s * 0.24, tam, CORES.numero);
+  escrever(ctx, String(den), cx, cy + s * 0.27, tam, CORES.numero);
   ctx.save();
   ctx.strokeStyle = CORES.numero;
-  ctx.lineWidth = Math.max(1.5, s * 0.035);
+  ctx.lineWidth = Math.max(1.5, s * 0.04);
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx - s * 0.24, cy + s * 0.02);
-  ctx.lineTo(cx + s * 0.24, cy + s * 0.02);
+  ctx.moveTo(cx - s * 0.28, cy + s * 0.015);
+  ctx.lineTo(cx + s * 0.28, cy + s * 0.015);
   ctx.stroke();
   ctx.restore();
 }

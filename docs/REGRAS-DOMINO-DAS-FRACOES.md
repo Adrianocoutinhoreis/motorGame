@@ -89,6 +89,7 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
 ## 4. A jogada da criança
 
 - **A mão (teste de 14/12/2026)**: as pedras ficam **deitadas**, numa fileira só, como na mesa (a constante `MAO_DEITADA`, em `GameScene.js`, volta ao formato em pé trocando por `false`). Pedido do humano: em pé, cada metade tinha ~58 px e a faixa de 1064 px de largura ficava meio vazia; deitadas, 7 pedras ocupam a faixa e cada metade passa a ter ~70 px (cerca de 20% maior). O tamanho é o de 7 pedras e não muda enquanto a mão esvazia. A faixa fica mais baixa (112 px) e a mesa ganha 30 px de altura (484). Na distribuição, a pedra do monte gira 90° no ar até pousar deitada.
+- **Texto da fração maior (21/12/2026)**: o número da fração ocupa quase toda a altura da metade da pedra (a letra passou de 34% para 46% do lado da metade, ~35% maior), em todo o jogo: mão, mesa, quadros e tutorial. No celular deitado a fração da mão era a coisa mais difícil de ler.
 - **Arrastar** a pedra da mão até um espaço. Durante o arraste, o espaço sob a pedra fica verde e a pedra aparece
   nele como vai ficar (contorno verde se serve, vermelho se não).
 - **Tocar** numa pedra a escolhe (ela sobe); tocar num espaço a põe ali. É a alternativa ao arrasto.
