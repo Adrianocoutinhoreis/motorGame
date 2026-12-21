@@ -229,7 +229,8 @@ function desenharPassoEncaixe(ctx, l, a, t) {
 
 /**
  * A faixa da mão e o PASSAR, na MESMA disposição da partida: a mesa em cima, a mão numa faixa embaixo (pedras
- * deitadas, numa fileira) e o PASSAR no canto de baixo à direita (a posição que a criança vai encontrar no jogo).
+ * deitadas, numa fileira, na largura toda) e o PASSAR grande no meio de baixo da mesa, só quando acende (a posição que
+ * a criança vai encontrar no jogo; com jogada na mão, ele nem aparece).
  *   pedras       as pedras da mão, [[metade a, metade b], …]
  *   escondida    o índice da pedra que está sendo arrastada (fica esmaecida na mão, como na partida)
  *   sobe         o índice da pedra escolhida (sobe e ganha o contorno branco)
@@ -239,7 +240,7 @@ function desenharPassoEncaixe(ctx, l, a, t) {
 function faixaDaMao(ctx, l, a, pedras, { escondida = -1, sobe = -1, passar = 'apagado' } = {}) {
   const fx = l * 0.05;
   const fy = a * 0.7;
-  const fw = l * 0.68;
+  const fw = l * 0.9;
   const fh = a * 0.27;
   ctx.save();
   ctx.fillStyle = 'rgba(255, 255, 255, 0.07)';
@@ -265,12 +266,12 @@ function faixaDaMao(ctx, l, a, pedras, { escondida = -1, sobe = -1, passar = 'ap
     desenharPedra(ctx, s.x, s.y + dy, s.w, s.h, p, q, { porValor: true, sombra: i === sobe, destaque: i === sobe ? 'rgba(255, 255, 255, 0.95)' : null });
     ctx.restore();
   });
-  const bw = l * 0.15;
+  if (passar === 'apagado') return { slots, faixa: { x: fx, y: fy, w: fw, h: fh }, passar: null };
+  const bw = l * 0.2;
   const bh = fh * 0.82;
-  const bx = l * 0.77;
-  const by = fy + (fh - bh) / 2;
+  const bx = l / 2 - bw / 2;
+  const by = fy - bh - a * 0.03;
   ctx.save();
-  ctx.globalAlpha *= passar === 'apagado' ? 0.42 : 1;
   ctx.fillStyle = CORES.ouro;
   ctx.strokeStyle = '#B8860B';
   ctx.lineWidth = 3;
@@ -280,7 +281,6 @@ function faixaDaMao(ctx, l, a, pedras, { escondida = -1, sobe = -1, passar = 'ap
   ctx.stroke();
   ctx.restore();
   ctx.save();
-  ctx.globalAlpha *= passar === 'apagado' ? 0.42 : 1;
   escrever(ctx, 'PASSAR', bx + bw / 2, by + bh / 2 + (passar === 'apertado' ? 3 : 0), Math.round(bh * 0.36), CORES.ouroTexto);
   ctx.restore();
   return { slots, faixa: { x: fx, y: fy, w: fw, h: fh }, passar: { x: bx, y: by, w: bw, h: bh } };
@@ -357,10 +357,11 @@ function desenharPassoPassar(ctx, l, a, t) {
   fundo(ctx, l, a, tc, d);
   const u = Math.min(a * 0.125, 36);
   const cx = l * 0.45;
-  const cy = a * 0.3;
+  const cy = a * 0.24;
   // a ponta na mesa (em cima)
   desenharPedra(ctx, cx - u, cy - u / 2, u * 2, u * 1.04, H(1, 1, 4, 'num'), H(6, 5, 6, 'desenho'), { porValor: true });
-  escrever(ctx, 'A PONTA É 5/6', cx, cy + u * 1.5, Math.round(a * 0.07), CORES.tinta);
+  // ao lado da pedra (embaixo ela ficaria colada no PASSAR, que agora aparece no meio de baixo da mesa)
+  escrever(ctx, 'A PONTA É 5/6', cx - u - 10, cy + u * 0.52, Math.round(a * 0.07), CORES.tinta, 'right');
   // a mão (embaixo), sem nenhuma pedra com 5/6
   const mao = [
     [H(0, 1, 6, 'num'), H(2, 1, 3, 'desenho')],

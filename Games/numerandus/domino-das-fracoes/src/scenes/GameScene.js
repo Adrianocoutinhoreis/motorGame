@@ -15,7 +15,8 @@ import {
 // ---------------------------------------------------------------------------
 // Layout (1280 × 720, paisagem, mobile primeiro: pedido do humano, 03/12/2026). A MESA é a área principal; no
 // alto uma faixa fina (estrelas e placar à esquerda, a mão do computador no meio, os botões do HUD à direita);
-// embaixo a mão da criança, numa fileira só, com o PASSAR ao lado. Medidas conferidas no protótipo.
+// embaixo a mão da criança, numa fileira só, na largura toda (o PASSAR só aparece sobre a mesa, quando precisa).
+// Medidas conferidas no protótipo.
 // ---------------------------------------------------------------------------
 /**
  * A mão da criança: pedras DEITADAS (uma metade à esquerda e outra à direita, como na mesa) ou EM PÉ. Teste de
@@ -23,13 +24,19 @@ import {
  * e as pedras em pé só usavam o miolo dela, com 58 px de lado por metade; deitadas, 7 pedras ocupam a faixa toda e
  * cada metade passa a ter ~70 px (cerca de 20% maior). Deitada, a faixa também fica mais baixa e a mesa ganha esses
  * 30 px. Para voltar ao formato anterior, troque por `false`: tudo o que depende dele muda junto.
+ * 21/12/2026: a faixa deitada passou a ocupar a largura toda da tela (1240) porque o PASSAR saiu de ao lado dela; cada
+ * metade passa de ~70 para ~82 px (pedido do humano: pedras da mão maiores, no celular).
  */
 const MAO_DEITADA = true;
 const MESA = { x: 20, y: 98, w: 1240, h: MAO_DEITADA ? 484 : 454 };
 /** O alto da mesa fica para a etiqueta de retorno (e a barra de tempo do Difícil): a fila não vai para baixo dela. */
 const TOPO_MESA = 52;
-const MAO = MAO_DEITADA ? { x: 20, y: 596, w: 1064, h: 112 } : { x: 20, y: 566, w: 1064, h: 142 };
-const PASSAR = { x: 1100, y: MAO.y + (MAO.h - 88) / 2, w: 160, h: 88 };
+const MAO = MAO_DEITADA ? { x: 20, y: 596, w: 1240, h: 112 } : { x: 20, y: 566, w: 1064, h: 142 };
+/**
+ * O PASSAR só existe quando a criança precisa (nenhuma pedra encaixa): aparece grande, no meio de baixo da mesa. Quando
+ * ele acende não há pedra para jogar, então cobrir um espaço da mesa não atrapalha. Fica longe dos botões − + ⤢ (canto).
+ */
+const PASSAR = { x: MESA.x + MESA.w / 2 - 105, y: MESA.y + MESA.h - 80 - 14, w: 210, h: 80 };
 const MAO_PC = { cx: 640, y: 20, w: 26, h: 54, gap: 6 };
 /**
  * As pedras do computador quando a rodada TRANCA e elas se viram: ~2,5 vezes maiores, para as frações se lerem no
@@ -998,6 +1005,13 @@ export class GameScene extends Scene {
       rotulo: 'PASSAR', variante: 'primario', cor: CORES.ouro, corTexto: CORES.ouroTexto, corBorda: '#B8860B', largura: PASSAR.w, altura: PASSAR.h, tamanhoTexto: 28,
       x: PASSAR.x, y: PASSAR.y, audio: this.audio, somToque: clique, aoTocar: () => this._passarCrianca(),
     });
+    // Visível só enquanto habilitado (nenhuma pedra encaixa): todos os `definirHabilitado` da cena passam por aqui.
+    const habilitarPassar = this.botaoPassar.definirHabilitado.bind(this.botaoPassar);
+    this.botaoPassar.definirHabilitado = (valor) => {
+      habilitarPassar(valor);
+      this.botaoPassar.visible = !!valor;
+      return this.botaoPassar;
+    };
     this.botaoPassar.definirHabilitado(false);
     this.adicionar(this.botaoPassar);
 
