@@ -85,6 +85,15 @@ Como se joga o dominó de mesa (pedido do humano, com a foto de um dominó comum
   e arrastar o fundo da mesa move; no celular, pinça com dois dedos e um dedo no fundo da mesa move. O botão ⤢ volta
   ao enquadramento automático. Os gestos vêm direto dos eventos do canvas (o Input do motor é de um dedo por vez); o
   arrasto de pedra continua no Input do motor.
+- **Enquadramento e câmera que desliza (21/12/2026)**: o enquadramento automático cobre a fila e os espaços **retos**
+  das pontas, com folga vertical de 0,5 u. Os espaços de **curva** (pedras em pé, de altura 2) pediam altura demais e
+  encolhiam a pedra à metade já com 6 pedras na mesa; sem eles, a pedra fica ~20% maior no celular deitado (mediana
+  de 400 partidas simuladas do Difícil: 44 → 54 u, com 8 pedras ou mais; 48 × 24 → 58 × 29 px num celular de 844 × 390).
+  Ao **escolher uma pedra** (toque ou começo do arrasto), a câmera **desliza** o mínimo (só o deslocamento, sem zoom)
+  para os espaços onde ela encaixa ficarem à vista, abaixo da etiqueta; se os das duas pontas não cabem juntos, mostra
+  por inteiro os da ponta que pede o menor deslize. Quando a pedra é posta, devolvida ou a vez passa, ela volta sozinha
+  ao enquadramento, mas só se foi o jogo que a deslocou: se o dedo ou os botões assumiram a câmera, ela fica onde estão.
+  Numa fileira reta o limite é a largura e nada muda.
 
 ## 4. A jogada da criança
 

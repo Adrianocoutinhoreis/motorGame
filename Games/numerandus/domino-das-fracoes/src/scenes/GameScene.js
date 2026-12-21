@@ -85,6 +85,12 @@ class Mesa extends Node {
     this.alfas = new Map();
     /** Há quanto tempo (s) cada pedra está fora da ponta: o esmaecer só começa depois de `ATRASO_ESMAECER`. */
     this.tFora = new Map();
+    /**
+     * A câmera que desliza sozinha (só o deslocamento, nunca o zoom) para mostrar os espaços de uma pedra. `camAuto` diz
+     * que o deslocamento atual foi do jogo e não do dedo: só então ele volta sozinho ao enquadramento.
+     */
+    this.camAnim = null;
+    this.camAuto = false;
   }
 
   /** As pedras longe das duas pontas esmaecem: o foco fica nas pedras de agora (pedido do humano, 14/12/2026). */
@@ -102,13 +108,17 @@ class Mesa extends Node {
   }
 
   _enquadrar(imediato) {
-    const todos = [...this.layout.pecas.map((p) => p.rect), ...this.layout.alvos.map((a) => a.rect)];
+    // O enquadramento cobre a fila e os espaços RETOS das pontas. Os de curva (para cima e para baixo, pedras em pé
+    // de altura 2) pediam altura demais e encolhiam a pedra a metade do tamanho já com 6 pedras na mesa; agora a câmera
+    // desliza para mostrá-los quando a criança escolhe uma pedra que encaixa ali (`mostrarEspacos`). Pedido do
+    // humano, 21/12/2026.
+    const todos = [...this.layout.pecas.map((p) => p.rect), ...this.layout.alvos.filter((a) => a.reto).map((a) => a.rect)];
     const minX = Math.min(-1, ...todos.map((r) => r.x));
     const maxX = Math.max(1, ...todos.map((r) => r.x + r.w));
     const minY = Math.min(-1, ...todos.map((r) => r.y));
     const maxY = Math.max(1, ...todos.map((r) => r.y + r.h));
     const Hu = MESA.h - TOPO_MESA;
-    const u = Math.min(MESA.h / 5, MESA.w / (maxX - minX + 1.2), Hu / (maxY - minY + 0.8));
+    const u = Math.min(MESA.h / 5, MESA.w / (maxX - minX + 1.2), Hu / (maxY - minY + 0.5));
     this.alvo = { u, ox: MESA.w / 2 - ((minX + maxX) / 2) * u, oy: TOPO_MESA + Hu / 2 - ((minY + maxY) / 2) * u };
     if (imediato) Object.assign(this, this.alvo);
   }
@@ -139,6 +149,18 @@ class Mesa extends Node {
     this.ox += (this.alvo.ox - this.ox) * k;
     this.oy += (this.alvo.oy - this.oy) * k;
     this.tDica += dt;
+    if (this.camAnim) {
+      const kc = Math.min(1, dt * 7);
+      const dx = this.camAnim.x - this.cam.x;
+      const dy = this.camAnim.y - this.cam.y;
+      if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
+        this.cam = { ...this.cam, x: this.camAnim.x, y: this.camAnim.y };
+        if (this.camAnim.volta) this.camAuto = false;
+        this.camAnim = null;
+      } else {
+        this.cam = { ...this.cam, x: this.cam.x + dx * kc, y: this.cam.y + dy * kc };
+      }
+    }
     for (const p of this.layout.pecas) {
       let alvo = this._alvoDeOpacidade(p.it);
       if (alvo === 1) {
@@ -180,13 +202,73 @@ class Mesa extends Node {
 
   /** Amplia (fator > 1) ou afasta mantendo parado o ponto local (mx, my). */
   zoomEm(fator, mx, my) {
+    this.cancelarCamera();
     const z2 = Math.max(Z_MIN, Math.min(Z_MAX, this.cam.z * fator));
     const k = z2 / this.cam.z;
     this.cam = { z: z2, x: mx - (mx - this.cam.x) * k, y: my - (my - this.cam.y) * k };
   }
 
   enquadrar() {
+    this.cancelarCamera();
     this.cam = { z: 1, x: 0, y: 0 };
+  }
+
+  /** O dedo (ou os botões) assumiu a câmera: o jogo deixa de deslizar e de devolvê-la. */
+  cancelarCamera() {
+    this.camAnim = null;
+    this.camAuto = false;
+  }
+
+  /**
+   * Desliza a câmera o MÍNIMO para os espaços ficarem à vista, abaixo da faixa da etiqueta. `grupos` são os espaços
+   * (em u) de cada ponta: se todos cabem juntos, mostra todos; senão, mostra por inteiro os de UMA ponta, a que pede
+   * o menor deslize (os retos da outra ponta ficam à vista pelo enquadramento). O enquadramento automático também se
+   * mexe: a conta usa o destino dele.
+   */
+  mostrarEspacos(grupos) {
+    const todos = grupos.flat();
+    if (!todos.length) return;
+    const base = this.camAnim ?? this.cam;
+    const f = this.alvo;
+    const z = this.cam.z;
+    const M = 10;
+    const ajuste = (ini, tam, lo, hi) => {
+      if (tam > hi - lo) return (lo + hi) / 2 - (ini + tam / 2);
+      if (ini < lo) return lo - ini;
+      if (ini + tam > hi) return hi - (ini + tam);
+      return 0;
+    };
+    /** O deslize que traz `rects` à vista, e se eles cabem juntos na vista. */
+    const deslize = (rects) => {
+      const minX = Math.min(...rects.map((r) => r.x));
+      const maxX = Math.max(...rects.map((r) => r.x + r.w));
+      const minY = Math.min(...rects.map((r) => r.y));
+      const maxY = Math.max(...rects.map((r) => r.y + r.h));
+      const ux = base.x + z * (f.ox + minX * f.u);
+      const uy = base.y + z * (f.oy + minY * f.u);
+      const uw = z * (maxX - minX) * f.u;
+      const uh = z * (maxY - minY) * f.u;
+      return {
+        dx: ajuste(ux, uw, M, MESA.w - M),
+        dy: ajuste(uy, uh, TOPO_MESA, MESA.h - M),
+        cabe: uw <= MESA.w - 2 * M && uh <= MESA.h - M - TOPO_MESA,
+      };
+    };
+    let escolha = deslize(todos);
+    if (!escolha.cabe && grupos.length > 1) {
+      const porPonta = grupos.filter((g) => g.length).map((g) => deslize(g));
+      porPonta.sort((a, b) => (Number(b.cabe) - Number(a.cabe)) || (Math.abs(a.dx) + Math.abs(a.dy)) - (Math.abs(b.dx) + Math.abs(b.dy)));
+      escolha = porPonta[0];
+    }
+    if (Math.abs(escolha.dx) < 1 && Math.abs(escolha.dy) < 1) return;
+    this.camAnim = { x: base.x + escolha.dx, y: base.y + escolha.dy };
+    this.camAuto = true;
+  }
+
+  /** Devolve a câmera ao enquadramento, se foi o jogo que a deslocou (se foi o dedo, fica onde o dedo deixou). */
+  voltarCamera() {
+    if (!this.camAuto) return;
+    this.camAnim = { x: 0, y: 0, volta: true };
   }
 
   get cameraLivre() {
@@ -1039,6 +1121,7 @@ export class GameScene extends Scene {
         const b = local(pts[1]);
         const meio = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         const cam = this.mesa.cam;
+        this.mesa.cancelarCamera();
         gesto = { tipo: 'pinca', d0: Math.hypot(a.x - b.x, a.y - b.y) || 1, z0: cam.z, wx: (meio.x - cam.x) / cam.z, wy: (meio.y - cam.y) / cam.z };
         this._moveuCamera = true;
       }
@@ -1059,7 +1142,7 @@ export class GameScene extends Scene {
       if (gesto.tipo === 'mover') {
         const dx = p.x - gesto.x0;
         const dy = p.y - gesto.y0;
-        if (!this._moveuCamera && Math.hypot(dx, dy) > LIMIAR_CAMERA) { this._moveuCamera = true; this.stats.moveuCamera++; }
+        if (!this._moveuCamera && Math.hypot(dx, dy) > LIMIAR_CAMERA) { this._moveuCamera = true; this.stats.moveuCamera++; this.mesa.cancelarCamera(); }
         if (this._moveuCamera) this.mesa.cam = { ...this.mesa.cam, x: gesto.cx + dx, y: gesto.cy + dy };
       } else {
         const pts = [...toques.values()];
@@ -1250,6 +1333,7 @@ export class GameScene extends Scene {
     const r = this.r;
     this.mesa.definirLayout(layoutMesa(r.cadeia, r.esq), imediato, r.cadeia);
     this.mesa.pontas = r.cadeia.length ? { E: pontaEsq(r.cadeia), D: pontaDir(r.cadeia) } : null;
+    this.mesa.voltarCamera();
   }
 
   _atualizarPlacar() {
@@ -1519,6 +1603,7 @@ export class GameScene extends Scene {
     this._ligarRelogio(false);
     this.botaoPassar.definirHabilitado(false);
     this.sel = null;
+    this.mesa.voltarCamera();
     this._montarMao();
     if (r.passes >= 2) { this._trancou(); return; }
     this.etiqueta.mostrar(texto);
@@ -1543,6 +1628,7 @@ export class GameScene extends Scene {
       this.sel = null;
       this.maoNo.filhos.forEach((n) => { n.selecionada = false; });
       this.camadaAr.adicionar(a.peca);
+      this._deslizarParaPedra(a.no.s);
     }
     a.peca.x = p.x;
     a.peca.y = p.y - 30;
@@ -1571,6 +1657,8 @@ export class GameScene extends Scene {
       if (this.girarManual && this.sel === a.no.s) { this._girar(a.no.s); return; }
       this.sel = this.sel === a.no.s ? null : a.no.s;
       this._atualizarFoco();
+      if (this.sel) this._deslizarParaPedra(this.sel);
+      else this.mesa.voltarCamera();
       if (this.sel && this.girarManual) this.etiqueta.mostrar('Peça escolhida. Toque nela para virar ou num espaço para encaixar.');
       else if (this.sel && this.r.cadeia.length) this.etiqueta.mostrar('Agora toque num espaço de uma ponta.');
       return;
@@ -1589,6 +1677,20 @@ export class GameScene extends Scene {
     this.mesa.previa = null;
     a.peca?.removerDoPai();
     a.no.levantada = false;
+    this.mesa.voltarCamera();
+  }
+
+  /** Desliza a câmera para mostrar os espaços onde a pedra `s` encaixa (os de curva podem estar fora da vista). */
+  _deslizarParaPedra(s) {
+    const r = this.r;
+    if (!r || !r.cadeia.length) return;
+    const layout = this._layout;
+    const grupos = { E: [], D: [] };
+    for (const l of lances(r.mao, r.cadeia, layout)) {
+      if (l.s !== s) continue;
+      for (const a of layout.alvos) if (a.lado === l.lado && l.dirs.includes(a.dir)) grupos[l.lado].push(a.rect);
+    }
+    this.mesa.mostrarEspacos([grupos.E, grupos.D]);
   }
 
   // --------------------------------------------------------- vez do computador
