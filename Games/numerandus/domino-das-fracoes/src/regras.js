@@ -250,6 +250,18 @@ export function pedraDeAbertura(mao) {
   return { s: mao.reduce((a, b) => (maior(b) > maior(a) ? b : a)), carroca: false };
 }
 
+/**
+ * A pedra `s` abre a rodada certo para quem começa por comparação? Com carroça na mão, só a de maior valor
+ * (é única: há uma carroça por valor). Sem carroça, qualquer pedra que tenha a maior fração da mão (duas pedras
+ * podem ter a mesma maior fração, e a criança não tem como saber qual "vale" mais).
+ */
+export function abreCerto(mao, s) {
+  const a = pedraDeAbertura(mao);
+  if (a.carroca) return s === a.s;
+  const maior = (x) => Math.max(x.h[0].cls, x.h[1].cls);
+  return maior(s) === maior(a.s);
+}
+
 /** A metade que vale na comparação (a de maior valor; numa carroça as duas valem o mesmo e vale o NÚMERO). */
 export function metadeQueConta(s) {
   const c = Math.max(s.h[0].cls, s.h[1].cls);

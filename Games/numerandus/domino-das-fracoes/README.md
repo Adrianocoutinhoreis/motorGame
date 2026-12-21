@@ -15,7 +15,8 @@ metade que vale o mesmo que a ponta. A criança joga contra o computador, em 3 r
 (7 para cada um), cada um põe uma pedra numa ponta, escolhendo o espaço (reto ou virando) e virando a peça para a
 metade certa, ou passa. A rodada acaba quando alguém bate ou quando tranca, e vence quem tiver menos pedras na mão;
 no trancamento, as pedras do computador se viram, crescem (para se lerem no celular) e ficam à mostra para a criança contar. No Médio e no Difícil, quem
-começa é quem tem a carroça de maior valor, e a tela mostra a comparação.
+começa é quem tem a carroça de maior valor e **abre com ela**; a criança precisa achar essa pedra na própria mão
+(o jogo não diz qual é), e o computador confere se a maior carroça não é dele.
 
 ## Público: 5º e 6º ano
 

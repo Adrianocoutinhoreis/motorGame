@@ -10,7 +10,7 @@
  */
 import {
   CONJUNTOS, formasDe, criarPedras, ehCarroca, valor, pecaNaDirecao, cruza, cabe, MUNDO, layoutMesa, lances,
-  serveNaPonta, colocar, direcaoDoComputador, pedraDeAbertura, metadeQueConta, quemComeca, vencedorDaRodada,
+  serveNaPonta, colocar, direcaoDoComputador, pedraDeAbertura, abreCerto, metadeQueConta, quemComeca, vencedorDaRodada,
   depoisDaRodada, notaDaPartida, pontaEsq, pontaDir,
 } from '../Games/numerandus/domino-das-fracoes/src/regras.js';
 import config from '../Games/numerandus/domino-das-fracoes/src/config.js';
@@ -234,6 +234,31 @@ teste('a metade que conta numa carroça é o número', () => {
   const s = P(3, 3, 'desenho');
   igual(metadeQueConta(s).rep, 'num');
   igual(pedraDeAbertura([P(0, 1), s, P(2, 2)]).s, s);
+});
+
+console.log('\nA abertura obrigatória (Médio e Difícil)');
+teste('com carroça na mão, só a maior carroça abre', () => {
+  const mao = [P(0, 1), P(2, 2), P(5, 5), P(3, 4), P(1, 1)];
+  igual(mao.filter((s) => abreCerto(mao, s)).map((s) => s.id), [mao[2].id]);
+});
+teste('sem carroça, abre qualquer pedra que tenha a maior fração da mão', () => {
+  const mao = [P(0, 1), P(6, 2), P(6, 3), P(4, 5)];
+  igual(mao.filter((s) => abreCerto(mao, s)).map((s) => s.id), [mao[1].id, mao[2].id]);
+});
+teste('a pedra que decide quem começa sempre pode abrir (em muitas mãos sorteadas)', () => {
+  const a = semente(7);
+  for (let k = 0; k < 500; k++) {
+    const mao = criarPedras(CONJUNTOS.dificil, a).slice(0, 7);
+    ok(abreCerto(mao, pedraDeAbertura(mao).s), 'a pedra de abertura não abre');
+    ok(mao.filter((s) => abreCerto(mao, s)).length >= 1, 'nenhuma pedra abre');
+  }
+});
+teste('se o computador tem a maior carroça, é ele quem começa, com ela', () => {
+  const c = [P(0, 0), P(1, 2)];
+  const comp = [P(4, 4), P(2, 3)];
+  const q = quemComeca(c, comp);
+  igual(q.quem, 'p');
+  igual(q.pp.s, comp[0]);
 });
 
 console.log('\nAs rodadas e a nota');

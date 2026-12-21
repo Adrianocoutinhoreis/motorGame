@@ -8,7 +8,7 @@
  *
  * Aqui a criança joga contra o computador, em 3 rodadas, SEM compra (quem não tem pedra que sirva passa); a
  * rodada termina quando alguém bate ou quando tranca, e vence quem tiver menos pedras na mão. No Médio e no
- * Difícil, quem começa é quem tem a carroça de maior valor (a tela mostra a comparação).
+ * Difícil, quem começa é quem tem a carroça de maior valor e abre com ela (a criança acha qual é).
  *
  * Público: 5º e 6º ano (frações: representação, equivalência e comparação).
  *

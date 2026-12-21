@@ -50,9 +50,16 @@ pedra que tem uma metade com o valor da ponta.
   contorno = em jogo, apagada = a que vem.
 - **Quem começa** a rodada: no **Fácil**, a criança, sempre. No **Médio** e no **Difícil**, quem tem a **carroça de
   maior valor** (carroça = pedra com os dois lados de mesmo valor); se só um tem carroça, ele; se ninguém tem, a
-  maior fração da mão. Um quadro mostra as duas pedras lado a lado e a frase da comparação ("7/8 é maior que 3/8:
-  você começa") — um momento curto de comparar frações. O computador abre a rodada com essa pedra; a criança, com
-  a pedra que quiser.
+  maior fração da mão. **Quem começa abre com a pedra que decidiu a comparação** (21/12/2026): o computador abre
+  com ela; a criança é OBRIGADA a abrir com ela, mas o jogo **não diz qual é**: achar a maior carroça (ou a maior
+  fração) da própria mão é a atividade. Quando a criança começa, o quadro só diz que a maior carroça (ou fração) está
+  com ela e pede para procurá-la; as pedras não são mostradas. Quando o computador começa, o quadro mostra as duas
+  pedras lado a lado e a frase da comparação ("7/8 é maior que 3/4: o computador começa"). Soltar outra pedra na
+  abertura devolve a pedra tremendo, com o aviso "Essa não é a maior carroça da sua mão" (ou "não tem a maior
+  fração", sem carroça); **não conta erro**. Sem carroça, qualquer pedra com a maior fração da mão abre (duas podem
+  ter a mesma). O computador sempre confere a mão dele: se ele tem a maior carroça, é ele quem começa. Se a criança
+  deixar o tempo da abertura acabar (Difícil), o computador abre com a pedra da comparação dele. No Fácil a
+  criança começa sempre e abre com a pedra que quiser.
 
 ## 3. A mesa
 

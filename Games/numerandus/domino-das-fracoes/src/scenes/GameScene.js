@@ -4,7 +4,7 @@ import {
 } from '../../engine/index.js';
 import {
   CONJUNTOS, criarPedras, layoutMesa, lances, serveNaPonta, colocar, direcaoDoComputador, direcoesLivres,
-  pecaNaDirecao, quemComeca, vencedorDaRodada, placarDeRodadas, depoisDaRodada, notaDaPartida,
+  pecaNaDirecao, quemComeca, abreCerto, pedraDeAbertura, vencedorDaRodada, placarDeRodadas, depoisDaRodada, notaDaPartida,
   pontaEsq, pontaDir, rotulo, sortear, indiceDaMetadeQueServe,
 } from '../regras.js';
 import {
@@ -1342,6 +1342,21 @@ export class GameScene extends Scene {
     let titulo;
     let texto;
     let sinal = '';
+    if (q.quem === 'c') {
+      // Quem começa abre com a pedra que decidiu a comparação, mas o jogo NÃO diz qual é: achar a maior carroça (ou a
+      // maior fração) da própria mão é a atividade (pedido do humano, 21/12/2026). A comparação com a pedra do
+      // computador só aparece quando é ele quem começa.
+      const semCarroca = q.motivo === 'maiorFracao';
+      titulo = q.motivo === 'soUmTem' ? 'Quem tem carroça começa'
+        : semCarroca ? 'Ninguém tem carroça: a maior fração começa' : 'A maior carroça começa';
+      texto = q.motivo === 'soUmTem' ? 'Só você tem carroça: você começa. Comece com a sua maior carroça.'
+        : q.empate ? 'As duas valem o mesmo: você começa. Comece com a pedra de maior fração da sua mão.'
+          : semCarroca ? 'A maior fração está com você: você começa. Procure-a na sua mão.'
+            : 'A maior carroça está com você: você começa. Procure-a na sua mão.';
+      this.etiqueta.mostrar('');
+      this.quadro.mostrar({ titulo, texto, botao: 'Começar', aoTocar: () => this._comecar('c', null, true) });
+      return;
+    }
     if (q.motivo === 'soUmTem') {
       titulo = 'Quem tem carroça começa';
       texto = q.quem === 'c' ? `Só você tem carroça (${rotulo(q.mc)}): você começa.` : `Só o computador tem carroça (${rotulo(q.mp)}): ele começa.`;
@@ -1360,8 +1375,10 @@ export class GameScene extends Scene {
     });
   }
 
-  _comecar(quem, abertura) {
+  /** `obrigatoria`: a criança começa por comparação e a 1ª pedra tem de ser a da comparação (`abreCerto`). */
+  _comecar(quem, abertura, obrigatoria = false) {
     if (this._fimResolvido) return;
+    this.aberturaObrigatoria = obrigatoria;
     if (quem === 'c') { this._vezCrianca(); return; }
     this.stats.computadorComecou++;
     this.r.vez = 'p';
@@ -1424,6 +1441,20 @@ export class GameScene extends Scene {
   _tentar(s, lado, dir) {
     if (!this._podeJogar()) return;
     const r = this.r;
+    if (!r.cadeia.length && this.aberturaObrigatoria && !abreCerto(r.mao, s)) {
+      // A abertura é da pedra da comparação. Não conta erro, e o jogo não diz qual é: a criança procura.
+      const temCarroca = pedraDeAbertura(r.mao).carroca;
+      this.sel = null;
+      this._efeito('erro');
+      this._montarMao();
+      this._noDaPedra(s)?.tremer();
+      this.etiqueta.mostrar(
+        temCarroca ? 'Essa não é a maior carroça da sua mão. Procure a carroça de maior valor.'
+          : 'Essa não tem a maior fração da sua mão. Procure a pedra de maior fração.',
+        'erro',
+      );
+      return;
+    }
     if (r.cadeia.length && !this._serveNaPonta(s, lado)) {
       const ponta = lado === 'D' ? pontaDir(r.cadeia) : pontaEsq(r.cadeia);
       this.erros += 1;
@@ -1576,7 +1607,11 @@ export class GameScene extends Scene {
         this._passar('p', 'O computador não tem pedra que encaixa e passou.');
         return;
       }
-      const l = sortear(ls);
+      // Mesa vazia (a criança perdeu o tempo da abertura): o computador abre com a pedra da comparação, não com uma
+      // qualquer.
+      const l = !r.cadeia.length && this.nivel.comecaPorComparacao
+        ? ls.find((x) => x.s === pedraDeAbertura(r.maoP).s) ?? sortear(ls)
+        : sortear(ls);
       this._jogarComputador(l.s, l.lado, direcaoDoComputador(l));
     });
   }
